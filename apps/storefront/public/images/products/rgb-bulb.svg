@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="380" viewBox="0 0 520 380" fill="none">
+  <defs>
+    <linearGradient id="glass" x1="180" y1="54" x2="340" y2="230" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FF8FCF"/>
+      <stop offset=".34" stop-color="#B5A4FF"/>
+      <stop offset=".68" stop-color="#67D7FF"/>
+      <stop offset="1" stop-color="#FFE28D"/>
+    </linearGradient>
+    <linearGradient id="base" x1="220" y1="205" x2="300" y2="310" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset=".7" stop-color="#D8E0E8"/>
+      <stop offset="1" stop-color="#AEBAC7"/>
+    </linearGradient>
+    <filter id="shadow" x="90" y="30" width="340" height="340" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+    <filter id="glow" x="80" y="0" width="360" height="280" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="20"/>
+    </filter>
+  </defs>
+  <ellipse cx="260" cy="323" rx="105" ry="19" fill="#344C68" opacity=".16" filter="url(#shadow)"/>
+  <circle cx="260" cy="135" r="90" fill="url(#glass)" opacity=".3" filter="url(#glow)"/>
+  <path d="M171 140c0-51 40-92 89-92s89 41 89 92c0 35-17 56-37 78-13 14-19 27-20 43h-64c-1-16-7-29-20-43-20-22-37-43-37-78Z" fill="url(#glass)" stroke="#FFFFFF" stroke-width="5"/>
+  <path d="M193 126c6-31 31-53 62-57" stroke="#FFFFFF" stroke-opacity=".78" stroke-width="8" stroke-linecap="round"/>
+  <path d="M213 250h94v22c0 8-6 14-14 14h-66c-8 0-14-6-14-14v-22Z" fill="url(#base)"/>
+  <path d="M218 288h84v10c0 8-6 14-14 14h-56c-8 0-14-6-14-14v-10Z" fill="#B7C3CF"/>
+  <path d="M221 268h78M225 284h70" stroke="#8797A8" stroke-opacity=".65" stroke-width="3" stroke-linecap="round"/>
+  <path d="M237 312h46v7h-46z" fill="#8795A3"/>
+</svg>
