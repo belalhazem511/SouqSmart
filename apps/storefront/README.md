@@ -1,34 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Souq Smart Storefront
 
-## Getting Started
+Customer-facing Next.js application for the Souq Smart marketplace.
 
-First, run the development server:
+## Run locally
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+From the monorepo root:
+
+```powershell
+pnpm install
+pnpm dev:storefront
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000`. The locale proxy redirects the root route to a supported locale. English is available at `/en` and Arabic at `/ar`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Structure
 
-## Learn More
+- `src/app/` — locale-aware routes and layouts only.
+- `src/features/` — feature-owned UI and behavior.
+- `src/components/` — app-wide layout and reusable presentation.
+- `src/i18n/` — locale routing, navigation and request configuration.
+- `src/styles/` — design tokens and typography.
+- `src/animations/` — shared motion primitives.
+- `messages/` — English and Arabic translations.
+- `public/images/` — static, bundled illustrations.
 
-To learn more about Next.js, take a look at the following resources:
+## Phase 02A notes
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- The homepage is a storefront foundation preview based on the supplied Souq Smart reference.
+- Company, brand and product cards use illustrative local preview data. They are not live offers, prices, ratings or inventory.
+- Search filters the local preview product list only.
+- Wishlist hearts are local UI state and are not persisted.
+- Account, notifications, cart and quotation submission remain disabled until their owning features are implemented.
+- No API or database connection is required for this phase.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Localization
 
-## Deploy on Vercel
+The `[locale]` segment is the root layout so each route sets the document's actual `lang` and `dir` attributes.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- English: `/en`
+- Arabic: `/ar`
+- The locale segment controls document language and text direction.
+- Translation content lives in `messages/en.json` and `messages/ar.json`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Quality commands
+
+```powershell
+pnpm --filter @souq-smart/storefront typecheck
+pnpm --filter @souq-smart/storefront lint
+pnpm --filter @souq-smart/storefront build
+```
