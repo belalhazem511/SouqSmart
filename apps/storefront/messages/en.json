@@ -1,0 +1,124 @@
+{
+  "Metadata": {
+    "title": "Your smarter home starts here",
+    "description": "Discover smart-home solutions, trusted companies and connected living products in Egypt."
+  },
+  "Brand": {
+    "tagline": "Egypt's Smart-Home Marketplace",
+    "homeLabel": "SouqSmart home"
+  },
+  "Header": {
+    "searchPlaceholder": "Search smart switches, cameras, sensors, hubs...",
+    "searchLabel": "Search the marketplace",
+    "notifications": "Notifications",
+    "account": "My Account",
+    "greeting": "Welcome back",
+    "cart": "Shopping cart",
+    "comingSoon": "Available in a later storefront phase",
+    "openMenu": "Open navigation",
+    "closeMenu": "Close navigation",
+    "language": "Language"
+  },
+  "Navigation": {
+    "sectionLabel": "Explore",
+    "home": "Home",
+    "products": "All Products",
+    "companies": "Companies",
+    "brands": "Brands",
+    "quotation": "Create Quotation",
+    "orders": "My Orders",
+    "quotations": "My Quotations",
+    "wishlist": "Wishlist",
+    "help": "Help",
+    "comingSoon": "This section will be enabled in a later phase",
+    "soon": "Soon",
+    "sidebarNoteTitle": "Smart living, made simple",
+    "sidebarNoteDescription": "Find the right devices and plan your connected home."
+  },
+  "Home": {
+    "hero": {
+      "eyebrow": "SMARTER LIVING STARTS HERE",
+      "title": "Your smarter home starts here",
+      "description": "Discover smart-home solutions, from smart switches to full home automation, tailored for homes across Egypt.",
+      "createQuotation": "Create Quotation",
+      "browseProducts": "Browse Products",
+      "imageAlt": "Modern connected home with smart-home device indicators"
+    },
+    "companies": {
+      "title": "Explore Companies",
+      "description": "Work with smart-home solution providers in one place."
+    },
+    "brands": {
+      "title": "Shop by Brand",
+      "description": "Explore smart-home brands, all in one place."
+    },
+    "categories": {
+      "title": "Explore Categories",
+      "description": "Start with the devices and systems you need.",
+      "switches": "Switches",
+      "lighting": "Lighting",
+      "curtains": "Curtains",
+      "sensors": "Sensors",
+      "security": "Security",
+      "hubs": "Hubs"
+    },
+    "products": {
+      "title": "Featured Smart-Home Products",
+      "description": "A preview of the product experience. Catalog data will be connected in a later phase.",
+      "previewLabel": "Sample catalog",
+      "emptyTitle": "No matching products",
+      "emptyDescription": "Try another search term to explore the sample catalog.",
+      "items": {
+        "switch": {
+          "title": "Smart Touch Switch — 3 Gang",
+          "description": "Wi-Fi · Glass panel · App and voice control"
+        },
+        "bulb": {
+          "title": "Smart Bulb — 10W RGB",
+          "description": "Wi-Fi · 16M colors · Dimmable"
+        },
+        "camera": {
+          "title": "Indoor Camera — 2K",
+          "description": "Pan and tilt · Night vision · Motion alerts"
+        },
+        "lock": {
+          "title": "Smart Door Lock",
+          "description": "Fingerprint · PIN · App control"
+        }
+      }
+    },
+    "assistance": {
+      "eyebrow": "NEED A HAND?",
+      "title": "Not sure what you need?",
+      "description": "We'll help you plan a smarter home.",
+      "pointOne": "Find suitable products for your space",
+      "pointTwo": "Get quotation and setup guidance",
+      "pointThree": "Connect with solution specialists",
+      "button": "Get Expert Assistance",
+      "comingSoon": "The quotation experience is being prepared."
+    }
+  },
+  "Common": {
+    "currency": "EGP",
+    "featured": "Featured",
+    "saveProduct": "Save product",
+    "removeSaved": "Remove from saved items",
+    "saved": "Saved",
+    "addToCart": "Add to Cart",
+    "cartComingSoon": "Cart actions will be enabled in the shopping phase",
+    "viewAll": "View all"
+  },
+  "Footer": {
+    "tagline": "Build a smarter, safer home with SouqSmart.",
+    "description": "Explore trusted brands, expert guidance and smart-home solutions across Egypt.",
+    "trustOne": "Companies and brands",
+    "trustTwo": "Quotation and project support",
+    "trustThree": "Connected-home solutions",
+    "copyright": "All rights reserved.",
+    "about": "About",
+    "help": "Help",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "country": "Smarter Homes for Egypt"
+  }
+}
