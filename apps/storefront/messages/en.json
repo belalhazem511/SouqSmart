@@ -120,5 +120,227 @@
     "privacy": "Privacy",
     "terms": "Terms",
     "country": "Smarter Homes for Egypt"
+  },
+  "Catalog": {
+    "metaTitle": "Smart Home Products | SouqSmart",
+    "metaDescription": "Explore smart switches, lighting, security, sensors and connected-home devices from trusted sellers in Egypt.",
+    "eyebrow": "THE SOUQSMART CATALOG",
+    "title": "Find the right smart-home products",
+    "description": "Explore connected-home devices from trusted sellers. Compare key features and choose products that fit your space.",
+    "breadcrumb": {
+      "label": "Breadcrumb",
+      "home": "Home",
+      "products": "All Products"
+    },
+    "stats": {
+      "products": "Products",
+      "trustedSellers": "Trusted sellers",
+      "categories": "Categories"
+    },
+    "filters": {
+      "title": "Filter products",
+      "edit": "Refine results",
+      "search": "Search products",
+      "searchPlaceholder": "Name, brand or feature",
+      "category": "Category",
+      "brand": "Brand",
+      "priceRange": "Price range (EGP)",
+      "minimum": "Minimum",
+      "maximum": "Maximum",
+      "inStockOnly": "In-stock products only",
+      "apply": "Apply filters",
+      "clear": "Clear all filters"
+    },
+    "sort": {
+      "label": "Sort by",
+      "recommended": "Recommended",
+      "newest": "Newest",
+      "priceLow": "Price: low to high",
+      "priceHigh": "Price: high to low",
+      "rating": "Top rated",
+      "apply": "Apply"
+    },
+    "results": {
+      "title": "Products",
+      "showing": "Showing {count} products",
+      "searchingFor": "Search: {query}"
+    },
+    "empty": {
+      "title": "No products found",
+      "description": "Try a different search or remove one or more filters to see more products.",
+      "clearFilters": "Clear filters"
+    },
+    "categories": {
+      "switches": "Smart switches",
+      "lighting": "Smart lighting",
+      "curtains": "Curtain control",
+      "sensors": "Sensors",
+      "security": "Security",
+      "hubs": "Hubs & controllers"
+    },
+    "card": {
+      "badges": {
+        "bestSeller": "Best seller",
+        "newArrival": "New arrival",
+        "officialBrand": "Official brand"
+      },
+      "saveProduct": "Save product",
+      "removeFromWishlist": "Remove from wishlist",
+      "compare": "Compare",
+      "selected": "Selected",
+      "inStock": "In stock",
+      "outOfStock": "Out of stock",
+      "reviewCount": "{count} reviews",
+      "soldCount": "{count} sold",
+      "soldBy": "Sold by {seller}",
+      "viewDetails": "View product details"
+    },
+    "compare": {
+      "eyebrow": "SIDE-BY-SIDE",
+      "title": "Compare products",
+      "close": "Close comparison",
+      "feature": "Feature",
+      "brand": "Brand",
+      "price": "Starting price",
+      "rating": "Customer rating",
+      "seller": "Default seller",
+      "availability": "Availability",
+      "connectivity": "Connectivity",
+      "hubRequired": "Hub required",
+      "yes": "Yes",
+      "no": "No",
+      "selectedCount": "{count} selected for comparison",
+      "selectionHint": "Choose up to three products",
+      "clear": "Clear selection",
+      "compareNow": "Compare now",
+      "otherOffers": "Other seller offers",
+      "noOtherOffers": "No other offers"
+    },
+    "detail": {
+      "breadcrumbLabel": "Product breadcrumb",
+      "home": "Home",
+      "products": "All products",
+      "productImage": "Product image",
+      "authenticProducts": "Authentic products",
+      "qualityReviewed": "Quality reviewed",
+      "reviewCount": "{count} reviews",
+      "soldCount": "{count}+ sold",
+      "hubRequiredShort": "Hub required",
+      "noHubRequiredShort": "No hub required",
+      "purchaseOptions": "Purchase options",
+      "inStock": "In stock",
+      "outOfStock": "Out of stock",
+      "variants": "Variants",
+      "variantNames": {
+        "oneGang": "1 Gang",
+        "twoGang": "2 Gang",
+        "threeGang": "3 Gang"
+      },
+      "color": "Color",
+      "colors": {
+        "black": "Black",
+        "white": "White",
+        "silver": "Silver"
+      },
+      "quantity": "Quantity",
+      "decreaseQuantity": "Decrease quantity",
+      "increaseQuantity": "Increase quantity",
+      "addToCart": "Add to cart",
+      "addToQuotation": "Add to quotation",
+      "comingSoon": "Shopping actions will be enabled in a later phase.",
+      "soldBy": "Sold by",
+      "trustedSeller": "Trusted seller",
+      "sellerRating": "seller rating",
+      "defaultSellerNote": "Recommended available offer",
+      "otherOffers": "{count} other seller offers",
+      "hubRequirement": "Hub requirement",
+      "hubRequiredDescription": "A compatible hub is required to connect and control this device.",
+      "noHubRequiredDescription": "No hub required. This device connects directly to your home network.",
+      "delivery": "Delivery in Egypt",
+      "businessDays": "business days",
+      "returns": "Easy returns",
+      "returnWindow": "Within 14 days",
+      "warranty": "Official warranty",
+      "warrantyPeriod": "12 months",
+      "specifications": "Specifications",
+      "modelNumber": "Model: {model}",
+      "customerReviews": "Customer reviews",
+      "illustrativeReviews": "Illustrative preview",
+      "outOfFive": "out of 5",
+      "reviewOneName": "Ahmed M.",
+      "reviewOneText": "The product feels well made and the setup was straightforward. The app controls are easy to understand.",
+      "reviewTwoName": "Nour H.",
+      "reviewTwoText": "A useful addition to the home. The main features work as expected and the design is clean.",
+      "verifiedPurchase": "Verified purchase",
+      "browseMoreProducts": "Browse more products",
+      "allOffersUnavailable": "All sample seller offers are currently marked as unavailable. Stock information is illustrative.",
+      "previewData": "Preview data"
+    },
+    "specs": {
+      "type": "Type",
+      "connectivity": "Connectivity",
+      "control": "Control",
+      "voiceAssistants": "Voice assistants",
+      "power": "Power",
+      "maxLoad": "Maximum load",
+      "material": "Material",
+      "dimensions": "Dimensions",
+      "warranty": "Warranty",
+      "brightness": "Brightness",
+      "colorRange": "Color range",
+      "compatibility": "Compatibility",
+      "resolution": "Resolution",
+      "nightVision": "Night vision",
+      "storage": "Storage",
+      "detection": "Detection",
+      "accessMethods": "Access methods",
+      "users": "User capacity",
+      "battery": "Battery",
+      "emergencyPower": "Emergency power",
+      "detectionRange": "Detection range",
+      "detectionAngle": "Detection angle",
+      "installation": "Installation",
+      "hubRequirement": "Hub requirement",
+      "loadCapacity": "Load capacity",
+      "noise": "Noise level",
+      "protocols": "Supported protocols",
+      "deviceCapacity": "Device capacity",
+      "audio": "Audio"
+    },
+    "items": {
+      "avattoSwitch": {
+        "title": "AVATTO Smart Touch Switch — 3 Gang",
+        "description": "Wi-Fi smart wall switch with touch control for three circuits, app access and voice assistant support."
+      },
+      "rgbBulb": {
+        "title": "Aster Smart Bulb — 10W RGB",
+        "description": "Color-changing smart LED bulb with app control, dimming and everyday lighting schedules."
+      },
+      "indoorCamera": {
+        "title": "Delta Indoor Camera — 2K",
+        "description": "Pan-and-tilt indoor camera with night vision, motion alerts and flexible storage options."
+      },
+      "smartLock": {
+        "title": "HomeLink Fingerprint Smart Door Lock",
+        "description": "Keyless door access with fingerprint, PIN and app controls for added convenience."
+      },
+      "motionSensor": {
+        "title": "Hazer Zigbee Motion Sensor",
+        "description": "Compact indoor motion sensor for automations, lighting routines and connected-home alerts."
+      },
+      "curtainMotor": {
+        "title": "Aster Wi-Fi Smart Curtain Motor",
+        "description": "Quiet motorized curtain control with app schedules and voice assistant support."
+      },
+      "smartHub": {
+        "title": "Hazer Multi-Protocol Smart Hub",
+        "description": "A central controller that connects compatible smart devices and coordinates home automations."
+      },
+      "videoDoorbell": {
+        "title": "HomeLink 2K Video Doorbell",
+        "description": "Connected doorbell with two-way audio, motion detection and clear day-and-night video."
+      }
+    },
+    "previewData": "Preview data"
   }
 }
