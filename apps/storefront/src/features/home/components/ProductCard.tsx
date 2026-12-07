@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { Heart, ShoppingCart } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { Button } from "@souq-smart/ui";
 import type { ProductPreview } from "../data/home.data";
 import styles from "../home.module.css";
@@ -44,7 +45,11 @@ export function ProductCard({ product }: ProductCardProps) {
 
       <div className={styles.productInfo}>
         <span className={styles.productBrand}>{product.brand}</span>
-        <h3>{product.title}</h3>
+        <h3>
+          <Link href={`/products/${product.slug}`} className={styles.productTitleLink}>
+            {product.title}
+          </Link>
+        </h3>
         <p>{product.description}</p>
 
         <div className={styles.productFooter}>
