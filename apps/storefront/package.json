@@ -13,7 +13,10 @@
     "@souq-smart/api-client": "workspace:*",
     "@souq-smart/types": "workspace:*",
     "@souq-smart/ui": "workspace:*",
+    "lucide-react": "catalog:",
+    "motion": "catalog:",
     "next": "catalog:",
+    "next-intl": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
