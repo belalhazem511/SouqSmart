@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="380" viewBox="0 0 520 380" fill="none">
+  <defs>
+    <linearGradient id="motor" x1="160" y1="92" x2="356" y2="274" gradientUnits="userSpaceOnUse"><stop stop-color="#FFFFFF"/><stop offset=".48" stop-color="#E7EDF4"/><stop offset="1" stop-color="#AAB9C9"/></linearGradient>
+    <linearGradient id="rail" x1="112" y1="78" x2="408" y2="116" gradientUnits="userSpaceOnUse"><stop stop-color="#D8E4EF"/><stop offset=".5" stop-color="#FFFFFF"/><stop offset="1" stop-color="#A9BBCD"/></linearGradient>
+  </defs>
+  <ellipse cx="260" cy="316" rx="150" ry="16" fill="#123D68" opacity=".1"/>
+  <rect x="78" y="73" width="364" height="28" rx="14" fill="url(#rail)" stroke="#AFC1D4" stroke-width="3"/>
+  <path d="M126 102v190M394 102v190" stroke="#D4E0EA" stroke-width="7" stroke-linecap="round"/>
+  <path d="M126 110c18 30 18 62 0 95v87h54V110h-54Zm214 0v182h54v-87c-18-33-18-65 0-95h-54Z" fill="#EAF2FA" stroke="#C6D6E5" stroke-width="3"/>
+  <rect x="185" y="118" width="150" height="134" rx="28" fill="url(#motor)" stroke="#AFC0D1" stroke-width="4"/>
+  <path d="M218 150h84" stroke="#A8B8C9" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="260" cy="190" r="25" fill="#0C3B68"/>
+  <path d="M249 190h22m-11-11v22" stroke="#8FD0FF" stroke-width="4" stroke-linecap="round"/>
+  <path d="M224 229h72" stroke="#B6C5D3" stroke-width="4" stroke-linecap="round"/>
+  <path d="M260 101v17" stroke="#8EA4B9" stroke-width="5" stroke-linecap="round"/>
+</svg>
