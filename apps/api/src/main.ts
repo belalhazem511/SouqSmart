@@ -1,9 +1,12 @@
+import "dotenv/config";
 import { ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import { validateEnvironment } from "./config/env.validation.js";
 import { AppModule } from "./app.module.js";
 
 async function bootstrap(): Promise<void> {
+  const environment = validateEnvironment(process.env);
   const app = await NestFactory.create(AppModule);
 
   app.setGlobalPrefix("api/v1");
@@ -25,8 +28,7 @@ async function bootstrap(): Promise<void> {
   const openApiDocument = SwaggerModule.createDocument(app, openApiConfig);
   SwaggerModule.setup("api/docs", app, openApiDocument);
 
-  const port = Number(process.env.PORT ?? 4000);
-  await app.listen(port);
+  await app.listen(environment.PORT);
 }
 
 void bootstrap();
