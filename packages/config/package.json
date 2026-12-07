@@ -1,0 +1,13 @@
+{
+  "name": "@souq-smart/config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./prettier": "./prettier.config.mjs",
+    "./tsconfig/base.json": "./tsconfig/base.json",
+    "./tsconfig/next.json": "./tsconfig/next.json",
+    "./tsconfig/nest.json": "./tsconfig/nest.json",
+    "./tsconfig/library.json": "./tsconfig/library.json"
+  }
+}
