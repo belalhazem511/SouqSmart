@@ -52,11 +52,13 @@ export function validateEnvironment(
     }
   }
 
-  if (errors.length > 0) {
-    throw new Error(`Invalid environment configuration:
-- ${errors.join("
-- ")}`);
-  }
+  
+if (errors.length > 0) {
+  throw new Error(
+    `Invalid environment configuration:\n- ${errors.join("\n- ")}`,
+  );
+}
+
 
   return {
     NODE_ENV: nodeEnvironment as NodeEnvironment,
