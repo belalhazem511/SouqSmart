@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="380" viewBox="0 0 520 380" fill="none">
+  <defs>
+    <linearGradient id="doorbell" x1="188" y1="45" x2="346" y2="322" gradientUnits="userSpaceOnUse"><stop stop-color="#4A5867"/><stop offset=".48" stop-color="#182432"/><stop offset="1" stop-color="#060D15"/></linearGradient>
+    <linearGradient id="lens" x1="225" y1="89" x2="297" y2="170" gradientUnits="userSpaceOnUse"><stop stop-color="#8DDBFF"/><stop offset=".5" stop-color="#1D76C9"/><stop offset="1" stop-color="#061C34"/></linearGradient>
+  </defs>
+  <ellipse cx="260" cy="327" rx="103" ry="14" fill="#123D68" opacity=".12"/>
+  <rect x="178" y="37" width="164" height="280" rx="34" fill="url(#doorbell)" stroke="#9AAFC3" stroke-width="4"/>
+  <rect x="193" y="52" width="134" height="250" rx="25" stroke="#6F8194" stroke-width="2" opacity=".55"/>
+  <circle cx="260" cy="118" r="42" fill="#071728" stroke="#5B7188" stroke-width="4"/>
+  <circle cx="260" cy="118" r="28" fill="url(#lens)"/>
+  <circle cx="260" cy="118" r="10" fill="#061D39" opacity=".75"/>
+  <circle cx="218" cy="118" r="4" fill="#91D8FF"/>
+  <circle cx="302" cy="118" r="4" fill="#91D8FF"/>
+  <circle cx="260" cy="231" r="28" fill="#0B3158" stroke="#8AB5D9" stroke-width="3"/>
+  <circle cx="260" cy="231" r="11" fill="#D8EDFF"/>
+  <path d="M235 276h50" stroke="#8194A8" stroke-width="4" stroke-linecap="round"/>
+</svg>
