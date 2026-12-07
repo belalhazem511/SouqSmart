@@ -17,7 +17,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
 import { SiteHeader } from "./SiteHeader";
 import styles from "./storefront-shell.module.css";
 
@@ -29,11 +29,11 @@ type NavigationItem = {
 };
 
 const navigationItems: NavigationItem[] = [
-  { key: "home", icon: House, href: "#top", enabled: true },
-  { key: "products", icon: LayoutGrid, href: "#featured-products", enabled: true },
-  { key: "companies", icon: Building2, href: "#companies", enabled: true },
-  { key: "brands", icon: Tag, href: "#brands", enabled: true },
-  { key: "quotation", icon: FileText, href: "#quotation-assistance", enabled: true },
+  { key: "home", icon: House, href: "/", enabled: true },
+  { key: "products", icon: LayoutGrid, href: "/products", enabled: true },
+  { key: "companies", icon: Building2, href: "/#companies", enabled: true },
+  { key: "brands", icon: Tag, href: "/#brands", enabled: true },
+  { key: "quotation", icon: FileText, href: "/#quotation-assistance", enabled: true },
   { key: "orders", icon: Package, enabled: false },
   { key: "quotations", icon: ClipboardList, enabled: false },
   { key: "wishlist", icon: Heart, enabled: false },
@@ -47,6 +47,7 @@ type StorefrontChromeProps = {
 
 export function StorefrontChrome({ children, footer }: StorefrontChromeProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const pathname = usePathname();
   const t = useTranslations("Navigation");
   const headerT = useTranslations("Header");
 
@@ -95,13 +96,17 @@ export function StorefrontChrome({ children, footer }: StorefrontChromeProps) {
                 );
               }
 
+              const isActive =
+                (item.key === "home" && pathname === "/") ||
+                (item.key === "products" && pathname.startsWith("/products"));
+
               return (
                 <Link
                   href={item.href}
-                  className={`${styles.navLink} ${item.key === "home" ? styles.navLinkActive : ""}`}
+                  className={`${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
                   key={item.key}
                   onClick={closeSidebar}
-                  aria-current={item.key === "home" ? "page" : undefined}
+                  aria-current={isActive ? "page" : undefined}
                 >
                   <Icon size={18} strokeWidth={1.9} />
                   <span>{t(item.key)}</span>
