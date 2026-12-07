@@ -7,6 +7,7 @@ import {
   Wifi,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { categoryPreviews } from "../data/home.data";
 import { SectionHeading } from "./SectionHeading";
 import styles from "../home.module.css";
@@ -31,17 +32,17 @@ export function CategorySection() {
           const Icon = categoryIcons[category.key];
 
           return (
-            <a
+            <Link
               className={styles.categoryCard}
               data-tone={category.tone}
-              href="#featured-products"
+              href={`/products?category=${category.key}`}
               key={category.key}
             >
               <span className={styles.categoryIcon}>
                 <Icon size={31} strokeWidth={1.65} />
               </span>
               <strong>{t(category.key)}</strong>
-            </a>
+            </Link>
           );
         })}
       </div>
