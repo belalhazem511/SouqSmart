@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="380" viewBox="0 0 520 380" fill="none">
+  <defs>
+    <linearGradient id="body" x1="185" y1="82" x2="348" y2="280" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset=".55" stop-color="#E8EEF4"/>
+      <stop offset="1" stop-color="#B9C6D2"/>
+    </linearGradient>
+    <linearGradient id="lens" x1="230" y1="125" x2="320" y2="230" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#1F3B58"/>
+      <stop offset=".45" stop-color="#071727"/>
+      <stop offset="1" stop-color="#030912"/>
+    </linearGradient>
+    <filter id="shadow" x="95" y="45" width="330" height="320" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+  <ellipse cx="260" cy="320" rx="112" ry="20" fill="#263E58" opacity=".17" filter="url(#shadow)"/>
+  <path d="M215 262h90l26 40H189l26-40Z" fill="#D6E0E8"/>
+  <path d="M196 298h128c9 0 16 7 16 16v5H180v-5c0-9 7-16 16-16Z" fill="#F9FBFD" stroke="#B7C4D0" stroke-width="3"/>
+  <path d="M260 260c-18 0-33-15-33-33v-26h66v26c0 18-15 33-33 33Z" fill="#E4EBF2" stroke="#B7C4D0" stroke-width="3"/>
+  <rect x="155" y="65" width="210" height="196" rx="82" fill="url(#body)" stroke="#D3DDE6" stroke-width="4"/>
+  <path d="M181 132c0-35 28-63 63-63h32c35 0 63 28 63 63v61H181v-61Z" fill="#F8FAFC" opacity=".62"/>
+  <circle cx="260" cy="158" r="58" fill="#DCE5ED" stroke="#AEBBC8" stroke-width="3"/>
+  <circle cx="260" cy="158" r="45" fill="url(#lens)" stroke="#6F8295" stroke-width="4"/>
+  <circle cx="260" cy="158" r="23" fill="#07111E" stroke="#3B789D" stroke-width="4"/>
+  <circle cx="249" cy="145" r="9" fill="#7BCFFF" opacity=".72"/>
+  <circle cx="260" cy="158" r="6" fill="#A5E3FF"/>
+  <circle cx="318" cy="101" r="5" fill="#3A9BEE"/>
+  <path d="M197 86c16-12 34-17 54-17" stroke="white" stroke-width="7" stroke-linecap="round" opacity=".8"/>
+</svg>
