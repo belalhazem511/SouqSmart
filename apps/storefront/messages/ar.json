@@ -120,5 +120,227 @@
     "privacy": "الخصوصية",
     "terms": "الشروط",
     "country": "منازل أذكى لمصر"
+  },
+  "Catalog": {
+    "metaTitle": "منتجات المنزل الذكي | سوق سمارت",
+    "metaDescription": "اكتشف المفاتيح والإضاءة وأنظمة الأمان والحساسات وأجهزة المنزل المتصل من بائعين موثوقين في مصر.",
+    "eyebrow": "كتالوج سوق سمارت",
+    "title": "اعثر على منتجات المنزل الذكي المناسبة",
+    "description": "اكتشف أجهزة المنزل المتصل من بائعين موثوقين. قارن الخصائص الأساسية واختر المنتجات المناسبة لمساحتك.",
+    "breadcrumb": {
+      "label": "مسار التنقل",
+      "home": "الرئيسية",
+      "products": "كل المنتجات"
+    },
+    "stats": {
+      "products": "منتج",
+      "trustedSellers": "بائع موثوق",
+      "categories": "أقسام"
+    },
+    "filters": {
+      "title": "تصفية المنتجات",
+      "edit": "تحديد النتائج",
+      "search": "ابحث عن المنتجات",
+      "searchPlaceholder": "الاسم أو العلامة أو الخاصية",
+      "category": "القسم",
+      "brand": "العلامة التجارية",
+      "priceRange": "نطاق السعر (ج.م)",
+      "minimum": "من",
+      "maximum": "إلى",
+      "inStockOnly": "المنتجات المتاحة فقط",
+      "apply": "تطبيق الفلاتر",
+      "clear": "مسح كل الفلاتر"
+    },
+    "sort": {
+      "label": "ترتيب حسب",
+      "recommended": "موصى به",
+      "newest": "الأحدث",
+      "priceLow": "السعر: من الأقل للأعلى",
+      "priceHigh": "السعر: من الأعلى للأقل",
+      "rating": "الأعلى تقييمًا",
+      "apply": "تطبيق"
+    },
+    "results": {
+      "title": "المنتجات",
+      "showing": "عرض {count} منتج",
+      "searchingFor": "نتائج البحث: {query}"
+    },
+    "empty": {
+      "title": "لم نعثر على منتجات",
+      "description": "جرّب البحث بكلمات مختلفة أو أزل بعض الفلاتر لعرض منتجات أخرى.",
+      "clearFilters": "مسح الفلاتر"
+    },
+    "categories": {
+      "switches": "المفاتيح الذكية",
+      "lighting": "الإضاءة الذكية",
+      "curtains": "التحكم في الستائر",
+      "sensors": "الحساسات",
+      "security": "أنظمة الأمان",
+      "hubs": "وحدات التحكم المركزية"
+    },
+    "card": {
+      "badges": {
+        "bestSeller": "الأكثر مبيعًا",
+        "newArrival": "وصل حديثًا",
+        "officialBrand": "علامة تجارية معتمدة"
+      },
+      "saveProduct": "أضف للمفضلة",
+      "removeFromWishlist": "إزالة من المفضلة",
+      "compare": "مقارنة",
+      "selected": "تم الاختيار",
+      "inStock": "متوفر",
+      "outOfStock": "غير متوفر",
+      "reviewCount": "{count} تقييم",
+      "soldCount": "تم بيع {count}",
+      "soldBy": "البائع: {seller}",
+      "viewDetails": "عرض تفاصيل المنتج"
+    },
+    "compare": {
+      "eyebrow": "مقارنة مباشرة",
+      "title": "قارن المنتجات",
+      "close": "إغلاق المقارنة",
+      "feature": "الخاصية",
+      "brand": "العلامة التجارية",
+      "price": "السعر المبدئي",
+      "rating": "تقييم العملاء",
+      "seller": "البائع الافتراضي",
+      "availability": "التوفر",
+      "connectivity": "الاتصال",
+      "hubRequired": "هل يحتاج إلى وحدة تحكم؟",
+      "yes": "نعم",
+      "no": "لا",
+      "selectedCount": "تم اختيار {count} للمقارنة",
+      "selectionHint": "يمكنك اختيار ثلاثة منتجات كحد أقصى",
+      "clear": "مسح الاختيارات",
+      "compareNow": "قارن الآن",
+      "otherOffers": "عروض البائعين الأخرى",
+      "noOtherOffers": "لا توجد عروض أخرى"
+    },
+    "detail": {
+      "breadcrumbLabel": "مسار المنتج",
+      "home": "الرئيسية",
+      "products": "كل المنتجات",
+      "productImage": "صورة المنتج",
+      "authenticProducts": "منتجات أصلية",
+      "qualityReviewed": "مراجعة الجودة",
+      "reviewCount": "{count} تقييم",
+      "soldCount": "تم بيع {count}+",
+      "hubRequiredShort": "يتطلب وحدة تحكم",
+      "noHubRequiredShort": "لا يحتاج وحدة تحكم",
+      "purchaseOptions": "خيارات المنتج",
+      "inStock": "متوفر",
+      "outOfStock": "غير متوفر",
+      "variants": "الإصدارات",
+      "variantNames": {
+        "oneGang": "خط واحد",
+        "twoGang": "خطان",
+        "threeGang": "ثلاثة خطوط"
+      },
+      "color": "اللون",
+      "colors": {
+        "black": "أسود",
+        "white": "أبيض",
+        "silver": "فضي"
+      },
+      "quantity": "الكمية",
+      "decreaseQuantity": "تقليل الكمية",
+      "increaseQuantity": "زيادة الكمية",
+      "addToCart": "أضف إلى السلة",
+      "addToQuotation": "أضف إلى عرض سعر",
+      "comingSoon": "سيتم تفعيل إجراءات التسوق في مرحلة لاحقة.",
+      "soldBy": "يباع بواسطة",
+      "trustedSeller": "بائع موثوق",
+      "sellerRating": "تقييم البائع",
+      "defaultSellerNote": "العرض المتاح الموصى به",
+      "otherOffers": "{count} عروض أخرى من البائعين",
+      "hubRequirement": "متطلبات وحدة التحكم",
+      "hubRequiredDescription": "تحتاج إلى وحدة تحكم متوافقة لربط هذا الجهاز والتحكم فيه.",
+      "noHubRequiredDescription": "لا تحتاج إلى وحدة تحكم. يتصل الجهاز مباشرة بشبكة المنزل.",
+      "delivery": "التوصيل داخل مصر",
+      "businessDays": "أيام عمل",
+      "returns": "إرجاع سهل",
+      "returnWindow": "خلال 14 يومًا",
+      "warranty": "ضمان رسمي",
+      "warrantyPeriod": "12 شهرًا",
+      "specifications": "المواصفات",
+      "modelNumber": "الموديل: {model}",
+      "customerReviews": "تقييمات العملاء",
+      "illustrativeReviews": "بيانات توضيحية",
+      "outOfFive": "من 5",
+      "reviewOneName": "أحمد م.",
+      "reviewOneText": "جودة المنتج جيدة والإعداد كان سهلًا. التحكم من التطبيق واضح وسهل الاستخدام.",
+      "reviewTwoName": "نور هـ.",
+      "reviewTwoText": "إضافة مفيدة للمنزل. الخصائص الأساسية تعمل كما هو متوقع والتصميم بسيط.",
+      "verifiedPurchase": "عملية شراء موثقة",
+      "browseMoreProducts": "تصفّح منتجات أخرى",
+      "allOffersUnavailable": "كل عروض البائعين التجريبية غير متاحة حاليًا. بيانات المخزون توضيحية فقط.",
+      "previewData": "بيانات تجريبية"
+    },
+    "specs": {
+      "type": "النوع",
+      "connectivity": "الاتصال",
+      "control": "طرق التحكم",
+      "voiceAssistants": "المساعدات الصوتية",
+      "power": "الطاقة",
+      "maxLoad": "أقصى حمل",
+      "material": "الخامة",
+      "dimensions": "الأبعاد",
+      "warranty": "الضمان",
+      "brightness": "شدة الإضاءة",
+      "colorRange": "نطاق الألوان",
+      "compatibility": "التوافق",
+      "resolution": "الدقة",
+      "nightVision": "الرؤية الليلية",
+      "storage": "التخزين",
+      "detection": "الاستشعار",
+      "accessMethods": "طرق الدخول",
+      "users": "سعة المستخدمين",
+      "battery": "البطارية",
+      "emergencyPower": "طاقة الطوارئ",
+      "detectionRange": "مدى الاستشعار",
+      "detectionAngle": "زاوية الاستشعار",
+      "installation": "التركيب",
+      "hubRequirement": "متطلبات وحدة التحكم",
+      "loadCapacity": "قدرة التحميل",
+      "noise": "مستوى الضوضاء",
+      "protocols": "البروتوكولات المدعومة",
+      "deviceCapacity": "سعة الأجهزة",
+      "audio": "الصوت"
+    },
+    "items": {
+      "avattoSwitch": {
+        "title": "مفتاح لمس ذكي AVATTO — ثلاثة خطوط",
+        "description": "مفتاح حائط ذكي يعمل بالواي فاي للتحكم في ثلاث دوائر باللمس والتطبيق والمساعدات الصوتية."
+      },
+      "rgbBulb": {
+        "title": "لمبة Aster ذكية RGB — 10 وات",
+        "description": "لمبة LED ذكية متعددة الألوان مع تحكم بالتطبيق والتعتيم وجدولة الإضاءة اليومية."
+      },
+      "indoorCamera": {
+        "title": "كاميرا Delta داخلية — 2K",
+        "description": "كاميرا داخلية متحركة مع رؤية ليلية وتنبيهات للحركة وخيارات تخزين مرنة."
+      },
+      "smartLock": {
+        "title": "قفل باب ذكي بالبصمة من HomeLink",
+        "description": "دخول بدون مفتاح باستخدام البصمة والرقم السري والتطبيق لمزيد من الراحة."
+      },
+      "motionSensor": {
+        "title": "حساس حركة Zigbee من Hazer",
+        "description": "حساس حركة داخلي صغير لتشغيل الأتمتة وروتينات الإضاءة والتنبيهات الذكية."
+      },
+      "curtainMotor": {
+        "title": "محرك ستائر ذكي Wi-Fi من Aster",
+        "description": "تحكم هادئ في الستائر بمحرك ذكي مع جداول التطبيق ودعم المساعدات الصوتية."
+      },
+      "smartHub": {
+        "title": "وحدة تحكم منزل ذكي متعددة البروتوكولات من Hazer",
+        "description": "وحدة مركزية تربط الأجهزة الذكية المتوافقة وتنسق عمليات أتمتة المنزل."
+      },
+      "videoDoorbell": {
+        "title": "جرس باب فيديو 2K من HomeLink",
+        "description": "جرس باب متصل مع صوت ثنائي الاتجاه واستشعار الحركة وفيديو واضح ليلًا ونهارًا."
+      }
+    },
+    "previewData": "بيانات تجريبية"
   }
 }
