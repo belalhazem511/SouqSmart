@@ -3,6 +3,9 @@ packages:
   - 'packages/*'
 
 allowBuilds:
+  '@prisma/engines': true
+  prisma: true
+  '@scarf/scarf': false
   sharp: false
   unrs-resolver: false
 
@@ -29,3 +32,22 @@ catalog:
   class-validator: 0.15.1
   reflect-metadata: 0.2.2
   rxjs: 7.8.2
+  prisma: 7.10.1
+  '@prisma/client': 7.10.1
+  '@prisma/adapter-pg': 7.10.1
+  pg: 8.23.1
+  dotenv: 18.0.10
+
+minimumReleaseAgeExclude:
+  - '@next/env@16.5.1'
+  - '@next/eslint-plugin-next@16.5.1'
+  - '@next/swc-darwin-arm64@16.5.1'
+  - '@next/swc-darwin-x64@16.5.1'
+  - '@next/swc-linux-arm64-gnu@16.5.1'
+  - '@next/swc-linux-arm64-musl@16.5.1'
+  - '@next/swc-linux-x64-gnu@16.5.1'
+  - '@next/swc-linux-x64-musl@16.5.1'
+  - '@next/swc-win32-arm64-msvc@16.5.1'
+  - '@next/swc-win32-x64-msvc@16.5.1'
+  - eslint-config-next@16.5.1
+  - next@16.5.1
