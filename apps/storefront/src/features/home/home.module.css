@@ -612,6 +612,15 @@
   line-height: 1.35;
 }
 
+.productTitleLink {
+  color: inherit;
+  transition: color var(--ss-motion-fast) ease;
+}
+
+.productTitleLink:hover {
+  color: var(--ss-color-primary);
+}
+
 .productInfo p {
   min-height: 2.4em;
   color: var(--ss-color-text-muted);
