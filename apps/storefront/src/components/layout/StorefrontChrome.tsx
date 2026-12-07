@@ -1,0 +1,145 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import {
+  ArrowUpRight,
+  Building2,
+  CircleHelp,
+  ClipboardList,
+  FileText,
+  Heart,
+  House,
+  LayoutGrid,
+  Package,
+  Tag,
+  X,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
+import { SiteHeader } from "./SiteHeader";
+import styles from "./storefront-shell.module.css";
+
+type NavigationItem = {
+  key: string;
+  icon: LucideIcon;
+  href?: string;
+  enabled: boolean;
+};
+
+const navigationItems: NavigationItem[] = [
+  { key: "home", icon: House, href: "#top", enabled: true },
+  { key: "products", icon: LayoutGrid, href: "#featured-products", enabled: true },
+  { key: "companies", icon: Building2, href: "#companies", enabled: true },
+  { key: "brands", icon: Tag, href: "#brands", enabled: true },
+  { key: "quotation", icon: FileText, href: "#quotation-assistance", enabled: true },
+  { key: "orders", icon: Package, enabled: false },
+  { key: "quotations", icon: ClipboardList, enabled: false },
+  { key: "wishlist", icon: Heart, enabled: false },
+  { key: "help", icon: CircleHelp, enabled: false },
+];
+
+type StorefrontChromeProps = {
+  children: ReactNode;
+  footer: ReactNode;
+};
+
+export function StorefrontChrome({ children, footer }: StorefrontChromeProps) {
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const t = useTranslations("Navigation");
+  const headerT = useTranslations("Header");
+
+  function closeSidebar() {
+    setIsSidebarOpen(false);
+  }
+
+  return (
+    <div className={styles.shell}>
+      <SiteHeader onMenuClick={() => setIsSidebarOpen(true)} />
+
+      <div className={styles.workspace}>
+        <aside
+          className={`${styles.sidebar} ${isSidebarOpen ? styles.sidebarOpen : ""}`}
+          aria-label={t("sectionLabel")}
+        >
+          <div className={styles.sidebarHeading}>
+            <span>{t("sectionLabel")}</span>
+            <button
+              type="button"
+              className={styles.sidebarClose}
+              onClick={closeSidebar}
+              aria-label={headerT("closeMenu")}
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          <nav className={styles.sidebarNav}>
+            {navigationItems.map((item) => {
+              const Icon = item.icon;
+
+              if (!item.enabled || !item.href) {
+                return (
+                  <button
+                    type="button"
+                    className={styles.navLink}
+                    key={item.key}
+                    disabled
+                    title={t("comingSoon")}
+                  >
+                    <Icon size={18} strokeWidth={1.9} />
+                    <span>{t(item.key)}</span>
+                    <small>{t("soon")}</small>
+                  </button>
+                );
+              }
+
+              return (
+                <Link
+                  href={item.href}
+                  className={`${styles.navLink} ${item.key === "home" ? styles.navLinkActive : ""}`}
+                  key={item.key}
+                  onClick={closeSidebar}
+                  aria-current={item.key === "home" ? "page" : undefined}
+                >
+                  <Icon size={18} strokeWidth={1.9} />
+                  <span>{t(item.key)}</span>
+                  {item.key === "quotation" && <ArrowUpRight size={15} />}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className={styles.sidebarNote}>
+            <span className={styles.sidebarNoteIcon}>
+              <House size={18} />
+            </span>
+            <strong>{t("sidebarNoteTitle")}</strong>
+            <p>{t("sidebarNoteDescription")}</p>
+          </div>
+        </aside>
+
+        <AnimatePresence>
+          {isSidebarOpen && (
+            <motion.button
+              key="sidebar-backdrop"
+              type="button"
+              className={styles.mobileBackdrop}
+              aria-label={headerT("closeMenu")}
+              onClick={closeSidebar}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+            />
+          )}
+        </AnimatePresence>
+
+        <main className={styles.mainContent}>{children}</main>
+      </div>
+
+      {footer}
+    </div>
+  );
+}
