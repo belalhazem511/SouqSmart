@@ -1,0 +1,23 @@
+{
+  "name": "souq-smart",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Souq Smart monorepo for the smart-home commerce platform.",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24.23.0 <25"
+  },
+  "scripts": {
+    "dev:storefront": "pnpm --filter @souq-smart/storefront dev",
+    "dev:admin": "pnpm --filter @souq-smart/admin dev",
+    "dev:company": "pnpm --filter @souq-smart/company dev",
+    "dev:api": "pnpm --filter @souq-smart/api start:dev",
+    "build": "pnpm -r --if-present build",
+    "lint": "pnpm -r --if-present lint",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "format:check": "prettier --check \"apps/*/next.config.ts\" \"apps/api/src/**/*.ts\" \"packages/**/*.{ts,tsx,css,mjs}\" \"prettier.config.mjs\""
+  },
+  "devDependencies": {
+    "prettier": "catalog:"
+  }
+}
