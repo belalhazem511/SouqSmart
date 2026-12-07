@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="380" viewBox="0 0 520 380" fill="none">
+  <defs>
+    <linearGradient id="panel" x1="132" y1="70" x2="390" y2="310" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3A4654"/>
+      <stop offset=".48" stop-color="#111A25"/>
+      <stop offset="1" stop-color="#050A11"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="125" y1="85" x2="392" y2="300" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F7FBFF"/>
+      <stop offset=".45" stop-color="#A9B7C6"/>
+      <stop offset="1" stop-color="#647384"/>
+    </linearGradient>
+    <filter id="shadow" x="55" y="25" width="420" height="340" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+  <ellipse cx="260" cy="319" rx="150" ry="22" fill="#24384D" opacity=".18" filter="url(#shadow)"/>
+  <g transform="rotate(-4 260 190)">
+    <rect x="104" y="52" width="312" height="276" rx="26" fill="#7B8998" opacity=".25"/>
+    <rect x="112" y="46" width="296" height="276" rx="24" fill="url(#edge)"/>
+    <rect x="121" y="55" width="278" height="258" rx="19" fill="url(#panel)" stroke="#DCE5EE" stroke-opacity=".52" stroke-width="2"/>
+    <path d="M144 76h230" stroke="white" stroke-opacity=".12" stroke-width="2"/>
+    <path d="M145 291h225" stroke="#02070D" stroke-opacity=".65" stroke-width="2"/>
+    <g fill="#0A1623" stroke="#58C7FF" stroke-width="3">
+      <circle cx="192" cy="178" r="23"/>
+      <circle cx="260" cy="178" r="23"/>
+      <circle cx="328" cy="178" r="23"/>
+    </g>
+    <g fill="#4AC5FF" opacity=".92">
+      <circle cx="192" cy="178" r="4"/>
+      <circle cx="260" cy="178" r="4"/>
+      <circle cx="328" cy="178" r="4"/>
+    </g>
+    <path d="M145 97h92" stroke="#A8B9C9" stroke-opacity=".16" stroke-width="2" stroke-linecap="round"/>
+    <path d="M145 276h42" stroke="#A8B9C9" stroke-opacity=".12" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>
