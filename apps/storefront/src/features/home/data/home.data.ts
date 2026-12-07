@@ -16,6 +16,7 @@ export type CategoryPreview = {
 
 export type ProductPreview = {
   id: "switch" | "bulb" | "camera" | "lock";
+  slug: string;
   brand: string;
   price: number;
   image: string;
@@ -50,13 +51,15 @@ export const categoryPreviews: CategoryPreview[] = [
 export const productPreviews: ProductPreview[] = [
   {
     id: "switch",
-    brand: "Hazer",
+    slug: "avatto-3-gang-smart-switch",
+    brand: "AVATTO",
     price: 1450,
     image: "/images/products/smart-switch.svg",
     category: "switches",
   },
   {
     id: "bulb",
+    slug: "rgb-smart-bulb-10w",
     brand: "Aster",
     price: 399,
     image: "/images/products/rgb-bulb.svg",
@@ -64,6 +67,7 @@ export const productPreviews: ProductPreview[] = [
   },
   {
     id: "camera",
+    slug: "indoor-camera-2k",
     brand: "Delta",
     price: 1999,
     image: "/images/products/indoor-camera.svg",
@@ -71,6 +75,7 @@ export const productPreviews: ProductPreview[] = [
   },
   {
     id: "lock",
+    slug: "smart-door-lock",
     brand: "HomeLink",
     price: 5250,
     image: "/images/products/smart-lock.svg",
