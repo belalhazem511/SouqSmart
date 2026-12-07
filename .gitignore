@@ -1,4 +1,4 @@
-node_modules/
+﻿node_modules/
 .next/
 .nuxt/
 dist/
@@ -21,3 +21,5 @@ Thumbs.db
 .idea/
 # Prisma Client is generated from apps/api/prisma/schema.prisma.
 apps/api/src/generated/prisma/
+*.tsbuildinfo
+*.zip
