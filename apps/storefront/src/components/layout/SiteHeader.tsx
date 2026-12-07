@@ -23,7 +23,13 @@ export function SiteHeader({ onMenuClick }: SiteHeaderProps) {
   const locale = useLocale() as AppLocale;
   const pathname = usePathname();
   const router = useRouter();
-  const searchAction = `/${locale}${pathname === "/" ? "" : pathname}`;
+  const searchAction = `/${locale}/products`;
+
+  function switchLocale(nextLocale: AppLocale) {
+    router.replace(`${pathname}${window.location.search}${window.location.hash}`, {
+      locale: nextLocale,
+    });
+  }
 
   return (
     <header className={styles.header}>
@@ -60,7 +66,7 @@ export function SiteHeader({ onMenuClick }: SiteHeaderProps) {
           <button
             type="button"
             className={locale === "en" ? styles.languageActive : ""}
-            onClick={() => router.replace(pathname, { locale: "en" })}
+            onClick={() => switchLocale("en")}
             aria-pressed={locale === "en"}
           >
             EN
@@ -68,7 +74,7 @@ export function SiteHeader({ onMenuClick }: SiteHeaderProps) {
           <button
             type="button"
             className={locale === "ar" ? styles.languageActive : ""}
-            onClick={() => router.replace(pathname, { locale: "ar" })}
+            onClick={() => switchLocale("ar")}
             aria-pressed={locale === "ar"}
           >
             AR
