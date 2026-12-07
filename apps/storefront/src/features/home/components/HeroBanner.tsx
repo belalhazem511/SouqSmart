@@ -19,7 +19,7 @@ export function HeroBanner() {
             <span>{t("createQuotation")}</span>
             <ArrowRight size={16} />
           </Link>
-          <Link href="#featured-products" className={styles.heroSecondaryAction}>
+          <Link href="/products" className={styles.heroSecondaryAction}>
             <LayoutGrid size={17} />
             <span>{t("browseProducts")}</span>
             <ArrowRight size={16} />
