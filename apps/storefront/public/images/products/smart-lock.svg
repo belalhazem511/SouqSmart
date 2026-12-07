@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="380" viewBox="0 0 520 380" fill="none">
+  <defs>
+    <linearGradient id="lock" x1="178" y1="45" x2="342" y2="320" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#394654"/>
+      <stop offset=".45" stop-color="#111B27"/>
+      <stop offset="1" stop-color="#050A10"/>
+    </linearGradient>
+    <linearGradient id="handle" x1="284" y1="200" x2="410" y2="240" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#202C38"/>
+      <stop offset="1" stop-color="#05090E"/>
+    </linearGradient>
+    <filter id="shadow" x="80" y="15" width="370" height="350" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+  <ellipse cx="264" cy="326" rx="132" ry="18" fill="#253B54" opacity=".18" filter="url(#shadow)"/>
+  <rect x="152" y="42" width="188" height="284" rx="26" fill="#7E8C9A" opacity=".3"/>
+  <rect x="160" y="34" width="172" height="286" rx="24" fill="url(#lock)" stroke="#7E8B99" stroke-width="3"/>
+  <rect x="178" y="55" width="136" height="242" rx="16" fill="#0A111A" stroke="#596776" stroke-opacity=".65" stroke-width="2"/>
+  <rect x="193" y="76" width="106" height="52" rx="12" fill="#101E2B"/>
+  <circle cx="246" cy="102" r="13" stroke="#5FCBFF" stroke-width="3"/>
+  <path d="M246 96v12M240 102h12" stroke="#5FCBFF" stroke-width="2" stroke-linecap="round"/>
+  <g fill="#9CB1C5">
+    <circle cx="214" cy="158" r="4"/><circle cx="246" cy="158" r="4"/><circle cx="278" cy="158" r="4"/>
+    <circle cx="214" cy="188" r="4"/><circle cx="246" cy="188" r="4"/><circle cx="278" cy="188" r="4"/>
+    <circle cx="214" cy="218" r="4"/><circle cx="246" cy="218" r="4"/><circle cx="278" cy="218" r="4"/>
+  </g>
+  <path d="M332 193h64c13 0 24 11 24 24s-11 24-24 24h-64v-48Z" fill="url(#handle)"/>
+  <circle cx="337" cy="217" r="14" fill="#0A1119" stroke="#758494" stroke-width="3"/>
+  <path d="M194 278h102" stroke="#506173" stroke-opacity=".4" stroke-width="2"/>
+</svg>
