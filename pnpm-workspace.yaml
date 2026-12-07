@@ -5,6 +5,8 @@ packages:
 allowBuilds:
   '@prisma/engines': true
   prisma: true
+  '@parcel/watcher': true
+  '@swc/core': true
   '@scarf/scarf': false
   sharp: false
   unrs-resolver: false
@@ -37,6 +39,9 @@ catalog:
   '@prisma/adapter-pg': 7.10.1
   pg: 8.23.1
   dotenv: 18.0.10
+  next-intl: 4.16.2
+  motion: 14.14.0
+  lucide-react: 0.575.0
 
 minimumReleaseAgeExclude:
   - '@next/env@16.5.1'
