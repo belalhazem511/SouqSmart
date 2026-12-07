@@ -15,7 +15,16 @@
     "build": "pnpm -r --if-present build",
     "lint": "pnpm -r --if-present lint",
     "typecheck": "pnpm -r --if-present typecheck",
-    "format:check": "prettier --check \"apps/*/next.config.ts\" \"apps/api/src/**/*.ts\" \"packages/**/*.{ts,tsx,css,mjs}\" \"prettier.config.mjs\""
+    "format:check": "prettier --check \"apps/*/next.config.ts\" \"apps/api/prisma.config.ts\" \"apps/api/src/**/*.ts\" \"!apps/api/src/generated/**\" \"packages/**/*.{ts,tsx,css,mjs}\" \"prettier.config.mjs\" \"docker-compose.yml\" \"pnpm-workspace.yaml\"",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:logs": "docker compose logs -f postgres",
+    "db:generate": "pnpm --filter @souq-smart/api db:generate",
+    "db:validate": "pnpm --filter @souq-smart/api db:validate",
+    "db:migrate:dev": "pnpm --filter @souq-smart/api db:migrate:dev",
+    "db:migrate:deploy": "pnpm --filter @souq-smart/api db:migrate:deploy",
+    "db:migrate:status": "pnpm --filter @souq-smart/api db:migrate:status",
+    "db:studio": "pnpm --filter @souq-smart/api db:studio"
   },
   "devDependencies": {
     "prettier": "catalog:"
