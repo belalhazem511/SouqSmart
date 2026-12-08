@@ -8,6 +8,7 @@ import "../globals.css";
 import { StorefrontChrome } from "@/components/layout/StorefrontChrome";
 import { StorefrontFooter } from "@/components/layout/StorefrontFooter";
 import { CustomerExperienceProvider } from "@/features/customer-experience/state/CustomerExperienceProvider";
+import { CustomerServicesProvider } from "@/features/customer-services/state/CustomerServicesProvider";
 import { routing } from "@/i18n/routing";
 
 type LocaleLayoutProps = {
@@ -54,9 +55,11 @@ export default async function LocaleLayout({
       <body>
         <NextIntlClientProvider messages={messages}>
           <CustomerExperienceProvider>
-            <StorefrontChrome footer={<StorefrontFooter />}>
-              {children}
-            </StorefrontChrome>
+            <CustomerServicesProvider>
+              <StorefrontChrome footer={<StorefrontFooter />}>
+                {children}
+              </StorefrontChrome>
+            </CustomerServicesProvider>
           </CustomerExperienceProvider>
         </NextIntlClientProvider>
       </body>
