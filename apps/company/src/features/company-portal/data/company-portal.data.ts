@@ -15,6 +15,8 @@ export const companyCopy = {
     notificationsEmpty: "You're all caught up.",
     language: "Language",
     nav: {
+      shipments: "Shipments",
+      returns: "Returns",
       overview: "Overview", requests: "Quotation requests", offers: "Offers", orders: "Orders",
       installation: "Installation", products: "Products & inventory", support: "Support", profile: "Company profile",
     },
@@ -26,6 +28,8 @@ export const companyCopy = {
       notAvailable: "Not available", enabled: "Enabled", disabled: "Disabled", draft: "Save draft", submit: "Submit preview",
     },
     pages: {
+      shipments: { title: "Shipments", description: "Shipment tracking and fulfillment exceptions." },
+      returns: { title: "Returns", description: "Inspect and review illustrative return requests." },
       overview: { title: "Company overview", description: "Your daily operations, incoming opportunities and fulfillment activity in one place." },
       requests: { title: "Quotation requests", description: "Review customer requirements and prepare a clear response for each assigned request." },
       offers: { title: "Your offers", description: "Prepare and track seller offers linked to the shared SouqSmart catalog." },
@@ -57,6 +61,14 @@ export const companyCopy = {
       active: "Active", paused: "Paused", lowStock: "Low stock", open: "Open", resolved: "Resolved", revision: "Needs revision",
     },
     records: {
+      shipments: [
+        {"id": "SHP-1048", "title": "Hazer · SS-10248", "subtitle": "Demo carrier · DEMO-1048", "customer": "Demo customer", "date": "08 Dec 2026", "status": "processing", "value": "Preview only"},
+        {"id": "SHP-1044", "title": "Hazer · SS-10244", "subtitle": "Demo carrier · DEMO-1044", "customer": "Demo customer", "date": "08 Dec 2026", "status": "shipped", "value": "Preview only"},
+      ],
+      returns: [
+        {"id": "RET-1044", "title": "Smart switch · SS-10244", "subtitle": "Inspection pending", "customer": "Demo customer", "date": "08 Dec 2026", "status": "pending", "value": "Preview only"},
+        {"id": "RET-1042", "title": "Smart hub · demo order", "subtitle": "Inspection in progress", "customer": "Demo customer", "date": "08 Dec 2026", "status": "progress", "value": "Preview only"},
+      ],
       requests: [
         { id: "SQ-1024", title: "Ahmed Apartment", subtitle: "Apartment · 4 rooms · AVATTO requested", customer: "Ahmed Mahmoud", date: "08 Dec 2026", status: "submitted", value: "New Cairo" },
         { id: "SQ-1020", title: "Mariam Residence", subtitle: "Villa · 5 rooms · Brand flexible", customer: "Mariam Ali", date: "07 Dec 2026", status: "pending", value: "Sheikh Zayed" },
@@ -132,6 +144,8 @@ export const companyCopy = {
     notificationsEmpty: "لا توجد إشعارات جديدة.",
     language: "اللغة",
     nav: {
+      shipments: "الشحنات",
+      returns: "المرتجعات",
       overview: "نظرة عامة", requests: "طلبات عروض الأسعار", offers: "العروض", orders: "الطلبات",
       installation: "التركيب", products: "المنتجات والمخزون", support: "الدعم", profile: "ملف الشركة",
     },
@@ -143,6 +157,8 @@ export const companyCopy = {
       notAvailable: "غير متاح", enabled: "مفعّل", disabled: "متوقف", draft: "حفظ كمسودة", submit: "إرسال المعاينة",
     },
     pages: {
+      shipments: { title: "الشحنات", description: "متابعة الشحنات ومراجعة حالات التوصيل." },
+      returns: { title: "المرتجعات", description: "فحص ومراجعة طلبات الإرجاع التجريبية." },
       overview: { title: "نظرة عامة على الشركة", description: "عملياتك اليومية والفرص الواردة ومتابعة تنفيذ الطلبات في مكان واحد." },
       requests: { title: "طلبات عروض الأسعار", description: "راجع متطلبات العملاء وجهّز ردًا واضحًا لكل طلب مُسند إلى شركتك." },
       offers: { title: "عروض شركتك", description: "جهّز وتابع عروض البائع المرتبطة بكتالوج سوق سمارت المشترك." },
@@ -174,6 +190,14 @@ export const companyCopy = {
       active: "نشط", paused: "متوقف", lowStock: "مخزون منخفض", open: "مفتوح", resolved: "تم الحل", revision: "يحتاج تعديلًا",
     },
     records: {
+      shipments: [
+        {"id": "SHP-1048", "title": "Hazer · SS-10248", "subtitle": "ناقل تجريبي · DEMO-1048", "customer": "عميل تجريبي", "date": "08 ديسمبر 2026", "status": "processing", "value": "معاينة فقط"},
+        {"id": "SHP-1044", "title": "Hazer · SS-10244", "subtitle": "ناقل تجريبي · DEMO-1044", "customer": "عميل تجريبي", "date": "08 ديسمبر 2026", "status": "shipped", "value": "معاينة فقط"},
+      ],
+      returns: [
+        {"id": "RET-1044", "title": "مفتاح ذكي · SS-10244", "subtitle": "بانتظار الفحص", "customer": "عميل تجريبي", "date": "08 ديسمبر 2026", "status": "pending", "value": "معاينة فقط"},
+        {"id": "RET-1042", "title": "وحدة ذكية · طلب تجريبي", "subtitle": "الفحص جارٍ", "customer": "عميل تجريبي", "date": "08 ديسمبر 2026", "status": "progress", "value": "معاينة فقط"},
+      ],
       requests: [
         { id: "SQ-1024", title: "شقة أحمد", subtitle: "شقة · 4 غرف · العلامة المطلوبة AVATTO", customer: "أحمد محمود", date: "08 ديسمبر 2026", status: "submitted", value: "القاهرة الجديدة" },
         { id: "SQ-1020", title: "منزل مريم", subtitle: "فيلا · 5 غرف · العلامة مرنة", customer: "مريم علي", date: "07 ديسمبر 2026", status: "pending", value: "الشيخ زايد" },
@@ -240,6 +264,8 @@ export const companyCopy = {
 export const companySectionIcons: Record<CompanySection, string> = {
   overview: "layout-dashboard", requests: "file-text", offers: "clipboard-list", orders: "shopping-bag",
   installation: "truck", products: "package", support: "headset", profile: "building-2",
+  shipments: "truck",
+  returns: "package",
 };
 
 export const companyRecords = {

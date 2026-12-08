@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { Icon } from "@souq-smart/ui";
 import { adminRecords, getAdminSectionTitle, getAdminCopy } from "../data/admin-portal.data";
 import type { AdminLocale, AdminRecord, AdminResourceSection, AdminSection, AdminStatus } from "../types/admin-portal.types";
+import { AdminOperationsActions } from "./AdminOperationsActions";
 import styles from "../admin-portal.module.css";
 
 type AdminCopy = ReturnType<typeof getAdminCopy>;
@@ -49,6 +50,8 @@ export function AdminSectionContent({ locale, section, copy, query }: AdminSecti
   const [tableQuery, setTableQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [toast, setToast] = useState("");
+  const [displayName, setDisplayName] = useState("SouqSmart");
+  const [draftSaved, setDraftSaved] = useState(false);
   const filteredRecords = useMemo(() => records.filter((record) => {
     const searchableValues = [record.id, record.title, record.subtitle, record.owner].map((value) => value.toLocaleLowerCase());
     const globalSearch = query.trim().toLocaleLowerCase();
@@ -104,6 +107,13 @@ export function AdminSectionContent({ locale, section, copy, query }: AdminSecti
           <div className={styles.panelHeading}><div><h2>{copy.settings.title}</h2><p>{copy.settings.description}</p></div><span className={styles.panelIcon}><Icon name="sliders" size={18} /></span></div>
           <div className={styles.settingsList}>{copy.settings.groups.map((group, index) => <article className={styles.settingRow} key={group.title}><span className={styles.settingIndex}>{String(index + 1).padStart(2, "0")}</span><div className={styles.settingText}><strong>{group.title}</strong><p>{group.detail}</p></div><span className={`${styles.settingState} ${group.tone === "success" ? styles.settingConfigured : styles.settingPending}`}>{group.state}</span><Icon name="chevron-right" size={16} /></article>)}</div>
         </section>
+        <section className={styles.panel}>
+          <div className={styles.panelHeading}><div><h2>{isRtl ? "مسودة إعدادات العرض" : "Display settings draft"}</h2><p>{isRtl ? "تعديل محلي لا يغير هوية المنصة المنشورة." : "Local edits do not change the published marketplace."}</p></div></div>
+          <form className={styles.operationForm} onSubmit={event => { event.preventDefault(); setDraftSaved(true); }}>
+            <label><span>{isRtl ? "اسم العرض" : "Display name"}</span><input required maxLength={80} value={displayName} onChange={event => { setDisplayName(event.target.value); setDraftSaved(false); }} /></label>
+            <div className={styles.operationFooter}><span role="status">{draftSaved ? (isRtl ? "تم حفظ المسودة محليًا" : "Draft saved for this session") : ""}</span><button className={styles.primaryButton} disabled={!displayName.trim()} type="submit">{copy.common.save}</button></div>
+          </form>
+        </section>
         <section className={styles.noticeBar}><Icon name="lock" size={19} /><div><strong>{isRtl ? "لا توجد سياسات مالية مفعّلة" : "No commercial policy is activated"}</strong><p>{isRtl ? "تظل العمولات والاشتراكات والضرائب والتسويات غير مُعدة حتى اعتماد القرارات المطلوبة." : "Commissions, subscriptions, taxes and settlements remain unconfigured until the required decisions are approved."}</p></div></section>
       </div>
     );
@@ -145,7 +155,11 @@ export function AdminSectionContent({ locale, section, copy, query }: AdminSecti
       {selectedRecord && <section className={styles.detailPanel}>
         <div className={styles.detailTop}><div><span className={styles.eyebrow}>{copy.common.details} · {selectedRecord.id}</span><h2>{selectedRecord.title}</h2><p>{selectedRecord.subtitle}</p></div><button className={styles.iconButtonLight} type="button" onClick={() => setSelectedId(null)} aria-label={copy.common.close}><Icon name="x" size={18} /></button></div>
         <div className={styles.detailFacts}><div><small>{copy.common.owner}</small><strong>{selectedRecord.owner}</strong></div><div><small>{copy.common.updated}</small><strong>{selectedRecord.date}</strong></div><div><small>{copy.common.status}</small><StatusPill status={selectedRecord.status} label={copy.status[selectedRecord.status]} /></div><div><small>{copy.common.value}</small><strong>{selectedRecord.value ?? "—"}</strong></div></div>
-        <div className={styles.detailActions}>{section === "products" && <><button className={styles.primaryButton} type="button" onClick={() => updateRecordStatus("approved") }><Icon name="check" size={16} />{copy.common.approve}</button><button className={styles.outlineButton} type="button" onClick={() => updateRecordStatus("revision")}><Icon name="edit" size={15} />{copy.common.requestRevision}</button></>}{section === "companies" && <><button className={styles.primaryButton} type="button" onClick={() => updateRecordStatus("active")}><Icon name="badge-check" size={16} />{copy.common.approve}</button><button className={styles.outlineButton} type="button" onClick={() => updateRecordStatus("revision")}><Icon name="edit" size={15} />{copy.common.requestRevision}</button></>}{section === "quotations" && <><button className={styles.primaryButton} type="button" onClick={() => updateRecordStatus("progress")}><Icon name="check" size={16} />{copy.common.assign}</button><button className={styles.outlineButton} type="button" onClick={() => setToast(isRtl ? "تم تجهيز طلب المعلومات في المعاينة" : "Information request prepared in preview")}><Icon name="message-square" size={15} />{copy.common.requestInfo}</button></>}{section === "support" && <button className={styles.primaryButton} type="button" onClick={() => updateRecordStatus("resolved")}><Icon name="check-circle" size={16} />{copy.common.resolve}</button>}{section === "orders" && <button className={styles.outlineButton} type="button" onClick={() => setToast(isRtl ? "تم فتح تفاصيل الطلب في المعاينة" : "Order detail opened in preview")}><Icon name="eye" size={15} />{copy.common.view}</button>}{section === "payments" && <button className={styles.outlineButton} type="button" onClick={() => setToast(isRtl ? "تم فتح سجل المطابقة للمعاينة فقط" : "Reconciliation record opened for preview only")}><Icon name="eye" size={15} />{copy.common.review}</button>}</div>
+        <div className={styles.detailActions}>{section === "products" && <><button className={styles.primaryButton} type="button" onClick={() => updateRecordStatus("approved") }><Icon name="check" size={16} />{copy.common.approve}</button><button className={styles.outlineButton} type="button" onClick={() => updateRecordStatus("revision")}><Icon name="edit" size={15} />{copy.common.requestRevision}</button></>}{section === "companies" && <><button className={styles.primaryButton} type="button" onClick={() => updateRecordStatus("active")}><Icon name="badge-check" size={16} />{copy.common.approve}</button><button className={styles.outlineButton} type="button" onClick={() => updateRecordStatus("revision")}><Icon name="edit" size={15} />{copy.common.requestRevision}</button></>}{section === "quotations" && <><button className={styles.primaryButton} type="button" onClick={() => updateRecordStatus("progress")}><Icon name="check" size={16} />{copy.common.assign}</button><button className={styles.outlineButton} type="button" onClick={() => setToast(isRtl ? "تم تجهيز طلب المعلومات في المعاينة" : "Information request prepared in preview")}><Icon name="message-square" size={15} />{copy.common.requestInfo}</button></>}{section === "payments" && <button className={styles.outlineButton} type="button" onClick={() => setToast(isRtl ? "تم فتح سجل المطابقة للمعاينة فقط" : "Reconciliation record opened for preview only")}><Icon name="eye" size={15} />{copy.common.review}</button>}</div>
+        {["shipments", "returns", "orders", "support", "refunds"].includes(section) && <AdminOperationsActions key={selectedRecord.id} section={section} status={selectedRecord.status} notes={selectedRecord.notes ?? []} ar={isRtl} onApply={(status, note) => {
+          setRecords(current => current.map(record => record.id === selectedRecord.id ? { ...record, status, notes: [...(record.notes ?? []), note] } : record));
+          setToast(isRtl ? "تم حفظ الإجراء في المعاينة فقط" : "Action saved in preview only");
+        }} />}
       </section>}
       {toast && <div className={styles.toast} role="status"><Icon name="check-circle" size={16} />{toast}<button type="button" onClick={() => setToast("")} aria-label={copy.common.close}><Icon name="x" size={14} /></button></div>}
       <section className={styles.noticeBar}><Icon name="info" size={19} /><div><strong>{copy.common.preview}</strong><p>{copy.common.sampleNotice}</p></div></section>

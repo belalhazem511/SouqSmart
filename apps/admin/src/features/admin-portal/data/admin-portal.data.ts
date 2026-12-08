@@ -15,6 +15,9 @@ export const adminCopy = {
     profile: "Account menu",
     language: "Language",
     nav: {
+      shipments: "Shipments",
+      returns: "Returns",
+      refunds: "Refunds",
       overview: "Overview", products: "Products", companies: "Companies", quotations: "Quotations",
       orders: "Orders", payments: "Payments", access: "Access & roles", support: "Support", settings: "Settings",
     },
@@ -28,6 +31,9 @@ export const adminCopy = {
       notConfigured: "Not configured", pendingApproval: "Awaiting approval", enabled: "Enabled", disabled: "Disabled",
     },
     pages: {
+      shipments: { title: "Shipments", description: "Shipment tracking and fulfillment exceptions." },
+      returns: { title: "Returns", description: "Inspect and review illustrative return requests." },
+      refunds: { title: "Refunds", description: "Prepare refund review drafts; no money is moved." },
       overview: { title: "Platform overview", description: "A clear view of marketplace operations and what needs attention today." },
       products: { title: "Product moderation", description: "Review new catalog submissions and requested changes before publication." },
       companies: { title: "Company management", description: "Review vendor applications, verification status and marketplace eligibility." },
@@ -61,6 +67,18 @@ export const adminCopy = {
       resolved: "Resolved", draft: "Draft", disabled: "Disabled",
     },
     records: {
+      shipments: [
+        {"id": "SHP-1048", "title": "Hazer · SS-10248", "subtitle": "Demo carrier · DEMO-1048", "owner": "Hazer Egypt", "date": "08 Dec 2026", "status": "processing", "value": "Preview only"},
+        {"id": "SHP-1044", "title": "Hazer · SS-10244", "subtitle": "Demo carrier · DEMO-1044", "owner": "Hazer Egypt", "date": "08 Dec 2026", "status": "shipped", "value": "Preview only"},
+      ],
+      returns: [
+        {"id": "RET-1044", "title": "Smart switch · SS-10244", "subtitle": "Inspection pending", "owner": "Hazer Egypt", "date": "08 Dec 2026", "status": "pending", "value": "Preview only"},
+        {"id": "RET-1042", "title": "Smart hub · demo order", "subtitle": "Inspection in progress", "owner": "Hazer Egypt", "date": "08 Dec 2026", "status": "progress", "value": "Preview only"},
+      ],
+      refunds: [
+        {"id": "RF-1044", "title": "Return RET-1044", "subtitle": "Eligibility and amount require review", "owner": "Hazer Egypt", "date": "08 Dec 2026", "status": "pending", "value": "Preview only"},
+        {"id": "RF-1040", "title": "Illustrative refund review", "subtitle": "Draft only · no transfer", "owner": "Hazer Egypt", "date": "08 Dec 2026", "status": "draft", "value": "Preview only"},
+      ],
       products: [
         { id: "PR-2081", title: "AVATTO Touch Switch", subtitle: "AVT-TS-3G-BK · 3-gang Zigbee", owner: "AVATTO Egypt", date: "08 Dec 2026", status: "pending", value: "3 variants" },
         { id: "PR-2078", title: "Hazer Smart Hub", subtitle: "HZ-HUB-ZB · Multi-protocol hub", owner: "Hazer Egypt", date: "08 Dec 2026", status: "pending", value: "2 variants" },
@@ -139,6 +157,9 @@ export const adminCopy = {
     profile: "قائمة الحساب",
     language: "اللغة",
     nav: {
+      shipments: "الشحنات",
+      returns: "المرتجعات",
+      refunds: "المبالغ المستردة",
       overview: "نظرة عامة", products: "المنتجات", companies: "الشركات", quotations: "عروض الأسعار",
       orders: "الطلبات", payments: "المدفوعات", access: "الصلاحيات والأدوار", support: "الدعم", settings: "الإعدادات",
     },
@@ -152,6 +173,9 @@ export const adminCopy = {
       notConfigured: "غير مُعد", pendingApproval: "بانتظار الاعتماد", enabled: "مفعّل", disabled: "متوقف",
     },
     pages: {
+      shipments: { title: "الشحنات", description: "متابعة الشحنات ومراجعة حالات التوصيل." },
+      returns: { title: "المرتجعات", description: "فحص ومراجعة طلبات الإرجاع التجريبية." },
+      refunds: { title: "المبالغ المستردة", description: "تجهيز مسودات مراجعة الاسترداد دون تحويل أي أموال." },
       overview: { title: "نظرة عامة على المنصة", description: "متابعة عمليات السوق وما يحتاج إلى اهتمام اليوم." },
       products: { title: "مراجعة المنتجات", description: "مراجعة المنتجات الجديدة والتعديلات المطلوبة قبل النشر." },
       companies: { title: "إدارة الشركات", description: "مراجعة طلبات الشركات والتحقق وأهلية البيع على المنصة." },
@@ -185,6 +209,18 @@ export const adminCopy = {
       resolved: "تم الحل", draft: "مسودة", disabled: "موقوف",
     },
     records: {
+      shipments: [
+        {"id": "SHP-1048", "title": "Hazer · SS-10248", "subtitle": "ناقل تجريبي · DEMO-1048", "owner": "Hazer Egypt", "date": "08 ديسمبر 2026", "status": "processing", "value": "معاينة فقط"},
+        {"id": "SHP-1044", "title": "Hazer · SS-10244", "subtitle": "ناقل تجريبي · DEMO-1044", "owner": "Hazer Egypt", "date": "08 ديسمبر 2026", "status": "shipped", "value": "معاينة فقط"},
+      ],
+      returns: [
+        {"id": "RET-1044", "title": "مفتاح ذكي · SS-10244", "subtitle": "بانتظار الفحص", "owner": "Hazer Egypt", "date": "08 ديسمبر 2026", "status": "pending", "value": "معاينة فقط"},
+        {"id": "RET-1042", "title": "وحدة ذكية · طلب تجريبي", "subtitle": "الفحص جارٍ", "owner": "Hazer Egypt", "date": "08 ديسمبر 2026", "status": "progress", "value": "معاينة فقط"},
+      ],
+      refunds: [
+        {"id": "RF-1044", "title": "مرتجع RET-1044", "subtitle": "الأهلية والقيمة تحتاج مراجعة", "owner": "Hazer Egypt", "date": "08 ديسمبر 2026", "status": "pending", "value": "معاينة فقط"},
+        {"id": "RF-1040", "title": "مراجعة استرداد تجريبية", "subtitle": "مسودة فقط · دون تحويل", "owner": "Hazer Egypt", "date": "08 ديسمبر 2026", "status": "draft", "value": "معاينة فقط"},
+      ],
       products: [
         { id: "PR-2081", title: "مفتاح AVATTO الذكي", subtitle: "AVT-TS-3G-BK · زيجبي 3 خطوط", owner: "AVATTO Egypt", date: "08 ديسمبر 2026", status: "pending", value: "3 إصدارات" },
         { id: "PR-2078", title: "وحدة Hazer الذكية", subtitle: "HZ-HUB-ZB · وحدة متعددة البروتوكولات", owner: "Hazer Egypt", date: "08 ديسمبر 2026", status: "pending", value: "إصداران" },
@@ -254,6 +290,9 @@ export const adminCopy = {
 export const adminSectionIcons: Record<AdminSection, string> = {
   overview: "layout-dashboard", products: "package", companies: "building-2", quotations: "file-text",
   orders: "shopping-bag", payments: "wallet", access: "shield-check", support: "headset", settings: "settings",
+  shipments: "truck",
+  returns: "package",
+  refunds: "wallet",
 };
 
 export const adminRecords = {

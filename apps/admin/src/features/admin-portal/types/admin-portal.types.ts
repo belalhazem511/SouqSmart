@@ -10,6 +10,9 @@ export const adminSections = [
   "access",
   "support",
   "settings",
+  "shipments",
+  "returns",
+  "refunds",
 ] as const;
 
 export type AdminSection = (typeof adminSections)[number];
@@ -42,6 +45,7 @@ export interface AdminRecord {
   date: string;
   status: AdminStatus;
   value?: string;
+  notes?: string[];
   reference?: string;
 }
 

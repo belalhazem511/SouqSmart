@@ -352,3 +352,21 @@
     transition: none !important;
   }
 }
+
+/* Phase 02H: preserve shell dimensions while keeping the expanded navigation reachable. */
+.sideNav { min-height: 0; overflow-y: auto; align-content: start; scrollbar-width: thin; }
+.sidebarBottom { flex-shrink: 0; }
+.operations { display: grid; gap: 16px; margin-block-start: 18px; padding-block-start: 18px; border-top: 1px solid var(--portal-line); }
+.operationForm { display: grid; gap: 14px; max-width: 720px; }
+.operationForm label { display: grid; gap: 6px; color: var(--portal-ink); font-size: 12px; font-weight: 650; }
+.operationForm :is(input, select, textarea) { min-width: 0; width: 100%; padding: 10px 12px; border: 1px solid var(--portal-line); border-radius: 7px; background: #fff; color: var(--portal-ink); font: inherit; line-height: 1.6; }
+.operationForm textarea { resize: vertical; }
+.operationForm :is(input, select, textarea):focus-visible { outline: 2px solid var(--portal-blue); outline-offset: 2px; }
+.operationFooter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; color: var(--portal-muted); font-size: 12px; }
+.operationFooter small { flex: 1 1 240px; line-height: 1.6; }
+.primaryButton:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+.operationHistory h3 { margin-block-end: 10px; font-size: 13px; font-weight: 700; }
+.operationHistory ol { display: grid; gap: 9px; list-style: none; padding: 0; }
+.operationHistory li { padding: 10px 12px; border-inline-start: 2px solid var(--portal-line); background: #f8fafc; color: var(--portal-ink); font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; }
+.operationHint { color: var(--portal-muted); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .operations *, .operationForm * { animation: none; transition: none; } }

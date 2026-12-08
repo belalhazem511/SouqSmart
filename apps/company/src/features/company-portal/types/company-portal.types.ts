@@ -9,6 +9,8 @@ export const companySections = [
   "products",
   "support",
   "profile",
+  "shipments",
+  "returns",
 ] as const;
 
 export type CompanySection = (typeof companySections)[number];
@@ -39,4 +41,5 @@ export interface CompanyRecord {
   date: string;
   status: CompanyStatus;
   value?: string;
+  notes?: string[];
 }

@@ -4,6 +4,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { Icon } from "@souq-smart/ui";
 import { companyRecords, getCompanySectionTitle, getCompanyCopy } from "../data/company-portal.data";
 import type { CompanyLocale, CompanyRecord, CompanyResourceSection, CompanySection, CompanyStatus } from "../types/company-portal.types";
+import { CompanyOperationsActions } from "./CompanyOperationsActions";
 import styles from "../company-portal.module.css";
 
 type CompanyCopy = ReturnType<typeof getCompanyCopy>;
@@ -73,7 +74,7 @@ export function CompanySectionContent({ locale, section, copy, query }: CompanyS
   function selectRecord(record: CompanyRecord) {
     setSelectedId(record.id);
     const stock = record.value?.match(/(\d+)\s*(?:units?|قطعة|قطع)/i)?.[1];
-    if (stock) setStockDraft(stock);
+    setStockDraft(stock ?? "");
   }
 
   function updateRecordStatus(nextStatus: CompanyStatus) {
@@ -88,7 +89,7 @@ export function CompanySectionContent({ locale, section, copy, query }: CompanyS
     if (!cleanTitle) return;
     const prefix = section === "offers" ? "OF" : section === "support" ? "TK" : "PO";
     const nextRecord: CompanyRecord = {
-      id: `${prefix}-${Math.floor(100 + Math.random() * 900)}`,
+      id: `${prefix}-${crypto.randomUUID().slice(0, 8)}`,
       title: cleanTitle,
       subtitle: isRtl ? "تمت إضافته إلى بيانات المعاينة" : "Added to preview data",
       customer: copy.companyName,
@@ -218,10 +219,14 @@ export function CompanySectionContent({ locale, section, copy, query }: CompanyS
         <div className={styles.detailActions}>
           {section === "requests" && <><button className={styles.primaryButton} type="button" onClick={() => updateRecordStatus("progress")}><Icon name="file-text" size={15} />{isRtl ? "بدء تجهيز العرض" : "Prepare offer"}</button><button className={styles.outlineButton} type="button" onClick={() => setToast(isRtl ? "تم تجهيز استفسار في المعاينة فقط" : "Clarification request prepared in preview only")}><Icon name="message-square" size={15} />{isRtl ? "طلب توضيح" : "Ask for information"}</button></>}
           {section === "offers" && <button className={styles.primaryButton} type="button" onClick={() => updateRecordStatus("submitted")}><Icon name="send" size={15} />{isRtl ? "تحديد كمرسل في المعاينة" : "Mark as sent in preview"}</button>}
-          {section === "orders" && <button className={styles.primaryButton} type="button" onClick={() => updateRecordStatus(selectedRecord.status === "shipped" ? "delivered" : "shipped")}><Icon name="truck" size={15} />{selectedRecord.status === "shipped" ? (isRtl ? "تحديد كمُسلّم" : "Mark delivered") : (isRtl ? "تحديد كمشحون" : "Mark shipped")}</button>}
-          {section === "products" && <div className={styles.stockEditor}><label><span>{isRtl ? "الكمية المتاحة" : "Available stock"}</span><input type="number" min="0" max="99999" value={stockDraft} onChange={(event) => setStockDraft(event.target.value)} /></label><button className={styles.primaryButton} type="button" onClick={() => { setRecords((current) => current.map((record) => record.id === selectedRecord.id ? { ...record, value: `${record.value?.split("·")[0]?.trim() ?? ""} · ${stockDraft} ${isRtl ? "قطعة" : "units"}`, status: Number(stockDraft) === 0 ? "paused" : "active" } : record)); setToast(isRtl ? "تم تحديث المخزون في المعاينة فقط" : "Stock updated in preview only"); }}><Icon name="save" size={15} />{isRtl ? "حفظ المخزون" : "Save stock"}</button></div>}
-          {section === "support" && <button className={styles.primaryButton} type="button" onClick={() => updateRecordStatus("resolved")}><Icon name="check-circle" size={15} />{isRtl ? "تحديد كمحلول" : "Mark resolved"}</button>}
+          
+          {section === "products" && <div className={styles.stockEditor}><label><span>{isRtl ? "الكمية المتاحة" : "Available stock"}</span><input type="number" min="0" max="99999" value={stockDraft} onChange={(event) => setStockDraft(event.target.value)} /></label><button className={styles.primaryButton} type="button" disabled={!/^\d+$/.test(stockDraft) || Number(stockDraft) > 99999} onClick={() => { setRecords((current) => current.map((record) => record.id === selectedRecord.id ? { ...record, value: `${record.value?.split("·")[0]?.trim() ?? ""} · ${stockDraft} ${isRtl ? "قطعة" : "units"}`, status: Number(stockDraft) === 0 ? "paused" : "active" } : record)); setToast(isRtl ? "تم تحديث المخزون في المعاينة فقط" : "Stock updated in preview only"); }}><Icon name="save" size={15} />{isRtl ? "حفظ المخزون" : "Save stock"}</button></div>}
+          
         </div>
+        {["shipments", "returns", "orders", "support"].includes(section) && <CompanyOperationsActions key={selectedRecord.id} section={section} status={selectedRecord.status} notes={selectedRecord.notes ?? []} ar={isRtl} onApply={(status, note) => {
+          setRecords(current => current.map(record => record.id === selectedRecord.id ? { ...record, status, notes: [...(record.notes ?? []), note] } : record));
+          setToast(isRtl ? "تم حفظ الإجراء في المعاينة فقط" : "Action saved in preview only");
+        }} />}
       </section>}
       {toast && <Toast message={toast} onClose={() => setToast("")} closeLabel={copy.common.close} />}
       <section className={styles.noticeBar}><Icon name="info" size={19} /><div><strong>{copy.common.preview}</strong><p>{copy.common.sampleNotice}</p></div></section>
