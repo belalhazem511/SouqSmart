@@ -1,4 +1,5 @@
 import { brandPreviews } from "../data/home.data";
+import { Link } from "@/i18n/navigation";
 import { SectionHeading } from "./SectionHeading";
 import { useTranslations } from "next-intl";
 import styles from "../home.module.css";
@@ -11,11 +12,11 @@ export function BrandSection() {
       <SectionHeading title={t("title")} description={t("description")} />
       <div className={styles.brandGrid}>
         {brandPreviews.map((brand) => (
-          <div className={styles.brandCard} key={brand.name}>
+          <Link href="/brands" className={styles.brandCard} key={brand.name}>
             <span className={styles.brandWordmark} data-tone={brand.tone}>
               {brand.name}
             </span>
-          </div>
+          </Link>
         ))}
       </div>
     </section>
