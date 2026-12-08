@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { FileText, Minus, Plus, ShoppingCart } from "lucide-react";
+import { FileText, Minus, Plus, ShoppingCart, CheckCircle2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@souq-smart/ui";
+import { useRouter } from "@/i18n/navigation";
+import { useCustomerExperience } from "@/features/customer-experience/state/CustomerExperienceProvider";
 import type { CatalogProduct, SellerOffer } from "../data/products.data";
 import styles from "../products.module.css";
 
@@ -29,9 +31,31 @@ export function ProductPurchasePanel({
   const [quantity, setQuantity] = useState(1);
   const [selectedVariantId, setSelectedVariantId] = useState(product.variants?.[0]?.id ?? "");
   const [selectedColor, setSelectedColor] = useState(product.colors?.[0] ?? "black");
+  const [feedback, setFeedback] = useState<"cart" | "quotation" | null>(null);
+  const router = useRouter();
+  const { addCartItem, addQuotationProduct } = useCustomerExperience();
   const selectedVariant = product.variants?.find((variant) => variant.id === selectedVariantId);
   const price = selectedVariant?.price ?? defaultOffer.price;
   const isAvailable = defaultOffer.inStock;
+
+  function handleAddToCart() {
+    if (!isAvailable) return;
+    addCartItem({
+      productSlug: product.slug,
+      sellerOfferId: defaultOffer.id,
+      quantity,
+      unitPrice: price,
+      variantId: selectedVariantId || undefined,
+      color: product.colors?.length ? selectedColor : undefined,
+    });
+    setFeedback("cart");
+  }
+
+  function handleAddToQuotation() {
+    addQuotationProduct(product.slug);
+    setFeedback("quotation");
+    router.push("/quotations/new");
+  }
 
   return (
     <section className={styles.purchasePanel} aria-label={t("purchaseOptions")}>
@@ -111,8 +135,9 @@ export function ProductPurchasePanel({
           className={styles.purchasePrimaryButton}
           variant="primary"
           size="lg"
-          disabled
-          title={t("comingSoon")}
+          disabled={!isAvailable}
+          onClick={handleAddToCart}
+          title={!isAvailable ? t("outOfStock") : t("addToCart")}
         >
           <ShoppingCart size={17} />
           {t("addToCart")}
@@ -121,14 +146,15 @@ export function ProductPurchasePanel({
           className={styles.purchaseSecondaryButton}
           variant="outline"
           size="lg"
-          disabled
-          title={t("comingSoon")}
+          onClick={handleAddToQuotation}
+          title={t("addToQuotation")}
         >
           <FileText size={17} />
           {t("addToQuotation")}
         </Button>
       </div>
-      <p className={styles.purchaseNote}>{t("comingSoon")}</p>
+      {feedback === "cart" && <p className={styles.purchaseNote} role="status"><CheckCircle2 size={14} /> {t("addedToCart")}</p>}
+      {feedback === "quotation" && <p className={styles.purchaseNote} role="status"><CheckCircle2 size={14} /> {t("addedToQuotation")}</p>}
     </section>
   );
 }
