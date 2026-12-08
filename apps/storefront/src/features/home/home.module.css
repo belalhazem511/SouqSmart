@@ -18,11 +18,9 @@
   isolation: isolate;
   padding: clamp(1.6rem, 3.4vw, 3rem);
   border-radius: var(--ss-radius-lg);
-  background:
-    radial-gradient(circle at 76% 20%, rgba(31, 115, 198, 0.34), transparent 25rem),
-    linear-gradient(105deg, #061d39 0%, #092b50 52%, #0c3d70 100%);
+  background: linear-gradient(105deg, #061d39 0%, #092b50 100%);
   color: white;
-  box-shadow: 0 12px 28px rgba(9, 43, 80, 0.12);
+  box-shadow: 0 8px 20px rgba(9, 43, 80, 0.10);
 }
 
 .heroContent {
@@ -88,13 +86,12 @@
 .heroPrimaryAction {
   background: var(--ss-color-primary);
   color: white;
-  box-shadow: 0 7px 18px rgba(0, 91, 235, 0.28);
+  box-shadow: 0 3px 9px rgba(0, 91, 235, 0.18);
 }
 
 .heroPrimaryAction:hover {
-  transform: translateY(-2px);
-  background: #1475ff;
-  box-shadow: 0 10px 22px rgba(0, 91, 235, 0.34);
+  background: #0758df;
+  box-shadow: 0 4px 12px rgba(0, 91, 235, 0.20);
 }
 
 .heroSecondaryAction {
@@ -104,8 +101,7 @@
 }
 
 .heroSecondaryAction:hover {
-  transform: translateY(-2px);
-  background: #eef6ff;
+  background: #f2f6fc;
 }
 
 .heroVisual {
@@ -203,8 +199,8 @@
 }
 
 .companyCard:hover {
-  transform: translateY(-2px);
-  border-color: #b5d0f5;
+  border-color: #a9c7eb;
+  background: #fbfdff;
   box-shadow: var(--ss-shadow-card-hover);
 }
 
@@ -269,8 +265,8 @@
 }
 
 .brandCard:hover {
-  transform: translateY(-2px);
-  border-color: #b5d0f5;
+  border-color: #a9c7eb;
+  background: #fbfdff;
 }
 
 .brandWordmark {
@@ -318,8 +314,7 @@
 }
 
 .categoryCard:hover {
-  transform: translateY(-3px);
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.72);
 }
 
 .categoryIcon {
@@ -338,8 +333,8 @@
 }
 
 .categoryCard:hover .categoryIcon {
-  transform: scale(1.055);
-  box-shadow: 0 10px 24px rgba(9, 43, 80, 0.1);
+  transform: scale(1.025);
+  box-shadow: 0 4px 12px rgba(9, 43, 80, 0.08);
 }
 
 .categoryCard[data-tone="yellow"] .categoryIcon {
@@ -395,9 +390,7 @@
   padding: 1rem;
   border: 1px solid #d5e6fa;
   border-radius: 0.95rem;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(8, 102, 255, 0.11), transparent 10rem),
-    linear-gradient(155deg, #e2f0ff 0%, #f5f9ff 100%);
+  background: #edf4fb;
 }
 
 .assistanceIcon {
@@ -408,7 +401,7 @@
   border-radius: 0.75rem;
   background: white;
   color: var(--ss-color-primary);
-  box-shadow: 0 5px 14px rgba(8, 102, 255, 0.1);
+  box-shadow: none;
 }
 
 .assistanceEyebrow {
@@ -478,7 +471,7 @@
 .assistanceLink:hover {
   background: var(--ss-color-primary-hover);
   color: white;
-  transform: translateY(-1px);
+  transform: none;
 }
 
 .assistanceNote {
@@ -540,8 +533,7 @@
 }
 
 .productCard:hover {
-  transform: translateY(-3px);
-  border-color: #b9d2f2;
+  border-color: #a9c7eb;
   box-shadow: var(--ss-shadow-card-hover);
 }
 
@@ -552,8 +544,7 @@
   place-items: center;
   overflow: hidden;
   padding: 0.7rem;
-  background:
-    radial-gradient(circle at 50% 42%, #ffffff 0%, #f6f9fd 62%, #eef4fa 100%);
+  background: #f4f7fb;
 }
 
 .productImage {
@@ -565,7 +556,7 @@
 }
 
 .productCard:hover .productImage {
-  transform: scale(1.045);
+  transform: scale(1.02);
 }
 
 .productBadge {
@@ -601,8 +592,8 @@
 }
 
 .wishlistButton:hover {
-  transform: scale(1.06);
-  color: #e14e75;
+  background: #fff2f5;
+  color: #d7446b;
 }
 
 .wishlistSaved {
@@ -884,5 +875,64 @@
   .productImage,
   .wishlistButton {
     transition: none;
+  }
+}
+
+
+/* Premium interaction polish */
+.heroPrimaryAction,
+.heroSecondaryAction,
+.assistanceLink {
+  transition:
+    background-color var(--ss-motion-fast) ease,
+    color var(--ss-motion-fast) ease,
+    border-color var(--ss-motion-fast) ease,
+    box-shadow var(--ss-motion-fast) ease;
+}
+
+.productCard,
+.companyCard,
+.brandCard {
+  transition:
+    border-color var(--ss-motion-base) ease,
+    background-color var(--ss-motion-base) ease,
+    box-shadow var(--ss-motion-base) ease;
+}
+
+.productCard:active,
+.companyCard:active,
+.brandCard:active {
+  transform: none;
+}
+
+.wishlistButton:active,
+.heroPrimaryAction:active,
+.heroSecondaryAction:active,
+.assistanceLink:active {
+  transform: scale(0.98);
+}
+
+.heroVisual img {
+  animation: home-hero-image-in 720ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes home-hero-image-in {
+  from { opacity: 0.72; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroVisual img {
+    animation: none;
+  }
+
+  .productCard,
+  .companyCard,
+  .brandCard,
+  .heroPrimaryAction,
+  .heroSecondaryAction,
+  .assistanceLink,
+  .wishlistButton {
+    transition: none !important;
   }
 }
