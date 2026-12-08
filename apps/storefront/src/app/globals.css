@@ -45,8 +45,10 @@ a {
 
 button:focus-visible,
 a:focus-visible,
-input:focus-visible {
-  outline: 3px solid var(--ss-color-focus);
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--ss-color-focus);
   outline-offset: 3px;
 }
 
@@ -56,7 +58,7 @@ svg {
 }
 
 ::selection {
-  background: rgba(8, 102, 255, 0.16);
+  background: rgba(8, 102, 255, 0.13);
   color: var(--ss-color-navy);
 }
 
@@ -71,3 +73,19 @@ svg {
   }
 }
 
+
+
+:where(button, a, input, select, textarea, summary) {
+  touch-action: manipulation;
+}
+
+:where(button, a, input, select, textarea):focus-visible {
+  outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a,
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
