@@ -56,3 +56,23 @@ CSS for basic effects, Motion for micro-interactions/layout, GSAP for deliberate
 - `Hazer smart home company profile-1.png`
 - `exec-8e773110-ab57-4b9e-b95a-4209a9f0da6e.png`
 - `exec-46e4c442-331d-4a56-ab8e-3d5b9fd3b314.png`
+
+
+## Phase 02F visual refinement
+
+The existing page compositions and reference-led layout geometry remain the source of truth. Refinement is applied to surface treatment, typography rendering, contrast, control states and motion rather than moving or rebuilding the page structure.
+
+- Storefront keeps the approved blue `#0866FF` / navy `#092B50` identity.
+- Admin keeps the blue / navy identity; Company keeps the teal `#078A78` / navy identity.
+- Use white or quiet blue-gray surfaces, crisp borders, restrained shadows and controlled corner radii.
+- Keep product imagery and business content visually dominant. Prefer image detail, typography and alignment over decorative cards or effects.
+- Avoid unnecessary gradients, glass effects, repeated floating-card hover transforms, glowing shadows and oversized rounded containers.
+- Hover feedback should primarily use color, border and subtle image treatment. Do not move page geometry or make cards jump.
+- Primary controls use clear brand fills; secondary controls use quiet neutral surfaces; focus states remain visible and consistent.
+- Use short transform/opacity transitions for menus, feedback and entry states. CSS owns simple effects; the existing Motion-based `ScrollReveal` owns storefront section reveal.
+- Do not animate layout dimensions or interfere with checkout, forms, tables, keyboard use or navigation.
+- Reduced-motion preferences disable nonessential entrance and interaction animation.
+- Keep Arabic typography and logical RTL properties correct without changing the approved layout order.
+- Admin and Company preview actions remain local-only. Storefront guest cart and wishlist remain client-side preview state until backend-connected phases.
+
+The existing reference screenshots remain the composition and functional-intent baseline. This refinement is not permission to change the sitemap, move sections, replace the brand palette, or invent live business behavior.
