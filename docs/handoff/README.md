@@ -10,6 +10,7 @@ Read this file **first** at the start of every phase, then open the newest hando
 | 1 | [`phase-1-domain-model.md`](phase-1-domain-model.md) | COMPLETE | 2026-12-08 | Domain model for 74 spec + 7 proposed entities across 21 module docs; 14 status machines; invariants and 18 race protections; 81-entity→slice map; no code |
 | 2 | [`phase-2-api-contract.md`](phase-2-api-contract.md) | COMPLETE | 2026-12-08 | Global API conventions; 150 spec routes documented exactly once across 11 module contracts; 13-group admin matrix; 62 proposed additions; filtering contract; route↔entity traceability (212 routes, 81 entities); 11 decision closures; no code |
 | 3 | [`phase-3-architecture.md`](phase-3-architecture.md) | COMPLETE | 2026-12-08 | Layering, CQRS and transaction rules; OD-41 resolved (cookie session); reservation-expiry sweep; all 18 races specified; authorization model; integration reliability; OpenAPI 3.1 strategy; 14 ADRs; 13 ODs closed; 4 Phase-1 amendments recorded; no code |
+| 4 | [`phase-4-implementation-plan.md`](phase-4-implementation-plan.md) | COMPLETE | 2026-12-08 | 13 slices replacing provisional S1…S10 (81 entities, 150 routes, 12 migrations); dependency DAG with reasons; migration sequence and rollback posture; 6 delivery waves, 13 feature flags, 12 risks; per-slice acceptance matrix; no code |
 
 New entries are appended at the **bottom**, never reordered or deleted.
 
