@@ -46,14 +46,18 @@ export function AdminSectionContent({ locale, section, copy, query }: AdminSecti
     section === "overview" ? [] : [...adminRecords[locale][section as AdminResourceSection]],
   );
   const [statusFilter, setStatusFilter] = useState("all");
+  const [tableQuery, setTableQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [toast, setToast] = useState("");
   const filteredRecords = useMemo(() => records.filter((record) => {
-    const search = query.trim().toLocaleLowerCase();
-    const matchesSearch = !search || [record.id, record.title, record.subtitle, record.owner].some((value) => value.toLocaleLowerCase().includes(search));
+    const searchableValues = [record.id, record.title, record.subtitle, record.owner].map((value) => value.toLocaleLowerCase());
+    const globalSearch = query.trim().toLocaleLowerCase();
+    const localSearch = tableQuery.trim().toLocaleLowerCase();
+    const matchesGlobal = !globalSearch || searchableValues.some((value) => value.includes(globalSearch));
+    const matchesLocal = !localSearch || searchableValues.some((value) => value.includes(localSearch));
     const matchesStatus = statusFilter === "all" || record.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  }), [records, query, statusFilter]);
+    return matchesGlobal && matchesLocal && matchesStatus;
+  }), [records, query, tableQuery, statusFilter]);
   const selectedRecord = records.find((record) => record.id === selectedId) ?? null;
 
   function updateRecordStatus(nextStatus: AdminStatus) {
@@ -114,8 +118,8 @@ export function AdminSectionContent({ locale, section, copy, query }: AdminSecti
           <div className={styles.roleGrid}>{copy.accessPolicy.roles.map((role) => <article className={styles.roleCard} key={role.role}><div className={styles.roleCardTop}><span className={styles.roleIcon}><Icon name="user-cog" size={17} /></span><StatusPill status="active" label={role.twoFactor} /></div><h3>{role.role}</h3><p>{role.scope}</p><div className={styles.roleFoot}><Icon name="lock" size={14} />{isRtl ? "ضوابط الوصول تُفرض من الخادم عند الربط" : "Access rules must be enforced by the API when connected"}</div></article>)}</div>
         </section>
         <section className={styles.panel + " " + styles.tablePanel}>
-          <div className={styles.panelHeading}><div><h2>{isRtl ? "حسابات فريق الإدارة" : "Administration team accounts"}</h2><p>{isRtl ? "معاينة للحسابات والأدوار" : "Preview of staff accounts and roles"}</p></div><span className={styles.countPill}>{records.length} {copy.common.records}</span></div>
-          <RecordsTable records={records} locale={locale} copy={copy} onSelect={setSelectedId} />
+          <div className={styles.panelHeading}><div><h2>{isRtl ? "حسابات فريق الإدارة" : "Administration team accounts"}</h2><p>{isRtl ? "معاينة للحسابات والأدوار" : "Preview of staff accounts and roles"}</p></div><span className={styles.countPill}>{filteredRecords.length} {copy.common.records}</span></div>
+          <RecordsTable records={filteredRecords} locale={locale} copy={copy} onSelect={setSelectedId} />
         </section>
         {selectedRecord && <section className={styles.detailPanel}>
           <div className={styles.detailTop}><div><span className={styles.eyebrow}>{copy.common.details} · {selectedRecord.id}</span><h2>{selectedRecord.title}</h2><p>{selectedRecord.subtitle}</p></div><button className={styles.iconButtonLight} type="button" onClick={() => setSelectedId(null)} aria-label={copy.common.close}><Icon name="x" size={18} /></button></div>
@@ -131,9 +135,9 @@ export function AdminSectionContent({ locale, section, copy, query }: AdminSecti
       <section className={styles.panel + " " + styles.tablePanel}>
         <div className={styles.panelHeading}><div><h2>{page.title}</h2><p>{isRtl ? "استخدم البحث وتصفية الحالة لمراجعة السجلات" : "Search and filter the records to review operational items"}</p></div><span className={styles.countPill}>{filteredRecords.length} {copy.common.records}</span></div>
         <div className={styles.tableToolbar}>
-          <label className={styles.tableSearch}><Icon name="search" size={16} /><input value={query} readOnly placeholder={copy.common.search} aria-label={copy.common.search} /></label>
+          <label className={styles.tableSearch}><Icon name="search" size={16} /><input value={tableQuery} onChange={(event) => setTableQuery(event.target.value)} placeholder={copy.common.search} aria-label={copy.common.search} /></label>
           <label className={styles.statusFilter}><Icon name="filter" size={15} /><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="all">{copy.common.allStatuses}</option>{statusOptions.map((status) => <option key={status} value={status}>{copy.status[status as AdminStatus]}</option>)}</select><Icon name="chevron-down" size={14} /></label>
-          <button className={styles.outlineButton} type="button" onClick={() => { setStatusFilter("all"); setSelectedId(null); }}>{isRtl ? "إعادة ضبط" : "Reset"}</button>
+          <button className={styles.outlineButton} type="button" onClick={() => { setStatusFilter("all"); setTableQuery(""); setSelectedId(null); }}>{isRtl ? "إعادة ضبط" : "Reset"}</button>
         </div>
         <RecordsTable records={filteredRecords} locale={locale} copy={copy} onSelect={setSelectedId} />
         <div className={styles.tableFooter}><span>{copy.common.showing} {filteredRecords.length} {copy.common.records}</span><span>{isRtl ? "بيانات تجريبية" : "Sample records"}</span></div>
