@@ -1,9 +1,8 @@
 html {
   font-family: var(--ss-font-body);
-}
-
-html[lang="ar"] {
-  font-family: var(--ss-font-arabic);
+  font-kerning: normal;
+  font-optical-sizing: auto;
+  text-rendering: optimizeLegibility;
 }
 
 h1,
@@ -23,6 +22,7 @@ h3 {
 html[lang="ar"] h1,
 html[lang="ar"] h2,
 html[lang="ar"] h3,
-html[lang="ar"] h4 h1 h2 h3 h4 {
+html[lang="ar"] h4 {
   letter-spacing: 0;
 }
+
