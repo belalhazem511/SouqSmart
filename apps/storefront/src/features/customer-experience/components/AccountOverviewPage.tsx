@@ -3,6 +3,7 @@
 import { ArrowUpRight, ClipboardList, Heart, Package, ShieldCheck, ShoppingCart } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import serviceStyles from "@/features/customer-services/customer-services.module.css";
 import { sampleOrders, sampleQuotations } from "../data/customer-experience.data";
 import { useCustomerExperience } from "../state/CustomerExperienceProvider";
 import { formatPrice } from "../utils/format-price";
@@ -24,6 +25,10 @@ export function AccountOverviewPage() {
       <section className={styles.accountWelcome}>
         <div className={styles.accountAvatarLarge}>G</div>
         <div><span className={styles.pageEyebrow}>{t("guestLabel")}</span><h2>{t("welcomeTitle")}</h2><p>{t("welcomeDescription")}</p></div>
+        <div className={serviceStyles.buttonRow}>
+          <Link href="/auth/login" className={serviceStyles.secondaryButton}>{t("signIn")}</Link>
+          <Link href="/auth/register" className={serviceStyles.primaryButton}>{t("createAccount")}</Link>
+        </div>
         <span className={styles.previewBadge}>{t("previewMode")}</span>
       </section>
 
