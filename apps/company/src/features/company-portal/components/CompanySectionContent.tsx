@@ -46,6 +46,7 @@ export function CompanySectionContent({ locale, section, copy, query }: CompanyS
     section === "overview" ? [] : [...companyRecords[locale][section as CompanyResourceSection]],
   );
   const [statusFilter, setStatusFilter] = useState("all");
+  const [tableQuery, setTableQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [toast, setToast] = useState("");
   const [createOpen, setCreateOpen] = useState(false);
@@ -58,11 +59,14 @@ export function CompanySectionContent({ locale, section, copy, query }: CompanyS
   const [phone, setPhone] = useState<string>(copy.profile.phone);
   const [address, setAddress] = useState<string>(copy.profile.address);
   const filteredRecords = useMemo(() => records.filter((record) => {
-    const search = query.trim().toLocaleLowerCase();
-    const matchesSearch = !search || [record.id, record.title, record.subtitle, record.customer].some((value) => value.toLocaleLowerCase().includes(search));
+    const searchableValues = [record.id, record.title, record.subtitle, record.customer].map((value) => value.toLocaleLowerCase());
+    const globalSearch = query.trim().toLocaleLowerCase();
+    const localSearch = tableQuery.trim().toLocaleLowerCase();
+    const matchesGlobal = !globalSearch || searchableValues.some((value) => value.includes(globalSearch));
+    const matchesLocal = !localSearch || searchableValues.some((value) => value.includes(localSearch));
     const matchesStatus = statusFilter === "all" || record.status === statusFilter;
-    return matchesSearch && matchesStatus;
-  }), [records, query, statusFilter]);
+    return matchesGlobal && matchesLocal && matchesStatus;
+  }), [records, query, tableQuery, statusFilter]);
   const selectedRecord = records.find((record) => record.id === selectedId) ?? null;
   const statusOptions = Array.from(new Set(records.map((record) => record.status)));
 
@@ -143,7 +147,7 @@ export function CompanySectionContent({ locale, section, copy, query }: CompanyS
         </section>
         <section className={`${styles.panel} ${styles.tablePanel}`}>
           <div className={styles.panelHeading}><div><h2>{isRtl ? "طلبات التركيب التوضيحية" : "Illustrative installation requests"}</h2><p>{isRtl ? "للعرض فقط، لا يمكن جدولة أو تنفيذ أي مهمة قبل اعتماد مقدم الخدمة." : "Read-only examples. Scheduling and fulfillment remain unavailable until provider approval."}</p></div><StatusPill status="paused" label={copy.profile.installState} /></div>
-          <RecordsTable records={records} locale={locale} copy={copy} onSelect={selectRecord} />
+          <RecordsTable records={filteredRecords} locale={locale} copy={copy} onSelect={selectRecord} />
         </section>
         <section className={styles.noticeBar}><Icon name="info" size={19} /><div><strong>{copy.common.preview}</strong><p>{copy.common.sampleNotice}</p></div></section>
       </div>
@@ -198,9 +202,9 @@ export function CompanySectionContent({ locale, section, copy, query }: CompanyS
       <section className={`${styles.panel} ${styles.tablePanel}`}>
         <div className={styles.panelHeading}><div><h2>{page.title}</h2><p>{isRtl ? "استخدم البحث وتصفية الحالة لمراجعة السجلات" : "Search and filter your records to review current activity"}</p></div><span className={styles.countPill}>{filteredRecords.length} {copy.common.records}</span></div>
         <div className={styles.tableToolbar}>
-          <label className={styles.tableSearch}><Icon name="search" size={16} /><input value={query} readOnly placeholder={copy.common.search} aria-label={copy.common.search} /></label>
+          <label className={styles.tableSearch}><Icon name="search" size={16} /><input value={tableQuery} onChange={(event) => setTableQuery(event.target.value)} placeholder={copy.common.search} aria-label={copy.common.search} /></label>
           <label className={styles.statusFilter}><Icon name="filter" size={15} /><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="all">{copy.common.allStatuses}</option>{statusOptions.map((status) => <option key={status} value={status}>{copy.status[status as CompanyStatus]}</option>)}</select><Icon name="chevron-down" size={14} /></label>
-          <button className={styles.outlineButton} type="button" onClick={() => { setStatusFilter("all"); setSelectedId(null); }}>{isRtl ? "إعادة ضبط" : "Reset"}</button>
+          <button className={styles.outlineButton} type="button" onClick={() => { setStatusFilter("all"); setTableQuery(""); setSelectedId(null); }}>{isRtl ? "إعادة ضبط" : "Reset"}</button>
           {canCreate && <button className={styles.primaryButton} type="button" onClick={() => setCreateOpen((open) => !open)}><Icon name="plus" size={15} />{createLabel}</button>}
         </div>
         {createOpen && <form className={styles.createForm} onSubmit={createLocalRecord}><label><span>{section === "support" ? (isRtl ? "عنوان التذكرة" : "Ticket title") : (isRtl ? "اسم العنصر" : "Item name")}</span><input required value={newTitle} onChange={(event) => setNewTitle(event.target.value)} placeholder={isRtl ? "اكتب عنوانًا واضحًا" : "Enter a clear title"} /></label><label><span>{section === "support" ? (isRtl ? "نوع الطلب" : "Request type") : (isRtl ? "قيمة توضيحية" : "Preview value")}</span><input value={newValue} onChange={(event) => setNewValue(event.target.value)} placeholder={section === "support" ? (isRtl ? "مثال: استفسار عن الطلب" : "e.g. Order question") : (isRtl ? "مثال: 1,450 ج.م · 10 قطع" : "e.g. EGP 1,450 · 10 units")} /></label><div><button className={styles.primaryButton} type="submit"><Icon name="save" size={15} />{copy.common.draft}</button><button className={styles.outlineButton} type="button" onClick={() => setCreateOpen(false)}>{copy.common.cancel}</button></div></form>}
