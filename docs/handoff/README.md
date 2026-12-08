@@ -1,0 +1,31 @@
+# Phase handoff index
+
+Read this file **first** at the start of every phase, then open the newest handoff (bottom of the table). Each handoff is self-contained: an agent with no prior conversation must be able to continue from it alone.
+
+## Index
+
+| Phase | Handoff | Status | Date | Summary |
+|---|---|---|---|---|
+| 0 | [`phase-0-discovery.md`](phase-0-discovery.md) | COMPLETE | 2026-12-08 | Spec vs repo audit; 20 modules / 74 entities / 150 routes / 13 admin groups verified; 0 entities / 0 controllers / 0 migrations; OD-01…OD-40 register; risk register |
+
+New entries are appended at the **bottom**, never reordered or deleted.
+
+## Required format (10 fixed sections)
+
+1. **Phase identity and status** — phase number, name, status, date, branch, base commit, commits made, next phase.
+2. **Objective and acceptance criteria** — what the phase had to achieve and whether each criterion is met.
+3. **Deliverables produced** — exact repository-relative paths and what each contains.
+4. **Decisions and defaults applied** — decision IDs, the chosen/defaulted answer, and whether it is final.
+5. **Open decisions that gate the next phase** — decision IDs only, grouped by the phase they block.
+6. **Verified repository state** — branch, HEAD, clean/dirty, build result, test counts, migrations, controllers, database state. Only what was actually run.
+7. **Constraints and guardrails for the next agent** — secrets, protected paths, stack rules, quality gate, commit policy.
+8. **Explicitly not done** — what the phase deliberately left out, to prevent false assumptions.
+9. **Next phase — first actions** — ordered, concrete, file-level starting point.
+10. **Handoff acceptance checklist** — ticked boxes proving the handoff is complete.
+
+## Rules
+
+- Never claim a check passed unless it was run in that phase; record the command and the result.
+- Never write real credentials, project refs, hosts, passwords or connection strings. Use `<redacted>`.
+- Keep the newest handoff at the bottom of the index; the "latest" is always the last row.
+- If a phase is abandoned, add a row with status `ABANDONED` and a link to the reason — do not delete history.
