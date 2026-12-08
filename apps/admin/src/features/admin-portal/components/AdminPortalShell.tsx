@@ -1,0 +1,122 @@
+"use client";
+
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
+import { Icon, type IconName } from "@souq-smart/ui";
+import { getAdminNav, getAdminCopy } from "../data/admin-portal.data";
+import type { AdminLocale, AdminSection } from "../types/admin-portal.types";
+import styles from "../admin-portal.module.css";
+
+type AdminCopy = ReturnType<typeof getAdminCopy>;
+
+type AdminPortalShellProps = {
+  locale: AdminLocale;
+  activeSection: AdminSection;
+  copy: AdminCopy;
+  searchQuery: string;
+  onSearchChange: (value: string) => void;
+  children: ReactNode;
+};
+
+export function AdminPortalShell({
+  locale,
+  activeSection,
+  copy,
+  searchQuery,
+  onSearchChange,
+  children,
+}: AdminPortalShellProps) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const nav = getAdminNav(locale);
+  const isRtl = locale === "ar";
+  const sectionPath = activeSection === "overview" ? "" : `/${activeSection}`;
+  const enHref = `/en${sectionPath}`;
+  const arHref = `/ar${sectionPath}`;
+
+  return (
+    <div className={styles.portalShell} dir={isRtl ? "rtl" : "ltr"}>
+      {mobileOpen && <button className={styles.mobileScrim} type="button" aria-label={copy.common.close} onClick={() => setMobileOpen(false)} />}
+      <aside className={`${styles.sidebar} ${mobileOpen ? styles.sidebarOpen : ""}`}>
+        <Link href={`/${locale}`} className={styles.brandLockup} onClick={() => setMobileOpen(false)}>
+          <span className={styles.brandMark}><Icon name="home" size={23} strokeWidth={2.2} /></span>
+          <span className={styles.brandWords}><strong>Souq<span>Smart</span></strong><small>{copy.brandTagline}</small></span>
+        </Link>
+
+        <div className={styles.sidebarLabel}>{copy.workspace}</div>
+        <nav className={styles.sideNav} aria-label={copy.portal}>
+          {nav.map((item) => {
+            const href = item.key === "overview" ? `/${locale}` : `/${locale}/${item.key}`;
+            const isActive = item.key === activeSection;
+            return (
+              <Link
+                key={item.key}
+                href={href}
+                onClick={() => setMobileOpen(false)}
+                className={`${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
+                aria-current={isActive ? "page" : undefined}
+              >
+                <Icon name={item.icon as IconName} size={18} />
+                <span>{item.label}</span>
+                {item.key === "companies" && <span className={styles.navCount}>4</span>}
+                {item.key === "products" && <span className={styles.navCount}>12</span>}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className={styles.sidebarBottom}>
+          <div className={styles.securityCard}>
+            <span className={styles.securityIcon}><Icon name="shield-check" size={17} /></span>
+            <div><strong>{isRtl ? "الحساب محمي" : "Account protected"}</strong><small>{isRtl ? "المصادقة الثنائية مطلوبة" : "Two-factor authentication required"}</small></div>
+          </div>
+          <div className={styles.sidebarFoot}>{copy.preview}</div>
+        </div>
+      </aside>
+
+      <div className={styles.mainColumn}>
+        <header className={styles.topbar}>
+          <div className={styles.topbarStart}>
+            <button className={styles.iconButton + " " + styles.mobileMenuButton} type="button" aria-label="Open navigation" onClick={() => setMobileOpen(true)}>
+              <Icon name="menu" size={20} />
+            </button>
+            <div className={styles.topbarContext}><span className={styles.contextDot} />{copy.portal}</div>
+          </div>
+
+          <label className={styles.globalSearch}>
+            <Icon name="search" size={17} />
+            <input value={searchQuery} onChange={(event) => onSearchChange(event.target.value)} placeholder={copy.search} aria-label={copy.search} />
+          </label>
+
+          <div className={styles.topbarActions}>
+            <div className={styles.languageSwitch} aria-label={copy.language}>
+              <Link href={enHref} className={!isRtl ? styles.languageActive : ""}>EN</Link>
+              <Link href={arHref} className={isRtl ? styles.languageActive : ""}>AR</Link>
+            </div>
+            <div className={styles.popoverAnchor}>
+              <button className={styles.iconButton} type="button" aria-label={copy.notifications} aria-expanded={notificationsOpen} onClick={() => { setNotificationsOpen((open) => !open); setProfileOpen(false); }}>
+                <Icon name="bell" size={19} /><span className={styles.notificationDot} />
+              </button>
+              {notificationsOpen && <div className={styles.popoverPanel}><strong>{copy.notifications}</strong><p>{copy.notificationsEmpty}</p></div>}
+            </div>
+            <div className={styles.popoverAnchor}>
+              <button className={styles.profileButton} type="button" aria-expanded={profileOpen} onClick={() => { setProfileOpen((open) => !open); setNotificationsOpen(false); }}>
+                <span className={styles.avatar}>AH</span>
+                <span className={styles.profileText}><strong>{copy.adminName}</strong><small>{copy.adminRole}</small></span>
+                <Icon name="chevron-down" size={15} />
+              </button>
+              {profileOpen && <div className={styles.popoverPanel + " " + styles.profilePopover}><strong>{copy.adminName}</strong><p>{copy.adminRole}</p><span className={styles.previewChip}>{copy.common.preview}</span></div>}
+            </div>
+          </div>
+        </header>
+
+        <main className={styles.mainContent}>
+          <div className={styles.contentMeta}><span>{copy.portal}</span><Icon name="chevron-right" size={13} /><strong>{copy.nav[activeSection]}</strong><span className={styles.previewTag}>{copy.common.preview}</span></div>
+          {children}
+          <footer className={styles.pageFooter}><span>© 2026 SouqSmart</span><span>{isRtl ? "بيئة معاينة داخلية" : "Internal preview environment"}</span></footer>
+        </main>
+      </div>
+    </div>
+  );
+}
