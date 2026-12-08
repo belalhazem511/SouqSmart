@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "@souq-smart/ui";
 import { getAdminNav, getAdminCopy } from "../data/admin-portal.data";
 import type { AdminLocale, AdminSection } from "../types/admin-portal.types";
@@ -31,6 +31,19 @@ export function AdminPortalShell({
   const [profileOpen, setProfileOpen] = useState(false);
   const nav = getAdminNav(locale);
   const isRtl = locale === "ar";
+
+  useEffect(() => {
+    function closeTransientUi(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+        setNotificationsOpen(false);
+        setProfileOpen(false);
+      }
+    }
+
+    window.addEventListener("keydown", closeTransientUi);
+    return () => window.removeEventListener("keydown", closeTransientUi);
+  }, []);
   const sectionPath = activeSection === "overview" ? "" : `/${activeSection}`;
   const enHref = `/en${sectionPath}`;
   const arHref = `/ar${sectionPath}`;
@@ -38,7 +51,7 @@ export function AdminPortalShell({
   return (
     <div className={styles.portalShell} dir={isRtl ? "rtl" : "ltr"}>
       {mobileOpen && <button className={styles.mobileScrim} type="button" aria-label={copy.common.close} onClick={() => setMobileOpen(false)} />}
-      <aside className={`${styles.sidebar} ${mobileOpen ? styles.sidebarOpen : ""}`}>
+      <aside id="portal-sidebar" aria-label={copy.portal} className={`${styles.sidebar} ${mobileOpen ? styles.sidebarOpen : ""}`}>
         <Link href={`/${locale}`} className={styles.brandLockup} onClick={() => setMobileOpen(false)}>
           <span className={styles.brandMark}><Icon name="home" size={23} strokeWidth={2.2} /></span>
           <span className={styles.brandWords}><strong>Souq<span>Smart</span></strong><small>{copy.brandTagline}</small></span>
@@ -78,7 +91,7 @@ export function AdminPortalShell({
       <div className={styles.mainColumn}>
         <header className={styles.topbar}>
           <div className={styles.topbarStart}>
-            <button className={styles.iconButton + " " + styles.mobileMenuButton} type="button" aria-label="Open navigation" onClick={() => setMobileOpen(true)}>
+            <button className={styles.iconButton + " " + styles.mobileMenuButton} type="button" aria-label={isRtl ? "فتح القائمة" : "Open navigation"} aria-expanded={mobileOpen} aria-controls="portal-sidebar" onClick={() => setMobileOpen(true)}>
               <Icon name="menu" size={20} />
             </button>
             <div className={styles.topbarContext}><span className={styles.contextDot} />{copy.portal}</div>
