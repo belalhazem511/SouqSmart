@@ -1,5 +1,6 @@
 import { CheckCircle2, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { BrandLogo } from "./BrandLogo";
 import styles from "./storefront-shell.module.css";
 
@@ -36,9 +37,9 @@ export function StorefrontFooter() {
         <span>© 2026 SouqSmart. {t("copyright")}</span>
         <nav aria-label="Footer">
           <span>{t("about")}</span>
-          <a href="#quotation-assistance">{t("help")}</a>
-          <span>{t("privacy")}</span>
-          <span>{t("terms")}</span>
+          <Link href="/help">{t("help")}</Link>
+          <Link href="/help/policies#privacy">{t("privacy")}</Link>
+          <Link href="/help/policies#terms">{t("terms")}</Link>
         </nav>
         <strong>{t("country")}</strong>
       </div>
