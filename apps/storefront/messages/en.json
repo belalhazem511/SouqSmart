@@ -13,11 +13,12 @@
     "notifications": "Notifications",
     "account": "My Account",
     "greeting": "Welcome back",
-    "cart": "Shopping cart",
+    "cart": "Shopping cart ({count})",
     "comingSoon": "Available in a later storefront phase",
     "openMenu": "Open navigation",
     "closeMenu": "Close navigation",
-    "language": "Language"
+    "language": "Language",
+    "cartCount": "Shopping cart, {count} items"
   },
   "Navigation": {
     "sectionLabel": "Explore",
@@ -33,7 +34,8 @@
     "comingSoon": "This section will be enabled in a later phase",
     "soon": "Soon",
     "sidebarNoteTitle": "Smart living, made simple",
-    "sidebarNoteDescription": "Find the right devices and plan your connected home."
+    "sidebarNoteDescription": "Find the right devices and plan your connected home.",
+    "account": "My account"
   },
   "Home": {
     "hero": {
@@ -106,7 +108,10 @@
     "saved": "Saved",
     "addToCart": "Add to Cart",
     "cartComingSoon": "Cart actions will be enabled in the shopping phase",
-    "viewAll": "View all"
+    "viewAll": "View all",
+    "previewLabel": "Preview data",
+    "addedToCart": "Added to cart",
+    "unavailable": "Unavailable"
   },
   "Footer": {
     "tagline": "Build a smarter, safer home with SouqSmart.",
@@ -193,7 +198,9 @@
       "reviewCount": "{count} reviews",
       "soldCount": "{count} sold",
       "soldBy": "Sold by {seller}",
-      "viewDetails": "View product details"
+      "viewDetails": "View product details",
+      "addToCart": "Add to cart",
+      "addedToCart": "Added"
     },
     "compare": {
       "eyebrow": "SIDE-BY-SIDE",
@@ -274,7 +281,9 @@
       "verifiedPurchase": "Verified purchase",
       "browseMoreProducts": "Browse more products",
       "allOffersUnavailable": "All sample seller offers are currently marked as unavailable. Stock information is illustrative.",
-      "previewData": "Preview data"
+      "previewData": "Preview data",
+      "addedToCart": "Added to cart",
+      "addedToQuotation": "Added to quotation"
     },
     "specs": {
       "type": "Type",
@@ -342,5 +351,712 @@
       }
     },
     "previewData": "Preview data"
+  },
+  "Companies": {
+    "metaTitle": "Trusted Smart-Home Companies in Egypt | SouqSmart",
+    "metaDescription": "Explore smart-home solution providers, their products, supported brands and service coverage across Egypt.",
+    "breadcrumbLabel": "Breadcrumb",
+    "home": "Home",
+    "title": "Companies Directory",
+    "eyebrow": "Trusted marketplace partners",
+    "description": "Explore and connect with smart-home solution providers and discover the products and services they offer across Egypt.",
+    "verifiedDirectory": "Company listings are based on the current SouqSmart preview catalog.",
+    "filters": {
+      "title": "Filter companies",
+      "searchLabel": "Search companies",
+      "searchPlaceholder": "Search company, city or brand",
+      "region": "Region",
+      "allRegions": "All Egypt",
+      "brand": "Brand",
+      "allBrands": "All brands",
+      "service": "Service",
+      "allServices": "All services"
+    },
+    "regions": {
+      "Cairo": "Cairo",
+      "Giza": "Giza",
+      "Alexandria": "Alexandria"
+    },
+    "cities": {
+      "Cairo": "Cairo",
+      "New Cairo": "New Cairo",
+      "Giza": "Giza",
+      "6th of October": "6th of October",
+      "Sheikh Zayed": "Sheikh Zayed",
+      "Alexandria": "Alexandria",
+      "Beheira": "Beheira",
+      "Nasr City": "Nasr City"
+    },
+    "services": {
+      "installation": "Installation",
+      "integration": "System integration",
+      "support": "After-sales support",
+      "warranty": "Warranty",
+      "configuration": "Configuration",
+      "siteSurvey": "Site survey"
+    },
+    "results": {
+      "title": "Available companies",
+      "count": "{count} companies found",
+      "sort": "Sort by"
+    },
+    "sort": {
+      "relevant": "Most relevant",
+      "products": "Most products",
+      "rating": "Highest rated"
+    },
+    "stats": {
+      "products": "Products",
+      "brands": "Brands",
+      "rating": "Rating"
+    },
+    "actions": {
+      "viewProducts": "View products",
+      "profile": "Company profile"
+    },
+    "viewCompany": "View {company} company profile",
+    "empty": {
+      "title": "No companies match these filters",
+      "description": "Try another search or clear one or more filters.",
+      "reset": "Reset filters"
+    },
+    "previewNote": "Preview directory — company details and availability will be verified before launch.",
+    "items": {
+      "hazer": {
+        "description": "Smart-home systems, touch switches and home automation solutions for Egyptian homes.",
+        "about": "Hazer offers a selection of smart-home devices and connected-home solutions through the current SouqSmart preview catalog. Product availability and service coverage are illustrative until verified."
+      },
+      "aster": {
+        "description": "Smart lighting, curtain control and connected-home accessories.",
+        "about": "Aster products in the preview catalog focus on connected lighting, curtain control and smart-home hubs. Company information is presented for marketplace experience testing."
+      },
+      "delta": {
+        "description": "Home security, cameras and connected protection solutions.",
+        "about": "Delta appears in the preview catalog with selected home-security and sensor products. Product and service information will be confirmed during seller onboarding."
+      },
+      "homelink": {
+        "description": "Smart locks, video doorbells and entry-control products.",
+        "about": "HomeLink products focus on connected entry and home-security experiences, including smart locks and video doorbells in the current preview catalog."
+      },
+      "smartnest": {
+        "description": "A smart-home retailer offering selected switches and connected devices.",
+        "about": "SmartNest is represented in the current preview catalog as a seller for selected smart-home devices. Additional company information will be added after verification."
+      }
+    },
+    "profile": {
+      "metaTitle": "Company Profile",
+      "verifiedPartner": "Marketplace company profile",
+      "company": "Company",
+      "sections": "Company sections",
+      "overview": "Company profile",
+      "products": "Products ({count})",
+      "brands": "Brands ({count})",
+      "about": "About {company}",
+      "trustedPartner": "Marketplace company listing",
+      "expertSupport": "Expert support",
+      "installationSetup": "Installation & setup",
+      "serviceAreas": "Service areas",
+      "serviceAreasDescription": "Service coverage shown for this preview listing.",
+      "availableBrands": "Brands available",
+      "featuredProducts": "Featured products from {company}",
+      "featuredDescription": "Products with an active seller offer from this company in the current catalog.",
+      "browseCatalog": "Browse catalog",
+      "companyServices": "Services",
+      "servicesPreview": "Service details are illustrative and will be confirmed during company verification.",
+      "requestQuote": "Plan your smart-home project",
+      "quoteDescription": "Need help choosing products or planning a project with {company}? Start with SouqSmart assistance.",
+      "getAssistance": "Get assistance"
+    }
+  },
+  "Brands": {
+    "metaTitle": "Smart-Home Brands | SouqSmart",
+    "metaDescription": "Browse smart-home brands represented by products in the SouqSmart preview catalog.",
+    "breadcrumbLabel": "Breadcrumb",
+    "home": "Home",
+    "eyebrow": "Explore the ecosystem",
+    "title": "Smart-Home Brands",
+    "description": "Discover smart-home brands, compare their available products and find the right solutions for your Egyptian home.",
+    "allBrands": "All brands",
+    "availableCount": "{count} brands represented in the catalog",
+    "previewData": "Preview catalog",
+    "products": "Products",
+    "categories": "Categories",
+    "availableFrom": "Available from",
+    "viewProducts": "View products",
+    "previewNote": "Brand listings are derived from products currently included in the SouqSmart preview catalog.",
+    "items": {
+      "avatto": {
+        "description": "Smart switches and connected control accessories for everyday home automation.",
+        "imageAlt": "AVATTO featured smart-home product"
+      },
+      "aster": {
+        "description": "Connected lighting, curtain motors and smart-home control products.",
+        "imageAlt": "Aster featured smart-home product"
+      },
+      "delta": {
+        "description": "Home security and monitoring products for connected spaces.",
+        "imageAlt": "Delta featured smart-home product"
+      },
+      "homelink": {
+        "description": "Smart entry products including connected locks and video doorbells.",
+        "imageAlt": "HomeLink featured smart-home product"
+      },
+      "hazer": {
+        "description": "Smart-home hubs and sensors for connected automation systems.",
+        "imageAlt": "Hazer featured smart-home product"
+      }
+    },
+    "trust": {
+      "verified": "Brands in the catalog",
+      "verifiedText": "Brands represented by listed products",
+      "original": "Original devices",
+      "originalText": "Product details shown in catalog",
+      "delivery": "Nationwide delivery",
+      "deliveryText": "Delivery options vary by seller",
+      "support": "Expert support",
+      "supportText": "Get help choosing a solution"
+    }
+  },
+  "Cart": {
+    "eyebrow": "SHOPPING",
+    "title": "Your cart",
+    "description": "Review your selections. Items are grouped by seller so each offer stays clear.",
+    "emptyTitle": "Your cart is waiting",
+    "emptyDescription": "Explore the catalog and add the smart-home products you need.",
+    "browseProducts": "Browse products",
+    "guestCartNote": "Guest cart preview · Your selections stay on this device until you sign in.",
+    "sellerBasket": "Seller basket",
+    "itemCount": "{count, plural, one {# item} other {# items}}",
+    "variant": "Variant: {value}",
+    "decreaseQuantity": "Decrease quantity",
+    "increaseQuantity": "Increase quantity",
+    "remove": "Remove",
+    "sellerSubtotal": "Seller subtotal",
+    "continueShopping": "Continue shopping",
+    "summaryTitle": "Order summary",
+    "itemsSubtotal": "Items subtotal",
+    "shipping": "Shipping",
+    "calculatedLater": "Calculated after confirmation",
+    "taxes": "Taxes",
+    "estimatedTotal": "Estimated subtotal",
+    "totalsNote": "Shipping, taxes, availability and final totals are confirmed during the real checkout.",
+    "continueToCheckout": "Continue to checkout",
+    "shippingFlexibility": "Flexible delivery through Souq Smart or eligible sellers."
+  },
+  "Checkout": {
+    "eyebrow": "SECURE CHECKOUT PREVIEW",
+    "title": "Checkout",
+    "description": "Review delivery and payment preferences. This preview does not create an order or process a payment.",
+    "emptyTitle": "Your cart is empty",
+    "emptyDescription": "Add products to your cart before preparing a checkout preview.",
+    "backToCart": "Return to cart",
+    "stepsLabel": "Checkout steps",
+    "steps": {
+      "delivery": "Delivery",
+      "payment": "Payment",
+      "review": "Review"
+    },
+    "deliveryTitle": "Delivery details",
+    "deliveryDescription": "Where should the sellers deliver your order?",
+    "fullName": "Full name",
+    "email": "Email address",
+    "phone": "Phone number",
+    "governorate": "Governorate",
+    "governorates": {
+      "cairo": "Cairo",
+      "giza": "Giza",
+      "alexandria": "Alexandria",
+      "other": "Other governorate"
+    },
+    "city": "City / area",
+    "address": "Street address and building details",
+    "shippingTitle": "Shipping preference",
+    "shippingDescription": "A multi-seller order may use more than one delivery arrangement.",
+    "shippingMethods": {
+      "confirm": {
+        "title": "Confirm the best option later",
+        "description": "Let the platform confirm available shipping arrangements for each seller."
+      },
+      "platform": {
+        "title": "Platform-managed shipping",
+        "description": "Request delivery coordinated by Souq Smart where available."
+      },
+      "seller": {
+        "title": "Seller-managed shipping",
+        "description": "Use each seller's approved delivery arrangement."
+      }
+    },
+    "paymentTitle": "Payment preference",
+    "paymentDescription": "Choose a preferred method for this preview.",
+    "paymentMethods": {
+      "online": {
+        "title": "Online payment",
+        "description": "Card or supported online payment provider."
+      },
+      "cod": {
+        "title": "Cash on delivery",
+        "description": "Pay when the eligible shipment is delivered."
+      },
+      "bank": {
+        "title": "Bank transfer",
+        "description": "Receive verified transfer instructions after confirmation."
+      }
+    },
+    "orderNotes": "Delivery notes (optional)",
+    "orderNotesPlaceholder": "Landmark, preferred delivery time, or other useful details",
+    "registrationTitle": "Sign in or create an account before purchase",
+    "registrationDescription": "Your cart can be prepared as a guest, but placing an order requires a registered customer account.",
+    "preparePreview": "Prepare checkout preview",
+    "previewReadyTitle": "Your checkout preview is ready",
+    "previewReadyDescription": "Delivery details for {name} in {city}, {governorate}. Preferred payment: {payment}. No order has been placed.",
+    "parentOrderNote": "One parent order · {sellers} seller baskets",
+    "summaryTitle": "Order summary",
+    "subtotal": "Items subtotal",
+    "shipping": "Shipping",
+    "calculatedAfterValidation": "Confirmed after seller and address validation",
+    "taxes": "Taxes",
+    "estimatedTotal": "Estimated subtotal",
+    "totalsNote": "Final shipping, taxes, discounts and payable amount are calculated by the platform before order confirmation.",
+    "secureDataNote": "Payment details are not collected or stored in this preview.",
+    "noSubmissionNotice": "Preview only. No order is submitted and no payment is processed.",
+    "results": {
+      "eyebrow": "CHECKOUT STATUS PREVIEW",
+      "success": {
+        "title": "Payment confirmation preview",
+        "description": "This is an illustrative success screen. No payment or order was created."
+      },
+      "pending": {
+        "title": "Payment pending preview",
+        "description": "This is an illustrative pending screen. No payment provider was contacted."
+      },
+      "failed": {
+        "title": "Payment issue preview",
+        "description": "This is an illustrative failed screen. No payment attempt was made."
+      },
+      "previewOnly": "Illustrative interface only · No transaction has taken place.",
+      "browseProducts": "Continue browsing",
+      "backToCart": "Back to cart"
+    }
+  },
+  "Quotation": {
+    "eyebrow": "SMART HOME PLANNING",
+    "title": "Create a quotation",
+    "description": "Build a structured project brief and decide which eligible companies should receive it.",
+    "progressLabel": "Quotation wizard progress",
+    "stepOf": "STEP {current} OF {total}",
+    "steps": {
+      "property": "Property",
+      "rooms": "Rooms",
+      "devices": "Devices",
+      "installation": "Installation",
+      "brand": "Brands",
+      "company": "Companies",
+      "review": "Review",
+      "assistance": "Assistance",
+      "requestDetails": "Request details"
+    },
+    "stepTitles": {
+      "property": "Tell us about your property",
+      "rooms": "Map your rooms",
+      "devices": "Choose the devices you need",
+      "installation": "Plan installation",
+      "brand": "Choose preferred brands",
+      "company": "Choose who receives your request",
+      "review": "Review your project brief",
+      "assistance": "Choose your assistance level",
+      "requestDetails": "Add your project details"
+    },
+    "stepDescriptions": {
+      "property": "Start with the property type and location so the request has the right context.",
+      "rooms": "Add the rooms that should be included in your smart-home plan.",
+      "devices": "Select products as references, or leave the list open for company recommendations.",
+      "installation": "Tell companies whether installation should be included in their response.",
+      "brand": "Choose preferred brands or let companies recommend compatible options.",
+      "company": "Send the request to one company, selected companies, or all eligible companies.",
+      "review": "Check the main project choices before adding the final details.",
+      "assistance": "Choose standard quotation support or request advanced technical consultation.",
+      "requestDetails": "Add your budget range, target date and any project notes."
+    },
+    "propertyTypes": {
+      "apartment": "Apartment",
+      "villa": "Villa",
+      "office": "Office",
+      "commercial": "Commercial property"
+    },
+    "selected": "Selected",
+    "select": "Select",
+    "governorate": "Governorate",
+    "governorates": {
+      "cairo": "Cairo",
+      "giza": "Giza",
+      "alexandria": "Alexandria",
+      "other": "Other governorate"
+    },
+    "city": "City",
+    "cityPlaceholder": "Enter your city",
+    "area": "District / area",
+    "areaPlaceholder": "Enter the district or area",
+    "roomsSelected": "{count, plural, one {# room selected} other {# rooms selected}}",
+    "roomSummaryHint": "Adjust the quantity for each room type.",
+    "rooms": {
+      "living": "Living room",
+      "bedroom": "Bedroom",
+      "kitchen": "Kitchen",
+      "bathroom": "Bathroom",
+      "office": "Office"
+    },
+    "roomQuantityHint": "How many rooms of this type?",
+    "decreaseRoom": "Remove one room",
+    "increaseRoom": "Add one room",
+    "devicesHint": "{count} products selected as project references.",
+    "installationOptions": {
+      "required": {
+        "title": "Installation required",
+        "description": "Ask companies to include installation in their proposal."
+      },
+      "notRequired": {
+        "title": "Products only",
+        "description": "I will arrange installation separately."
+      },
+      "undecided": {
+        "title": "Recommend the best option",
+        "description": "Let companies advise based on the project."
+      }
+    },
+    "brandHint": "Select one or more preferred brands. You can leave this blank for recommendations.",
+    "productsAvailable": "{count} products in the catalog",
+    "recipientModes": {
+      "one": {
+        "title": "One company",
+        "description": "Send the request to a single selected company."
+      },
+      "multiple": {
+        "title": "Selected companies",
+        "description": "Send the request to the companies you choose."
+      },
+      "eligible": {
+        "title": "All eligible companies",
+        "description": "Invite companies that match the request and platform eligibility."
+      }
+    },
+    "previewSeller": "{count} catalog products",
+    "eligibleCompaniesNote": "The preview would address {count} currently listed eligible companies. Actual eligibility is checked by the platform.",
+    "review": {
+      "property": "Property",
+      "rooms": "Rooms",
+      "devices": "Devices",
+      "installation": "Installation",
+      "brands": "Preferred brands",
+      "recipients": "Recipients"
+    },
+    "notSpecified": "Not specified",
+    "roomTypesCount": "{count} room types",
+    "noneSelected": "None selected",
+    "anyBrand": "Any approved brand",
+    "allEligible": "All eligible companies",
+    "assistanceOptions": {
+      "self": {
+        "title": "Standard quotation",
+        "description": "Create a free request and compare company offers."
+      },
+      "advanced": {
+        "title": "Advanced technical consultation",
+        "description": "Request additional technical guidance as a separate paid service."
+      }
+    },
+    "paidServiceLabel": "Paid service · Quoted separately",
+    "consultationPricingNote": "Advanced consultation pricing is confirmed separately. No fee is charged in this preview.",
+    "budget": "Indicative budget (optional)",
+    "budgetPlaceholder": "e.g. EGP 50,000–75,000",
+    "deadline": "Target completion date (optional)",
+    "projectDetails": "Project notes",
+    "projectDetailsPlaceholder": "Describe priorities, existing systems, preferred devices, or special requirements.",
+    "registrationRequiredTitle": "Registration is required to send a quotation request",
+    "registrationRequiredDescription": "You can prepare the brief now. Sign in or create an account before submitting it to companies.",
+    "back": "Back",
+    "completePreview": "Complete preview",
+    "continue": "Continue",
+    "previewCompletedTitle": "Quotation brief preview completed",
+    "previewCompletedDescription": "Your preview includes {recipients} recipients and {rooms} rooms. Nothing has been sent.",
+    "noRequestSubmitted": "Preview only. No quotation request has been created or sent.",
+    "summaryEyebrow": "PROJECT SNAPSHOT",
+    "summaryTitle": "Your project",
+    "summary": {
+      "property": "Property",
+      "rooms": "Rooms",
+      "devices": "Devices",
+      "brands": "Brands",
+      "recipients": "Recipients"
+    },
+    "summaryNote": "Your final request can be reviewed and edited before it is sent.",
+    "freeRequestLabel": "Standard request",
+    "free": "Free"
+  },
+  "Account": {
+    "eyebrow": "CUSTOMER SPACE",
+    "title": "My account",
+    "description": "A single place to review your saved items, preferences and customer activity.",
+    "guestLabel": "GUEST PREVIEW",
+    "welcomeTitle": "Welcome to your customer space",
+    "welcomeDescription": "Sign in to connect these tools to your account and manage real orders.",
+    "previewMode": "Preview mode",
+    "stats": {
+      "orders": "Orders",
+      "quotations": "Quotations",
+      "saved": "Saved products",
+      "cart": "Cart items",
+      "view": "View details"
+    },
+    "recentActivity": "RECENT ACTIVITY",
+    "latestOrder": "Latest order",
+    "viewAll": "View all",
+    "placedOn": "Placed {date}",
+    "openOrder": "Open order details",
+    "securityCard": {
+      "title": "Keep your account protected",
+      "description": "Account security settings become available after authentication is implemented.",
+      "action": "Review security"
+    },
+    "nav": {
+      "label": "Customer account navigation",
+      "overview": "Overview",
+      "wishlist": "Wishlist",
+      "addresses": "Addresses",
+      "notifications": "Notifications",
+      "security": "Security",
+      "quotations": "Quotations"
+    },
+    "wishlist": {
+      "eyebrow": "SAVED FOR LATER",
+      "title": "Wishlist",
+      "description": "Keep the products you are considering in one convenient place.",
+      "emptyTitle": "Your wishlist is empty",
+      "emptyDescription": "Save products from the catalog to compare them or return later.",
+      "browseProducts": "Explore products",
+      "remove": "Remove from wishlist"
+    },
+    "addresses": {
+      "eyebrow": "DELIVERY PREFERENCES",
+      "title": "Addresses",
+      "description": "Manage address examples for a future authenticated account.",
+      "savedLabel": "SAVED ADDRESSES",
+      "savedTitle": "{count, plural, one {# saved address} other {# saved addresses}}",
+      "emptyTitle": "No addresses saved yet",
+      "emptyDescription": "Add an address to preview how delivery details will be organized.",
+      "labels": {
+        "home": "Home",
+        "work": "Work",
+        "other": "Other"
+      },
+      "localOnly": "Preview only · This address is kept in this page session, not on an account.",
+      "remove": "Remove address",
+      "addTitle": "Add an address",
+      "addDescription": "Enter a delivery location to preview your saved address list.",
+      "label": "Address label",
+      "governorate": "Governorate",
+      "city": "City",
+      "building": "Building / apartment",
+      "street": "Street address",
+      "savePreviewAddress": "Save address preview",
+      "governorates": {
+        "cairo": "Cairo",
+        "giza": "Giza",
+        "alexandria": "Alexandria"
+      }
+    },
+    "notifications": {
+      "eyebrow": "UPDATES",
+      "title": "Notifications",
+      "description": "Review illustrative order, quotation and account updates.",
+      "inbox": "NOTIFICATION INBOX",
+      "unreadCount": "{count, plural, one {# unread notification} other {# unread notifications}}",
+      "markAllRead": "Mark all as read",
+      "items": {
+        "orderUpdate": "Order status updated",
+        "orderUpdateDescription": "A seller has updated the illustrative status of your sample order.",
+        "quotationOffers": "Quotation offers received",
+        "quotationOffersDescription": "Two illustrative companies have responded to a sample quotation.",
+        "wishlistPrice": "Saved product reminder",
+        "wishlistPriceDescription": "A saved product has an illustrative price update.",
+        "accountSecurity": "Security reminder",
+        "accountSecurityDescription": "Review the security settings available in your account."
+      },
+      "markRead": "Mark as read",
+      "previewNote": "Illustrative notifications only. No live account activity is connected."
+    },
+    "security": {
+      "eyebrow": "ACCOUNT PROTECTION",
+      "title": "Security",
+      "description": "Authentication and session controls will be connected in the dedicated account-access phase.",
+      "passwordTitle": "Password and sign-in",
+      "passwordDescription": "Change your password after signing in to your account.",
+      "notAvailable": "Available after sign-in",
+      "twoFactorTitle": "Two-factor authentication",
+      "twoFactorDescription": "Add another verification step to protect your account.",
+      "sessionsTitle": "Active sessions",
+      "sessionsDescription": "Review the devices currently signed in to your account.",
+      "guestSession": "Guest preview",
+      "authGateTitle": "Sign in to manage security",
+      "authGateDescription": "Real password, verification and session actions are not available in this preview."
+    },
+    "quotations": {
+      "eyebrow": "PROJECT REQUESTS",
+      "title": "My quotations",
+      "description": "Track your smart-home project requests and compare responses from companies.",
+      "listLabel": "QUOTATION HISTORY",
+      "count": "{count} quotation requests",
+      "newQuotation": "Create quotation",
+      "recipientCount": "{count} recipients",
+      "statuses": {
+        "offersReceived": "Offers received",
+        "waitingForOffers": "Waiting for offers",
+        "draft": "Draft"
+      },
+      "offers": "{count} offers",
+      "openQuotation": "Open quotation preview",
+      "previewNote": "These are illustrative quotation records. No real request or offer is connected."
+    }
+  },
+  "Orders": {
+    "eyebrow": "PURCHASE HISTORY",
+    "title": "My orders",
+    "description": "Review parent orders and the seller-specific shipments within each order.",
+    "filters": {
+      "all": "All orders",
+      "processing": "Processing",
+      "inTransit": "In transit",
+      "delivered": "Delivered"
+    },
+    "searchPlaceholder": "Search by order number or seller",
+    "emptyTitle": "No matching orders",
+    "emptyDescription": "Try another filter or search term.",
+    "orderNumber": "ORDER NUMBER",
+    "statuses": {
+      "processing": "Processing",
+      "inTransit": "In transit",
+      "delivered": "Delivered"
+    },
+    "placedOn": "Placed {date}",
+    "sellerCount": "{count} sellers",
+    "itemCount": "{count, plural, one {# item} other {# items}}",
+    "parentOrderNote": "One parent order · seller sub-orders are tracked separately.",
+    "viewDetails": "View order details",
+    "previewNote": "Illustrative order history only. No live order or shipment data is connected.",
+    "details": {
+      "eyebrow": "ORDER {id}",
+      "title": "Order details",
+      "description": "Review the parent order, seller sub-orders and fulfillment milestones.",
+      "backToOrders": "Back to orders",
+      "statuses": {
+        "processing": "Processing",
+        "inTransit": "In transit",
+        "delivered": "Delivered"
+      },
+      "trackingLabel": "FULFILLMENT OVERVIEW",
+      "shipmentProgress": "Shipment progress",
+      "timeline": {
+        "confirmed": "Order confirmed",
+        "processing": "Preparing items",
+        "shipped": "Handed to carrier",
+        "delivered": "Delivered"
+      },
+      "illustrative": "Illustrative",
+      "trackingNote": "Milestones are examples only and do not represent a live shipment.",
+      "sellerOrder": "SELLER SUB-ORDER",
+      "quantity": "Quantity: {count}",
+      "summaryLabel": "ORDER SUMMARY",
+      "orderSummary": "Parent order",
+      "orderNumber": "Order number",
+      "sellerCount": "Seller baskets",
+      "total": "Order subtotal",
+      "installationDetails": "Installation details",
+      "requestReturn": "Return request",
+      "writeReview": "Write a review",
+      "previewNote": "Actions are previews only and do not update an order."
+    },
+    "installation": {
+      "eyebrow": "ORDER {id}",
+      "title": "Installation",
+      "description": "Review the example installation milestones associated with this order.",
+      "backToOrder": "Back to order",
+      "serviceLabel": "INSTALLATION SERVICE",
+      "serviceTitle": "Installation overview",
+      "previewStatus": "Not scheduled",
+      "location": "Service location",
+      "locationPending": "Confirmed after coordination",
+      "schedule": "Appointment",
+      "schedulePending": "To be arranged",
+      "provider": "Service provider",
+      "providerPending": "Assigned after confirmation",
+      "steps": {
+        "request": {
+          "title": "Request received",
+          "description": "The installation request is recorded for review."
+        },
+        "review": {
+          "title": "Scope review",
+          "description": "The service team checks the devices and installation requirements."
+        },
+        "schedule": {
+          "title": "Appointment coordination",
+          "description": "A suitable date and time are coordinated with the customer."
+        },
+        "visit": {
+          "title": "Technician visit",
+          "description": "The technician completes the agreed installation work."
+        },
+        "completed": {
+          "title": "Installation completed",
+          "description": "The customer reviews the completed installation."
+        }
+      },
+      "previewNote": "Illustrative service journey only. No installation visit is booked."
+    },
+    "return": {
+      "eyebrow": "ORDER {id}",
+      "title": "Return request",
+      "description": "Prepare a return request preview for an item in this sample order.",
+      "backToOrder": "Back to order",
+      "formTitle": "Return details",
+      "formDescription": "Choose the product and explain the reason for your request.",
+      "product": "Product",
+      "reason": "Reason for return",
+      "reasons": {
+        "notAsExpected": "Not as expected",
+        "damaged": "Arrived damaged",
+        "missingParts": "Missing parts",
+        "wrongItem": "Wrong item received",
+        "other": "Other"
+      },
+      "details": "Additional details",
+      "detailsPlaceholder": "Add any information that may help review the request.",
+      "prepareRequest": "Prepare request preview",
+      "previewSavedTitle": "Return preview prepared",
+      "previewSavedDescription": "Your example request is ready for review. It has not been sent.",
+      "noRequestSubmitted": "Preview only. No return, refund or replacement request is submitted.",
+      "returnGuidanceTitle": "Before requesting a return",
+      "returnGuidanceDescription": "The final return policy and eligibility are confirmed by the platform before launch.",
+      "guidanceOne": "Keep the product and its included accessories together.",
+      "guidanceTwo": "Describe the issue clearly and include relevant order details.",
+      "guidanceThree": "Wait for an approved return instruction before sending an item back.",
+      "policyPending": "Return windows, conditions and refund rules require final policy approval."
+    },
+    "review": {
+      "eyebrow": "ORDER {id}",
+      "title": "Write a review",
+      "description": "Prepare feedback for a product included in this sample order.",
+      "backToOrder": "Back to order",
+      "ratingTitle": "Rate your experience",
+      "ratingDescription": "Choose a rating and write a short, helpful review.",
+      "ratingLabel": "Your rating",
+      "chooseRating": "Choose {count} out of 5 stars",
+      "ratingValue": "{count} out of 5",
+      "reviewLabel": "Your review",
+      "reviewPlaceholder": "What should other customers know about this product?",
+      "previewReview": "Preview review",
+      "previewSavedTitle": "Review preview ready",
+      "previewSavedDescription": "Your feedback is prepared locally and has not been published.",
+      "verifiedOnly": "Reviews will be linked to verified purchases after authentication and order verification are implemented."
+    }
   }
 }
