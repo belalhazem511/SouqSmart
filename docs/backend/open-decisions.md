@@ -1,6 +1,6 @@
 # Phase 0 — Open decision register
 
-Status: **OPEN** · Date: 2026-12-08 · Companion to `docs/backend/00-discovery.md`
+Status: **PARTIALLY CLOSED** · Created 2026-12-08 · Updated 2026-12-08 after Phase 1 · Companions: `docs/backend/00-discovery.md`, `docs/backend/01-domain-model.md`
 Scope: planning only. Nothing in this file authorises code, migrations or routes.
 
 ## How to use this register
@@ -11,7 +11,11 @@ Scope: planning only. Nothing in this file authorises code, migrations or routes
 4. Undecided business policy must be expressed as configuration, a strategy interface or a feature gate — never as a hardcoded constant (see `docs/requirements/open-decisions.md`).
 5. The spec's original items `D-01…D-11` are folded in below and cross-referenced so nothing is lost.
 
+**Current state (2026-12-08):** OD-15, OD-16, OD-17, OD-18 (entity model), OD-19, OD-21, OD-26, OD-29 and OD-31 are **closed** — see the decision log. Auth *transport* moved to OD-41. New items raised in Phase 1: OD-41…OD-44. The tables below keep their original wording; a closed row's gate reads `CLOSED`.
+
 ## Decisions required before Phase 1 (domain model) can be finalised
+
+All eight are closed. This table is kept for history.
 
 | ID | Why it blocks the schema |
 |---|---|
@@ -56,18 +60,18 @@ Everything else can be defaulted and revised later without a destructive migrati
 
 | ID | Decision | Options | Recommended default | Impact if wrong | Gate |
 |---|---|---|---|---|---|
-| OD-15 | Primary-key type for all entities. | (a) `bigint` identity; (b) `Guid` v4; (c) `Guid` v7; (d) natural keys. | (c) `Guid` v7 (`Guid.CreateVersion7()`), opaque in URLs, index-friendly ordering, generated in the app. | Every table and FK; URL shape; merge/import behaviour. | **Phase 1** |
-| OD-16 | Money storage and rounding. | (a) `numeric(18,2)`; (b) integer minor units; (c) `numeric(12,4)` with display rounding. | (a) `decimal`/`numeric(18,2)`, EGP, round half-away-from-zero at line level, totals summed from rounded lines, currency code stored. | Off-by-one cent errors, reconciliation failures. | **Phase 1** |
-| OD-17 | Bilingual (AR/EN) content modelling. | (a) paired `*Ar`/`*En` columns; (b) translation table; (c) JSONB document. | (a) paired columns for searchable/sortable fields (`NameAr`, `NameEn`, `DescriptionAr`, `DescriptionEn`) behind a value object; JSONB only for long rich content (`ContentSection`). Both languages required before publish. | Every catalog/content table; search; validation. | **Phase 1** |
-| OD-18 | Authentication, session and 2FA scheme. | (a) ASP.NET Core Identity + cookie sessions; (b) custom JWT + refresh tokens; (c) Supabase Auth. | (a) Identity with EF stores, httpOnly secure cookie, server-side `Session` row for revocation, TOTP for admin 2FA, Google external login; no card/secret data stored. | All auth routes, `Session`, `VerificationToken`, CSRF/CORS. | **Phase 1** |
-| OD-19 | Company membership and the "one vendor account per company" rule. | (a) One login per company; (b) membership table with Owner/Manager roles; (c) shared credentials. | (b) `CompanyMembership` linking users to a company with roles; vendor routes resolve company from membership, never from client input. | Ownership model, invites, audit, isolation. | **Phase 1** |
+| OD-15 | Primary-key type for all entities. | (a) `bigint` identity; (b) `Guid` v4; (c) `Guid` v7; (d) natural keys. | (c) `Guid` v7 (`Guid.CreateVersion7()`), opaque in URLs, index-friendly ordering, generated in the app. | Every table and FK; URL shape; merge/import behaviour. | **CLOSED** — log |
+| OD-16 | Money storage and rounding. | (a) `numeric(18,2)`; (b) integer minor units; (c) `numeric(12,4)` with display rounding. | (a) `decimal`/`numeric(18,2)`, EGP, round half-away-from-zero at line level, totals summed from rounded lines, currency code stored. | Off-by-one cent errors, reconciliation failures. | **CLOSED** — log |
+| OD-17 | Bilingual (AR/EN) content modelling. | (a) paired `*Ar`/`*En` columns; (b) translation table; (c) JSONB document. | (a) paired columns for searchable/sortable fields (`NameAr`, `NameEn`, `DescriptionAr`, `DescriptionEn`) behind a value object; JSONB only for long rich content (`ContentSection`). Both languages required before publish. | Every catalog/content table; search; validation. | **CLOSED** — log |
+| OD-18 | Authentication, session and 2FA scheme. | (a) ASP.NET Core Identity + cookie sessions; (b) custom JWT + refresh tokens; (c) Supabase Auth. | (a) Identity with EF stores, httpOnly secure cookie, server-side `Session` row for revocation, TOTP for admin 2FA, Google external login; no card/secret data stored. | All auth routes, `Session`, `VerificationToken`, CSRF/CORS. | **CLOSED for the entity model** — transport is OD-41 |
+| OD-19 | Company membership and the "one vendor account per company" rule. | (a) One login per company; (b) membership table with Owner/Manager roles; (c) shared credentials. | (b) `CompanyMembership` linking users to a company with roles; vendor routes resolve company from membership, never from client input. | Ownership model, invites, audit, isolation. | **CLOSED** — log |
 | OD-20 | Pagination strategy per collection. | (a) Offset everywhere; (b) cursor for large/search collections; (c) mixed by endpoint. | (c) offset (`PaginatedResponse`) for admin/stable lists, cursor for catalog search and activity feeds. | Performance and contract shape. | Phase 2 |
-| OD-21 | Soft delete vs archival vs hard delete. | (a) `IsDeleted` flag; (b) status + `ArchivedAt`; (c) hard delete with cascades. | (b) status and `ArchivedAt` on catalog; **no delete** on orders, payments, invoices; global query filters exclude archived by default. | History loss, FK breakage. | Phase 1 |
-| OD-22 | Audit trail scope and fields. | (a) Logs only; (b) append-only `AuditLog` table; (c) full event sourcing. | (b) append-only `AuditLog` for sensitive actions (auth, roles, money, approvals, status changes) plus `CreatedAt/By`, `UpdatedAt/By` on aggregates. | Compliance, dispute resolution. | Phase 1 |
+| OD-21 | Soft delete vs archival vs hard delete. | (a) `IsDeleted` flag; (b) status + `ArchivedAt`; (c) hard delete with cascades. | (b) status and `ArchivedAt` on catalog; **no delete** on orders, payments, invoices; global query filters exclude archived by default. | History loss, FK breakage. | **CLOSED** — log |
+| OD-22 | Audit trail scope and fields. | (a) Logs only; (b) append-only `AuditLog` table; (c) full event sourcing. | (b) append-only `AuditLog` for sensitive actions (auth, roles, money, approvals, status changes) plus `CreatedAt/By`, `UpdatedAt/By` on aggregates. | Compliance, dispute resolution. | Phase 3 (model set in Phase 1; retention/redaction open) |
 | OD-23 | Concurrency and stock reservation. | (a) Optimistic `rowversion`; (b) DB row locks; (c) reservation table + optimistic check. | (c) transactional reservation with expiry (15 min default), `xmin`/rowversion concurrency token, decrement on confirm, release on expiry. | Oversell and double-sell. | Phase 3 |
 | OD-24 | Idempotency mechanism for checkout, payments, webhooks, offer acceptance. | (a) Unique constraints only; (b) `Idempotency-Key` header + record table; (c) client-side only. | (b) `IdempotencyRecord` (scope, key, request hash, status, stored response, expiry) for the four critical operations. | Duplicate orders/payments. | Phase 3 |
 | OD-25 | File and media storage. | (a) DB bytea; (b) local disk; (c) object storage with signed URLs (Supabase Storage or S3-compatible). | (c) object storage + `FileAsset` metadata (owner, purpose, mime, size, virus-scan state); API returns signed URLs; no public buckets for documents. | Media, vendor documents, transfer proofs, return evidence. | Phase 3 |
-| OD-26 | Status machines for order, vendor order, payment, quotation, offer, return, installation, company application, product review, subscription. | (a) Free-form strings; (b) enums + explicit transition tables; (c) workflow library. | (b) enums plus documented transition tables and guards, one table per aggregate in Phase 1. | Illegal states, broken UI, refund errors. | **Phase 1** |
+| OD-26 | Status machines for order, vendor order, payment, quotation, offer, return, installation, company application, product review, subscription. | (a) Free-form strings; (b) enums + explicit transition tables; (c) workflow library. | (b) enums plus documented transition tables and guards, one table per aggregate in Phase 1. | Illegal states, broken UI, refund errors. | **CLOSED** — log; state vocabulary sign-off is OD-42 |
 
 ## D. Platform and operations (OD-27…OD-40)
 
@@ -75,9 +79,9 @@ Everything else can be defaulted and revised later without a destructive migrati
 |---|---|---|---|---|---|
 | OD-27 | Row-level security and DB privilege model on Supabase. | (a) App-layer authz only (current direct `postgres` connection); (b) app authz + RLS with a restricted runtime role; (c) RLS only. | (a) now, with (b) as a hardening item before production; never rely on RLS alone while the API connects as owner. | Cross-tenant leakage; migration complexity. | Phase 3 |
 | OD-28 | Arabic search strategy. | (a) `ILIKE`/`pg_trgm`; (b) PostgreSQL FTS with simple config + normalization; (c) external search engine. | (b) `pg_trgm` + normalized Arabic text columns first; evaluate external only if volume demands. | Search quality and index size. | Phase 3 |
-| OD-29 | Proposed entities and routes missing from the registry. | (a) Reject; (b) add after review; (c) implement workarounds. | (b) add `StockAlert`, `CategoryRequest`, `ProductImportJob`, `IdempotencyRecord`, `FileAsset`; add refund, shipment, installation-provider, support-moderation, auth-session and 2FA routes listed in `00-discovery.md` §5.3. | Blocked frontends and ad-hoc workarounds. | **Phase 1/2** |
+| OD-29 | Proposed entities and routes missing from the registry. | (a) Reject; (b) add after review; (c) implement workarounds. | (b) add `StockAlert`, `CategoryRequest`, `ProductImportJob`, `IdempotencyRecord`, `FileAsset`; add refund, shipment, installation-provider, support-moderation, auth-session and 2FA routes listed in `00-discovery.md` §5.3. | Blocked frontends and ad-hoc workarounds. | **CLOSED** — log; `InventoryReservation` is OD-43 |
 | OD-30 | Compatibility result model. | (a) Boolean; (b) 4-state enum with evidence; (c) score. | (b) `Compatible / Conditional / Incompatible / Unknown`, evidence reference required for anything other than `Unknown`. | Wrong product recommendations. | Phase 1 |
-| OD-31 | Order numbering and financial snapshots. | (a) DB id only; (b) human-readable number + snapshot columns; (c) event log only. | (b) `OrderNumber`/`VendorOrderNumber` (prefix + sequence), snapshot product name/variant/attributes, unit price, discount, tax, commission, currency on `OrderItem`; totals on parent. | Invoices, disputes, historical accuracy. | **Phase 1** |
+| OD-31 | Order numbering and financial snapshots. | (a) DB id only; (b) human-readable number + snapshot columns; (c) event log only. | (b) `OrderNumber`/`VendorOrderNumber` (prefix + sequence), snapshot product name/variant/attributes, unit price, discount, tax, commission, currency on `OrderItem`; totals on parent. | Invoices, disputes, historical accuracy. | **CLOSED** — log |
 | OD-32 | Coupon and promotion rules. | (a) Simple code + percentage; (b) rules engine; (c) manual only. | (a) with explicit scope (product/category/vendor/order), limits, stacking policy and usage tracking (`CouponUsage`); no stacking by default. | Discount abuse and margin loss. | Phase 2 |
 | OD-33 | Quotation lifecycle, offer expiry and privacy. | (a) Open-ended; (b) time-boxed with withdrawal/decline; (c) auction-style. | (b) request expiry, one accepted offer per request enforced by a unique constraint, offer PDF link with short-lived signed URL, vendor sees only assigned requests. | Duplicate conversions, leaked offers. | Phase 2 |
 | OD-34 | Returns, refunds and warranty workflow. | (a) Manual notes; (b) `ReturnRequest`/`ReturnItem` state machine + refund records; (c) external. | (b) full state machine, evidence files, admin approval, refund tied to `Payment`/`FinancialTransaction`. | Financial and legal exposure. | Phase 3 |
@@ -88,6 +92,15 @@ Everything else can be defaulted and revised later without a destructive migrati
 | OD-39 | CORS, security headers and rate limiting. | (a) Allow all; (b) explicit origin allowlist + headers + per-route limits; (c) gateway only. | (b) three known frontend origins, HSTS/CSP basics, rate limits on auth and public write routes. | Browser breakage or abuse. | Phase 3 |
 | OD-40 | Testing strategy for the database and contracts. | (a) Unit only; (b) Testcontainers PostgreSQL + integration tests; (c) shared staging DB. | (b) Testcontainers for repository/migration/webhook tests, contract tests from OpenAPI, keep the current 63 unit tests green. | Regressions in money/stock/auth. | Phase 3 |
 
+## E. Decisions raised in Phase 1 (OD-41…OD-44)
+
+| ID | Decision | Options | Recommended default | Impact if wrong | Gate |
+|---|---|---|---|---|---|
+| OD-41 | **Auth transport** (entity model is settled by OD-18): httpOnly cookie session vs JWT access + refresh. Three frontends likely on different origins; SameSite/CORS/CSRF differ per option. | (a) httpOnly secure cookie + server-side `Session` (revocation on next request); (b) JWT access (short) + refresh token in httpOnly cookie; (c) JWT access + refresh in memory/localStorage. | (a) cookie + server-side session, because three first-party apps + admin 2FA benefit from instant revocation and no token storage in JS; Phase 3 must still run the cross-origin comparison before implementing. | CSRF exposure, CORS breakage, logout/revocation bugs, admin risk. | Phase 3 (blocks auth slice) |
+| OD-42 | **Status vocabulary sign-off** for the 14 aggregates in `01-status-machines.md`. Names may change; transition shape should not. | (a) Accept the documented names as-is; (b) rename per UI wording; (c) merge states. | (a) accept; renaming later is a display-layer mapping, not a schema change. | Frontend mapping churn; migrations if states are removed. | Before the first slice that ships each aggregate |
+| OD-43 | **`InventoryReservation`** as a first-class entity (7th addition). Required for RACE-01/02/11 and expiry; `Inventory` alone cannot express a hold with a TTL. | (a) add the table (recommended); (b) hold reservations only in a cache; (c) no reservation, decrement on order only. | (a) add the table; expiry via the hosted worker (OD-38) with a conditional release. | Oversell, double release, no auditable hold. | Before the S4 migration |
+| OD-44 | **Variant attributes**: `jsonb` on `ProductVariant` vs a normalised `ProductVariantAttribute` join table. | (a) `jsonb` now, normalise only if filter performance needs it; (b) join table from day one; (c) both. | (a) `jsonb` with a documented shape and a validation handler; revisit after real filter usage. | Faceted search performance; data migration later. | Phase 5 catalog slice |
+
 ---
 
 ## Decision log
@@ -96,7 +109,15 @@ Closed decisions are appended here, never deleted.
 
 | ID | Answer | Decided by | Date | Notes |
 |---|---|---|---|---|
-| — | — | — | — | No decision has been formally closed yet. |
+| OD-15 | `Guid` v7, generated in the application, opaque in URLs | User | 2026-12-08 | All PK/FK use `uuid`; no natural keys |
+| OD-16 | `numeric(18,2)` + `decimal`, EGP, currency code stored, line-level rounding half-away-from-zero, snapshots | User | 2026-12-08 | Tax stays configurable; no hardcoded rate |
+| OD-17 | Paired `*Ar`/`*En` columns behind `LocalizedText`; both required before publish | User | 2026-12-08 | Arabic search normalisation deferred (OD-28) |
+| OD-18 | Entity model accepted: `UserAccount`, `Session`, `VerificationToken`, TOTP/2FA data | User | 2026-12-08 | Transport split to OD-41 |
+| OD-19 | `CompanyMembership` table; company resolved from membership, never client input | User | 2026-12-08 | Owner/Manager/Staff roles |
+| OD-21 | Status + `ArchivedAt`; no delete on orders, payments, invoices, ledgers | User | 2026-12-08 | Global query filters hide archived |
+| OD-26 | Per-aggregate status enums + documented transition tables | User | 2026-12-08 | Tables in `01-status-machines.md`; vocabulary sign-off OD-42 |
+| OD-29 | Add `FileAsset`, `IdempotencyRecord`, `StockAlert`, `CategoryRequest`, `ProductImportJob` + missing workflow routes | User | 2026-12-08 | `InventoryReservation` split out as OD-43 |
+| OD-31 | Human-readable order numbers + product/price/discount/tax/commission snapshots on `OrderItem` | User | 2026-12-08 | Parent totals persisted; history immutable |
 
 ## Cross-reference: spec items folded into this register
 
