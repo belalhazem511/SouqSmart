@@ -45,18 +45,24 @@ public sealed class SessionAuthenticationHandler(
             return AuthenticateResult.NoResult();
         }
 
-        var roles = await store.GetRoleCodesAsync(session.UserId, Context.RequestAborted);
+        // A setup-only session (privileged account without a second factor) carries no roles
+        // and no permissions, so it can reach the two enrolment routes and nothing else.
+        var setupOnly = string.Equals(session.ActiveRole, Domain.Entities.Session.TwoFactorSetupRole, StringComparison.Ordinal);
 
-        if (roles.Count == 0)
+        string[] roles = setupOnly
+            ? []
+            : (await store.GetRoleCodesAsync(session.UserId, Context.RequestAborted)).ToArray();
+
+        if (roles.Length == 0 && !setupOnly)
         {
             // A user without a role has no authority at all.
             return AuthenticateResult.NoResult();
         }
 
-        var activeRole = ResolveActiveRole(session.ActiveRole, roles);
-        var permissions = Permissions.ForRoles(roles);
+        var activeRole = setupOnly ? Domain.Entities.Session.TwoFactorSetupRole : ResolveActiveRole(session.ActiveRole, roles);
+        string[] permissions = setupOnly ? [] : Permissions.ForRoles(roles).ToArray();
 
-        callerAccessor.Caller = new CallerContext(session.UserId, session.Id, activeRole, roles.ToArray(), permissions);
+        callerAccessor.Caller = new CallerContext(session.UserId, session.Id, activeRole, roles, permissions);
 
         var claims = new List<Claim>
         {

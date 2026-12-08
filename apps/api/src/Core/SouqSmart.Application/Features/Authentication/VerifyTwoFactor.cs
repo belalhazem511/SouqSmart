@@ -63,6 +63,17 @@ public sealed class VerifyTwoFactorHandler(
             throw new BusinessRuleException(ErrorCodes.TwoFactorInvalid);
         }
 
+        // A TOTP code is accepted once per time step, so a second login with the same code
+        // inside its 30-second window fails instead of minting another session.
+        var step = now.ToUnixTimeSeconds() / 30;
+
+        if (!user.TryConsumeTwoFactorStep(step, now))
+        {
+            challenge.RegisterFailedAttempt(now);
+            await store.SaveChangesAsync(cancellationToken);
+            throw new BusinessRuleException(ErrorCodes.TwoFactorInvalid);
+        }
+
         challenge.Consume(now);
 
         var roles = await store.GetRoleCodesAsync(user.Id, cancellationToken);

@@ -74,7 +74,7 @@ Verified without a database: model table set, 9 unique indexes, 4 partial indexe
 
 **Not verified:** applying the migration to a real PostgreSQL instance. No server and no Docker are available here, and Testcontainers is not installed. Run `dotnet ef database update` against a scratch database before S2. Nothing was applied to the hosted database.
 
-## 5. API routes implemented (20)
+## 5. API routes implemented (22 after Phase 5.1; 20 at the S1 commit)
 
 | Method | Path | Access | Notes |
 |---|---|---|---|
@@ -117,7 +117,7 @@ dotnet test  apps/api/SouqSmart.slnx -c Release --no-build
   -> Passed!  Failed: 0, Passed: 115, Skipped: 0, Total: 115
 ```
 
-63 pre-existing tests still pass; **52 are new**. Coverage of the S1 acceptance rows:
+63 pre-existing tests still pass; **70 are new** (verified again in Phase 5.1: 133 total, 12 of them against a real PostgreSQL). Coverage of the S1 acceptance rows:
 
 | Acceptance area | Tests |
 |---|---|
@@ -140,7 +140,7 @@ B-8 (migration applies and reverses on a fresh database) stays **unexecuted**.
 | # | Gap | Owner |
 |---|---|---|
 | 1 | **No DB-level integration tests** — Testcontainers is not installed. Adding `Testcontainers.PostgreSql` requires approval; until then B-8 and the constraint tests stay model-level | S2 prep |
-| 2 | **2FA enrolment missing** (PA-08/PA-09 deferred) — an admin without a secret cannot sign in at all | before any admin use |
+| 2 | ~~2FA enrolment missing~~ — **closed in Phase 5.1**: `2fa/setup` and `2fa/enable`, plus a setup-only session. Recovery codes remain open | Phase 5.1 |
 | 3 | **Google sign-in returns `OAUTH_NOT_CONFIGURED`** — no verifier, no client id (OD-37) | with provider work |
 | 4 | **No rate limiting** on auth routes; the contract lists `429` | S2 |
 | 5 | **Email is not delivered** — the sender logs that a code was issued (never the code unless `Auth:LogVerificationCodes=true`) | S12 / OD-37 |
@@ -164,6 +164,19 @@ B-8 (migration applies and reverses on a fresh database) stays **unexecuted**.
 | R6 | CSRF token is session-scoped, not per-request | standard double-submit limit | accept; revisit if the SPA needs rotation |
 
 ## 10. Exact instructions for S2
+
+## 11. Phase 5.1 update (read this before S2)
+
+| Item | Change |
+|---|---|
+| Routes | **+2**: `POST /auth/2fa/setup`, `POST /auth/2fa/enable` → S1 has **22**; official total **185** |
+| Schema | one column: `user_accounts.two_factor_last_used_step`; the S1 migration was regenerated because no database had it |
+| Tests | **133 passed** with a database; **121 passed** without one (`--filter Category!=Database`) |
+| Defect fixed | **F0 (critical)**: `AuthorizationBehavior` was never registered, so permission checks did not run. It is registered now, before validation |
+| 2FA bootstrap | closed: a privileged account without a factor gets a setup-only session (no role, no permission), enrols, then is challenged |
+| Still open | rate limiting (`429`), recovery codes, operator-only admin creation |
+
+Full detail: `phase-5-readiness.md`.
 
 ```text
 Start Phase 6: implement slice S2 (Companies & vendor onboarding) only.

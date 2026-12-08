@@ -34,6 +34,8 @@ public sealed class AuthorizationTests : IClassFixture<S1TestHost>
         { "GET", "/api/v1/notifications" },
         { "PATCH", $"/api/v1/notifications/{Guid.NewGuid()}/read" },
         { "POST", "/api/v1/auth/logout" },
+        { "POST", "/api/v1/auth/2fa/setup" },
+        { "POST", "/api/v1/auth/2fa/enable" },
     };
 
     [Theory]

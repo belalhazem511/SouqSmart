@@ -10,6 +10,14 @@ public sealed class Session : AuditableEntity
     public const string RevokedByPasswordReset = "PasswordReset";
     public const string RevokedByDeactivation = "Deactivation";
     public const string RevokedByUser = "RevokedByUser";
+    public const string RevokedByTwoFactorEnrolment = "TwoFactorEnrolled";
+
+    /// <summary>
+    /// Active role of a session issued to a privileged account that has not enrolled a
+    /// second factor. Such a session carries no roles and no permissions: the only calls it
+    /// can make are the two enrolment routes (INV-05 stays intact).
+    /// </summary>
+    public const string TwoFactorSetupRole = "TwoFactorSetup";
 
     private Session()
     {

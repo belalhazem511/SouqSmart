@@ -40,6 +40,8 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
         "api/v1/auth/resend-code",
         "api/v1/auth/forgot-password",
         "api/v1/auth/reset-password",
+        "api/v1/auth/2fa/setup",
+        "api/v1/auth/2fa/enable",
         "api/v1/auth/verify-2fa",
         "api/v1/auth/logout",
         "api/v1/auth/me",
@@ -105,7 +107,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
     }
 
     [Fact]
-    public void Host_serves_exactly_the_twenty_s1_routes()
+    public void Host_serves_exactly_the_twenty_two_s1_routes()
     {
         var endpoints = _host.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()

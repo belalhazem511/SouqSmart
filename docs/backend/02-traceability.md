@@ -4,7 +4,7 @@ Status: **design** · Date: 2026-12-08 · Sources: `docs/api/endpoint-registry.m
 
 Totals: **150 baseline routes** (documented exactly once in `contracts/`) + **62 proposed routes** (documented in `02-proposed-additions.md`) = **212 routes**. Entities: **81** (74 spec + 7 additions).
 
-**Phase 5 update (2026-12-08):** 33 of the 62 proposals are now **accepted baseline routes** — see `05-decision-resolution.md` §5. Official route count: **150 + 33 = 183**; 29 proposals remain non-baseline. The tables below keep the Phase 2 counts; the delta is listed in `05-decision-resolution.md` §6.
+**Phase 5 update (2026-12-08):** 33 of the 62 proposals are now **accepted baseline routes** — see `05-decision-resolution.md` §5. Official route count: **150 + 35 = 185** (PA-08/PA-09 were accepted in Phase 5.1 and are implemented in S1); 27 proposals remain non-baseline. The tables below keep the Phase 2 counts; the delta is listed in `05-decision-resolution.md` §6.
 
 `implicit` = the entity is written or read only as a side effect of another route (no route of its own), which is intentional.
 

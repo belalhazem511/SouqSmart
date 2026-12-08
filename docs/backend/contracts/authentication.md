@@ -1,4 +1,4 @@
-# Contract — Authentication & accounts (14 routes)
+# Contract — Authentication & accounts (16 routes)
 
 Owner module: `01-domain-model-authentication.md`, `01-domain-model-customers.md`, `01-domain-model-proposed-additions.md` (`CompanyMembership`).
 Transport-neutral (OD-41 open): "session" below means *the authenticated identity established by whatever transport Phase 3 chooses*. No cookie or token header is specified.
@@ -153,6 +153,42 @@ Notes: always `202` (no enumeration). Token TTL 30 min, single use. Sending is o
 Notes: revoking every session is mandatory and is the reason this route is not merely an update. The password hash is never returned or logged.
 
 ---
+
+#### `POST /auth/2fa/setup`
+
+| Field | Value |
+|---|---|
+| Purpose | Start second-factor enrolment for the caller (accepted PA-08, minimum form) |
+| Access | any authenticated caller, for **its own** account only |
+| Request | none |
+| Response | `200` — `{ secret, otpAuthUri }`; the secret is shown **once** |
+| Status codes | `200`, `401`, `409` |
+| Error codes | `UNAUTHORIZED`, `TWO_FACTOR_ALREADY_ENABLED` |
+| Page / sort / filter | n/a |
+| Idempotency | Not keyed. A repeat call before enabling replaces the pending secret; after enabling it is `409` |
+| Transitions | `UserAccount`: `TwoFactorEnabled=false`, secret stored protected |
+| Entities touched | `UserAccount`, `AuditLog` |
+| INV / RACE | INV-05; the route never accepts an account id, so a caller cannot enrol for someone else |
+
+A privileged account without an enabled factor signs in with a **setup-only session**: `activeRole = "TwoFactorSetup"`, no roles, no permissions. The only routes such a session may call are this one and `enable`.
+
+#### `POST /auth/2fa/enable`
+
+| Field | Value |
+|---|---|
+| Purpose | Confirm the first code and enable the second factor (accepted PA-09, minimum form) |
+| Access | the caller's setup-only or normal session |
+| Request | `{ code }` (TOTP, 6 digits) |
+| Response | `204 No Content`; every session of the user is revoked |
+| Status codes | `204`, `400`, `401`, `409` |
+| Error codes | `VALIDATION_ERROR`, `TWO_FACTOR_INVALID`, `TWO_FACTOR_ALREADY_ENABLED` |
+| Page / sort / filter | n/a |
+| Idempotency | A code is accepted once per 30-second step |
+| Transitions | `UserAccount.TwoFactorEnabled = true`; sessions `Active → Revoked` (`TwoFactorEnrolled`) |
+| Entities touched | `UserAccount`, `Session`, `AuditLog` |
+| INV / RACE | INV-05, INV-06 |
+
+Recovery codes are **not** part of this minimum; see the handoff blocker list for the operator reset procedure.
 
 #### `POST /auth/verify-2fa`
 

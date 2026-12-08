@@ -21,6 +21,7 @@ public static class ErrorCodes
     public const string AccountLocked = "ACCOUNT_LOCKED";
     public const string TwoFactorRequired = "TWO_FACTOR_REQUIRED";
     public const string TwoFactorInvalid = "TWO_FACTOR_INVALID";
+    public const string TwoFactorAlreadyEnabled = "TWO_FACTOR_ALREADY_ENABLED";
     public const string RoleSwitchNotPermitted = "ROLE_SWITCH_NOT_PERMITTED";
     public const string CsrfFailed = "CSRF_FAILED";
     public const string OAuthNotConfigured = "OAUTH_NOT_CONFIGURED";

@@ -4,7 +4,4 @@ namespace SouqSmart.Application.Common.Abstractions;
 public interface ISessionPolicy
 {
     TimeSpan SessionLifetime { get; }
-
-    /// <summary>Sliding window: a session older than this is not extended further.</summary>
-    TimeSpan AbsoluteSessionLifetime { get; }
 }

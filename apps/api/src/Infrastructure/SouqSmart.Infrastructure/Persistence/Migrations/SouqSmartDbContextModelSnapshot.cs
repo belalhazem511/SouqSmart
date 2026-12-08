@@ -752,6 +752,10 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                         .HasDefaultValue(false)
                         .HasColumnName("two_factor_enabled");
 
+                    b.Property<long?>("TwoFactorLastUsedStep")
+                        .HasColumnType("bigint")
+                        .HasColumnName("two_factor_last_used_step");
+
                     b.Property<string>("TwoFactorSecretEncrypted")
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)")

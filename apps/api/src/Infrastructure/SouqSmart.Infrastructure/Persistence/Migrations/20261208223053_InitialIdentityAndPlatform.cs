@@ -102,6 +102,7 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                     deactivated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     two_factor_enabled = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
                     two_factor_secret_encrypted = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: true),
+                    two_factor_last_used_step = table.Column<long>(type: "bigint", nullable: true),
                     failed_login_count = table.Column<int>(type: "integer", nullable: false, defaultValue: 0),
                     lockout_until = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     last_login_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),

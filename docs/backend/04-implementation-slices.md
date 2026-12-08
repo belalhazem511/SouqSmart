@@ -419,7 +419,7 @@ Phase 3 documents used slice labels as hints ("Slice: S4 Cart, checkout & orders
 
 | Slice | Entities | Routes | Migration | Ships when |
 |---|---:|---:|---|---|
-| S1 Identity & platform | 12 | 20 | `InitialIdentityAndPlatform` | first |
+| S1 Identity & platform | 12 | 22 | `InitialIdentityAndPlatform` | first |
 | S2 Companies & onboarding | 7 (+1 column) | 15 | `CompaniesAndMembership` | after S1 |
 | S3 Catalog core | 8 | 10 | `CatalogCore` | after S1; parallel with S2 |
 | S4 Catalog governance | 6 | 17 | `CatalogGovernance` | after S2+S3 |
@@ -432,9 +432,11 @@ Phase 3 documents used slice labels as hints ("Slice: S4 Cart, checkout & orders
 | S11 After-sales & support | 7 | 19 | `AfterSalesAndSupport` | after S8 |
 | S12 Marketing & subscriptions | 5 | 10 | `MarketingSubscriptionsAndContent` | after S7 |
 | S13 Admin oversight | 0 | 8 | **none** | after S11 |
-| **Total** | **81** | **183** | **12** | |
+| **Total** | **81** | **185** | **12** | |
 
-Route counts include the **33 accepted former proposals** (Phase 5, `05-decision-resolution.md` §6): PA-03 (S2) + PA-55…PA-57 (S2), PA-15…PA-20 (S4), PA-25…PA-29 (S7), PA-36…PA-41 (S8), PA-22 (S9), PA-30…PA-35 (S10), PA-42…PA-46 (S11). No entity, migration or ordering changes: every accepted route reads or writes tables its slice already creates. The baseline total stays 150; **183** is the official count after Phase 5.
+Route counts include the **33 accepted former proposals** (Phase 5, `05-decision-resolution.md` §6): PA-03 (S2) + PA-55…PA-57 (S2), PA-15…PA-20 (S4), PA-25…PA-29 (S7), PA-36…PA-41 (S8), PA-22 (S9), PA-30…PA-35 (S10), PA-42…PA-46 (S11). No entity, migration or ordering changes: every accepted route reads or writes tables its slice already creates. The baseline total stays 150; **183** was the count after Phase 5.
+
+**Phase 5.1:** S1 also ships `POST /auth/2fa/setup` and `POST /auth/2fa/enable` (PA-08/PA-09 minimum), so S1 has **22** routes and the official total is **185**. No table was added: the existing `user_accounts` gained one column in the same migration.
 
 Route totals: 20+11+10+11+9+10+12+11+16+8+14+10+8 = **150**. Entity totals: 12+7+8+6+6+5+9+4+8+4+7+5+0 = **81**.
 

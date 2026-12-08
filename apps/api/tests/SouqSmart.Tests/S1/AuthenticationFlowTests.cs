@@ -294,7 +294,7 @@ public sealed class AuthenticationFlowTests : IClassFixture<S1TestHost>
 
         var secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
         var now = _host.Clock.UtcNow;
-        user.SetTwoFactorSecret(protector.Protect(secret), now);
+        user.BeginTwoFactorEnrollment(protector.Protect(secret), now);
         user.EnableTwoFactor(now);
 
         var response = await S1TestHost.PostAsJsonAsync(_host.CreateBrowser(), "/api/v1/auth/login",
@@ -327,14 +327,14 @@ public sealed class AuthenticationFlowTests : IClassFixture<S1TestHost>
                 .Build());
 
         var secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
-        user.SetTwoFactorSecret(protector.Protect(secret), _host.Clock.UtcNow);
+        user.BeginTwoFactorEnrollment(protector.Protect(secret), _host.Clock.UtcNow);
         user.EnableTwoFactor(_host.Clock.UtcNow);
 
         var login = await S1TestHost.PostAsJsonAsync(_host.CreateBrowser(), "/api/v1/auth/login",
             new { email, password = Password });
         var challenge = (await login.Content.ReadFromJsonAsync<AuthBody>())!.Links.ChallengeId!.Value;
 
-        var code = TotpCode(secret);
+        var code = S1TestHost.TotpCode(secret, _host.Clock.UtcNow);
 
         var client = _host.CreateBrowser();
         var verify = await S1TestHost.PostAsJsonAsync(client, "/api/v1/auth/verify-2fa",
@@ -343,38 +343,6 @@ public sealed class AuthenticationFlowTests : IClassFixture<S1TestHost>
         verify.StatusCode.Should().Be(HttpStatusCode.OK);
         ReadCookie(verify, "ss_csrf").Should().NotBeNull();
         (await client.GetAsync("/api/v1/auth/me")).StatusCode.Should().Be(HttpStatusCode.OK);
-    }
-
-    /// <summary>RFC 6238 code for the current step, computed independently of the service.</summary>
-    private string TotpCode(string base32Secret)
-    {
-        const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
-        var bytes = new List<byte>();
-        var buffer = 0;
-        var bits = 0;
-
-        foreach (var character in base32Secret)
-        {
-            buffer = (buffer << 5) | alphabet.IndexOf(character);
-            bits += 5;
-
-            if (bits >= 8)
-            {
-                bytes.Add((byte)((buffer >> (bits - 8)) & 0xFF));
-                bits -= 8;
-            }
-        }
-
-        var counter = _host.Clock.UtcNow.ToUnixTimeSeconds() / 30;
-        var counterBytes = new byte[8];
-        System.Buffers.Binary.BinaryPrimitives.WriteInt64BigEndian(counterBytes, counter);
-
-        using var hmac = new System.Security.Cryptography.HMACSHA1([.. bytes]);
-        var hash = hmac.ComputeHash(counterBytes);
-        var offset = hash[^1] & 0x0F;
-        var binary = ((hash[offset] & 0x7F) << 24) | (hash[offset + 1] << 16) | (hash[offset + 2] << 8) | hash[offset + 3];
-
-        return (binary % 1_000_000).ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private async Task<string> RegisterAsync(string email)

@@ -137,6 +137,7 @@ public class GlobalExceptionHandlingMiddleware(RequestDelegate next)
         [ErrorCodes.AccountLocked] = StatusCodes.Status423Locked,
         [ErrorCodes.TwoFactorRequired] = StatusCodes.Status403Forbidden,
         [ErrorCodes.TwoFactorInvalid] = StatusCodes.Status401Unauthorized,
+        [ErrorCodes.TwoFactorAlreadyEnabled] = StatusCodes.Status409Conflict,
         [ErrorCodes.RoleSwitchNotPermitted] = StatusCodes.Status403Forbidden,
         [ErrorCodes.OAuthNotConfigured] = StatusCodes.Status400BadRequest,
     };

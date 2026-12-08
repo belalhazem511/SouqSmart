@@ -45,9 +45,11 @@ public sealed class LoginHandler(
         var email = UserAccount.NormalizeEmail(request.Email);
         var user = await store.FindUserByEmailAsync(email, cancellationToken);
 
-        // An unknown email and a wrong password return the same answer (no enumeration).
+        // An unknown email and a wrong password return the same answer, and pay the same
+        // hashing cost, so response time does not reveal whether the account exists.
         if (user is null)
         {
+            _ = passwordHasher.Hash(request.Password);
             throw new BusinessRuleException(ErrorCodes.InvalidCredentials);
         }
 
@@ -76,13 +78,36 @@ public sealed class LoginHandler(
         var roles = await store.GetRoleCodesAsync(user.Id, cancellationToken);
         var privileged = roles.Any(RoleCodes.Privileged.Contains);
 
+        if (privileged && (!user.TwoFactorEnabled || user.TwoFactorSecretEncrypted is null))
+        {
+            // INV-05: no privileged session without a second factor. The account gets a
+            // setup-only session instead: it carries no roles and no permissions, so the
+            // only routes it can call are `/auth/2fa/setup` and `/auth/2fa/enable`.
+            var setupToken = tokens.CreateSessionToken();
+            var setupSession = Session.Start(
+                user.Id,
+                tokens.HashSessionToken(setupToken),
+                Session.TwoFactorSetupRole,
+                now,
+                TwoFactorChallengeLifetime,
+                request.IpHash,
+                request.UserAgent);
+
+            await store.AddSessionAsync(setupSession, cancellationToken);
+            user.RecordSuccessfulLogin(now);
+            store.AddAudit(AuditLog.Record(
+                "TwoFactorEnrollmentRequired", nameof(UserAccount), user.Id.ToString(), now, user.Id));
+            await store.SaveChangesAsync(cancellationToken);
+
+            var setupIdentity = BuildIdentity(user, [], Session.TwoFactorSetupRole);
+
+            return new AuthOutcome(
+                new AuthResultDto(setupIdentity, ToDto(setupSession), new AuthLinksDto(null, null, null)),
+                setupToken);
+        }
+
         if (privileged)
         {
-            if (!user.TwoFactorEnabled || user.TwoFactorSecretEncrypted is null)
-            {
-                // INV-05: no privileged session without a second factor. Enrolment is PA-08.
-                throw new ForbiddenException();
-            }
 
             var challenge = VerificationToken.Issue(
                 user.Id,

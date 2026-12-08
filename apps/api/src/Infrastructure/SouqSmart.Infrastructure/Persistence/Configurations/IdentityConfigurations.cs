@@ -28,6 +28,7 @@ public sealed class UserAccountConfiguration : IEntityTypeConfiguration<UserAcco
         builder.Property(x => x.DeactivatedAt).HasColumnName("deactivated_at");
         builder.Property(x => x.TwoFactorEnabled).HasColumnName("two_factor_enabled").HasDefaultValue(false);
         builder.Property(x => x.TwoFactorSecretEncrypted).HasColumnName("two_factor_secret_encrypted").HasMaxLength(512);
+        builder.Property(x => x.TwoFactorLastUsedStep).HasColumnName("two_factor_last_used_step");
         builder.Property(x => x.FailedLoginCount).HasColumnName("failed_login_count").HasDefaultValue(0);
         builder.Property(x => x.LockoutUntil).HasColumnName("lockout_until");
         builder.Property(x => x.LastLoginAt).HasColumnName("last_login_at");

@@ -36,6 +36,9 @@ public sealed class UserAccount : AuditableEntity
 
     public string? TwoFactorSecretEncrypted { get; private set; }
 
+    /// <summary>Last TOTP time step this account used. A replay of the same step is refused.</summary>
+    public long? TwoFactorLastUsedStep { get; private set; }
+
     public int FailedLoginCount { get; private set; }
 
     public DateTimeOffset? LockoutUntil { get; private set; }
@@ -118,15 +121,46 @@ public sealed class UserAccount : AuditableEntity
         MarkUpdated(now);
     }
 
-    public void SetTwoFactorSecret(string protectedSecret, DateTimeOffset now)
+    /// <summary>
+    /// Stores a new secret without enabling 2FA. The account stays in the enrolment state
+    /// until a code from that secret is confirmed.
+    /// </summary>
+    public void BeginTwoFactorEnrollment(string protectedSecret, DateTimeOffset now)
     {
         TwoFactorSecretEncrypted = protectedSecret;
+        TwoFactorEnabled = false;
+        TwoFactorLastUsedStep = null;
         MarkUpdated(now);
     }
 
     public void EnableTwoFactor(DateTimeOffset now)
     {
         TwoFactorEnabled = true;
+        MarkUpdated(now);
+    }
+
+    /// <summary>
+    /// Records a successful TOTP step. Returns false when the step was already used, so a
+    /// code cannot be replayed inside its 30-second window.
+    /// </summary>
+    public bool TryConsumeTwoFactorStep(long step, DateTimeOffset now)
+    {
+        if (TwoFactorLastUsedStep is not null && TwoFactorLastUsedStep >= step)
+        {
+            return false;
+        }
+
+        TwoFactorLastUsedStep = step;
+        MarkUpdated(now);
+        return true;
+    }
+
+    /// <summary>Clears the second factor. Used by an operator recovery action, never by a route.</summary>
+    public void ResetTwoFactor(DateTimeOffset now)
+    {
+        TwoFactorEnabled = false;
+        TwoFactorSecretEncrypted = null;
+        TwoFactorLastUsedStep = null;
         MarkUpdated(now);
     }
 }

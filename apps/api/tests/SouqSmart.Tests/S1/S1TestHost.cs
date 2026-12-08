@@ -308,6 +308,37 @@ public sealed class S1TestHost : WebApplicationFactory<Program>
         return client;
     }
 
+    /// <summary>RFC 6238 code for the step that contains <paramref name="at"/>, computed independently of the service.</summary>
+    public static string TotpCode(string base32Secret, DateTimeOffset at)
+    {
+        const string alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+        var bytes = new List<byte>();
+        var buffer = 0;
+        var bits = 0;
+
+        foreach (var character in base32Secret)
+        {
+            buffer = (buffer << 5) | alphabet.IndexOf(character);
+            bits += 5;
+
+            if (bits >= 8)
+            {
+                bytes.Add((byte)((buffer >> (bits - 8)) & 0xFF));
+                bits -= 8;
+            }
+        }
+
+        var counterBytes = new byte[8];
+        System.Buffers.Binary.BinaryPrimitives.WriteInt64BigEndian(counterBytes, at.ToUnixTimeSeconds() / 30);
+
+        using var hmac = new System.Security.Cryptography.HMACSHA1([.. bytes]);
+        var hash = hmac.ComputeHash(counterBytes);
+        var offset = hash[^1] & 0x0F;
+        var binary = ((hash[offset] & 0x7F) << 24) | (hash[offset + 1] << 16) | (hash[offset + 2] << 8) | hash[offset + 3];
+
+        return (binary % 1_000_000).ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
     public static async Task<HttpResponseMessage> PostAsJsonAsync<T>(HttpClient client, string url, T body, string? csrf = null)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, url)

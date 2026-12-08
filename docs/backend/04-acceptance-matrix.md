@@ -240,3 +240,10 @@ Rows added when the decisions were finalised (S1 is implemented in Phase 5; the 
 | PA-55-3 | S2 | No response contains a storage credential; the read URL expires | ADR-12 |
 | PA-03-1 | S2 | `POST /vendor/application/reopen` moves `Rejected → Draft`; a second call returns `409` | A-1 modified |
 | PA-22-1 | S9 | Assign moves `Submitted → Open`; an unassigned offer stays invisible | PA-22 |
+| 2FA-1 | S1 | A privileged account without a factor gets a setup-only session with **no** role and **no** permission; `/account/profile` is `403` | INV-05 |
+| 2FA-2 | S1 | `2fa/setup` returns a secret once; `2fa/enable` with the right code enables and revokes the setup session; the next sign-in is a challenge | INV-05 |
+| 2FA-3 | S1 | `2fa/enable` with a wrong code is `401` and leaves the account unenrolled; `2fa/setup` when enabled is `409` | INV-05 |
+| 2FA-4 | S1 | The same TOTP code, used for a second challenge inside one 30 s step, is refused | contract §`verify-2fa` |
+| DB-1 | S1 | Duplicate email/phone are refused by the database with the documented codes | `PersistenceConstraintTests` |
+| DB-2 | S1 | Unique, partial and check constraints exist on a real PostgreSQL after `database update` | `PersistenceConstraintTests` |
+| DB-3 | S1 | Session revocation and token supersede are persisted; a rolled-back transaction leaves no row | `PersistenceConstraintTests` |

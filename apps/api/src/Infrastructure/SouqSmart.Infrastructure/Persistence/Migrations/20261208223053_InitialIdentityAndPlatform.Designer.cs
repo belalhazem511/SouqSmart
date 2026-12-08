@@ -12,7 +12,7 @@ using SouqSmart.Infrastructure.Persistence;
 namespace SouqSmart.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(SouqSmartDbContext))]
-    [Migration("20261208220524_InitialIdentityAndPlatform")]
+    [Migration("20261208223053_InitialIdentityAndPlatform")]
     partial class InitialIdentityAndPlatform
     {
         /// <inheritdoc />
@@ -754,6 +754,10 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(false)
                         .HasColumnName("two_factor_enabled");
+
+                    b.Property<long?>("TwoFactorLastUsedStep")
+                        .HasColumnType("bigint")
+                        .HasColumnName("two_factor_last_used_step");
 
                     b.Property<string>("TwoFactorSecretEncrypted")
                         .HasMaxLength(512)

@@ -4,6 +4,8 @@ Status: **proposal** · Date: 2026-12-08 · These routes are **not** part of the
 
 Totals: **150 spec routes + 62 proposed routes = 212 documented routes.**
 
+**Phase 5.1 update:** PA-08 and PA-09 are **accepted** (minimum enrolment form, implemented in S1) — 35 accepted, 27 still proposal.
+
 **Phase 5 status (2026-12-08): 33 accepted, 0 rejected in this phase, 29 still proposal.** The eight blocking groups are decided in `05-decision-resolution.md` §4; the full accepted list is in §5 there. Accepted: PA-03; PA-15…PA-20; PA-22; PA-25…PA-29; PA-30…PA-35; PA-36…PA-41; PA-42…PA-46; PA-55…PA-57. PA-55…PA-57 are written out in `contracts/files.md`. The rows below keep their `BLOCKING`/`RECOMMENDED`/`OPTIONAL` marks as historical evidence of why each was proposed.
 
 Status key: `BLOCKING` = a workflow in the spec cannot complete without it; `RECOMMENDED` = the frontend would otherwise poll or fake it; `OPTIONAL` = quality of life.

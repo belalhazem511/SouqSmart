@@ -84,6 +84,24 @@ public sealed class AuthController(IMediator mediator) : ControllerBase
         return NoContent();
     }
 
+    /// <summary>PA-08 minimum: start enrolment for the caller's own account.</summary>
+    [HttpPost("2fa/setup")]
+    [Authorize]
+    [ProducesResponseType(typeof(TwoFactorSetupDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<TwoFactorSetupDto>> StartTwoFactorSetup(CancellationToken cancellationToken) =>
+        Ok(await mediator.Send(new StartTwoFactorSetupCommand(), cancellationToken));
+
+    /// <summary>PA-09 minimum: confirm the first code and enable 2FA.</summary>
+    [HttpPost("2fa/enable")]
+    [Authorize]
+    public async Task<IActionResult> EnableTwoFactor(EnableTwoFactorRequest request, CancellationToken cancellationToken)
+    {
+        await mediator.Send(new EnableTwoFactorCommand(request.Code), cancellationToken);
+        AuthCookies.Clear(HttpContext);
+
+        return NoContent();
+    }
+
     [HttpPost("verify-2fa")]
     [AllowAnonymous]
     public async Task<ActionResult<AuthResultDto>> VerifyTwoFactor(VerifyTwoFactorRequest request, CancellationToken cancellationToken)
@@ -140,5 +158,7 @@ public sealed record ForgotPasswordRequest(string Email);
 public sealed record ResetPasswordRequest(string Email, string Code, string NewPassword);
 
 public sealed record VerifyTwoFactorRequest(Guid ChallengeId, string Code);
+
+public sealed record EnableTwoFactorRequest(string Code);
 
 public sealed record LogoutRequest(bool? AllDevices);

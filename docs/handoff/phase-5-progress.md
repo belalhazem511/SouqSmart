@@ -21,7 +21,12 @@ summarised in `phase-5-s1-implementation.md`.
 | 12 | S1 tests | done | 52 new tests; whole suite 115/115 |
 | 13 | Build and test gate | done | 0 warnings, 0 errors; 115 passed |
 | 14 | Migration consistency | done | `has-pending-model-changes` → none; `migrations script` → 12 `CREATE TABLE` |
-| 15 | Handoff and commit | done | this file, `phase-5-s1-implementation.md`, one commit |
+| 15 | Handoff and commit | done | this file, `phase-5-s1-implementation.md`, commit `49dbdc9` |
+| 16 | Phase 5.1: portable PostgreSQL 16.4 in `%TEMP%`, migration applied to an empty database | done | 12 tables, 9 unique indexes, 4 partial indexes, 2 checks, 7 roles, second run clean |
+| 17 | Phase 5.1: 12 database integration tests | done | 12/12 pass against the disposable database |
+| 18 | Phase 5.1: 2FA bootstrap and replay fixes, timing fix | done | 2 routes added, one column, setup-only session |
+| 19 | Phase 5.1: critical defect — authorization behavior was never registered | **fixed** | registered before validation; setup session now gets `403` |
+| 20 | Phase 5.1: full gate and commit | done | 133/133 tests, 0 warnings; `docs/handoff/phase-5-readiness.md` |
 
 ## Blockers met during the phase
 

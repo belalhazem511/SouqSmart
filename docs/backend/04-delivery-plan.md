@@ -167,4 +167,4 @@ The eight blocking groups in §5 are **decided** (`05-decision-resolution.md` §
 | S10 | PA-30…PA-35 | **closed** — accepted |
 | S11 | PA-42…PA-46 | **closed** — accepted |
 
-Risk **R-04** (blocking PA families rejected late) is **retired** for this release. Risk **R-07** (a feature flag with no closing decision) is unchanged. The only gate that survives for S1 is the 2FA **enrolment** gap (PA-08 deferred, §7 of the decision record).
+Risk **R-04** (blocking PA families rejected late) is **retired** for this release. Risk **R-07** (a feature flag with no closing decision) is unchanged. The 2FA **enrolment** gap is closed in Phase 5.1: PA-08/PA-09 are accepted and implemented in S1 (`2fa/setup`, `2fa/enable`), so no gate survives for S1. Recovery codes and rate limiting remain open for S2.

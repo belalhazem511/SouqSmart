@@ -103,7 +103,7 @@ Rule applied: accept the **minimum** routes that make the documented workflow op
 |---|---:|---:|---:|
 | Baseline spec routes | 150 | 0 | **150** |
 | Accepted former proposals | 0 | **33** | **33** |
-| **Official routes** | 150 | 33 | **183** |
+| **Official routes** | 150 | 33 + 2 (PA-08/PA-09, Phase 5.1) | **185** |
 | Still proposed (not baseline) | 62 | −33 | **29** |
 
 Accepted list (33): PA-03, PA-15…PA-20 (6), PA-22, PA-25…PA-29 (5), PA-30…PA-35 (6), PA-36…PA-41 (6), PA-42…PA-46 (5), PA-55…PA-57 (3). = 1+6+1+5+6+6+5+3 = 33.
@@ -116,7 +116,7 @@ S1 implements **20 of the 150** baseline routes and **0** accepted proposals.
 
 | Slice | Routes before | Accepted now | After | Migration |
 |---|---:|---:|---:|---|
-| S1 | 20 | 0 | **20** | `InitialIdentityAndPlatform` |
+| S1 | 20 | **+2** (PA-08, PA-09) | **22** | `InitialIdentityAndPlatform` |
 | S2 | 11 | **+4** (PA-03, PA-55…57) | **15** | `CompaniesAndMembership` (no new table; routes only) |
 | S3 | 10 | 0 | 10 | `CatalogCore` |
 | S4 | 11 | **+6** | **17** | `CatalogGovernance` |
@@ -129,7 +129,7 @@ S1 implements **20 of the 150** baseline routes and **0** accepted proposals.
 | S11 | 14 | **+5** | **19** | `AfterSalesAndSupport` |
 | S12 | 10 | 0 | 10 | `MarketingSubscriptionsAndContent` |
 | S13 | 8 | 0 | 8 | none |
-| **Total** | **150** | **+33** | **183** | 12 migrations (unchanged) |
+| **Total** | **150** | **+35** | **185** | 12 migrations (unchanged) |
 
 Migration ownership does not change: every accepted route reads or writes tables that an existing slice already creates. **No new table, no new migration, no re-ordering.**
 
@@ -147,7 +147,7 @@ Migration ownership does not change: every accepted route reads or writes tables
 | G-05 warnings as errors | **closed in S1** (`TreatWarningsAsErrors=true`) |
 | G-10 unique violation → `409` | **closed in S1** (DbContext-level mapping for S1 constraints) |
 | PA-55…PA-57 | accepted, **scheduled to S2** |
-| Two-factor **enrolment** (PA-08) | **still open** — `verify-2fa` needs an existing secret. S1 seeds/creates secrets only through an operator step, documented as a gap; PA-08 is the recommended fix |
+| Two-factor **enrolment** | **closed in Phase 5.1** — PA-08 (`2fa/setup`) and PA-09 (`2fa/enable`) are accepted and implemented in S1. A privileged account without a factor gets a setup-only session (no roles, no permissions); a code is accepted once per 30 s step. Recovery codes remain open |
 | OD-01…OD-08, OD-22, OD-30, OD-44 | **open**, feature-gated, not touched |
 
 ---
