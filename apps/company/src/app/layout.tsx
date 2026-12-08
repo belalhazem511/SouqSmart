@@ -3,15 +3,16 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Souq Smart Company",
-  description: "Company workspace for Souq Smart vendors.",
+  title: {
+    default: "SouqSmart Company Portal",
+    template: "%s | SouqSmart Company",
+  },
+  description: "SouqSmart approved vendor workspace.",
 };
 
-export default function RootLayout({ children }: Readonly<{
-  children: ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en">
+    <html lang="en" dir="ltr" suppressHydrationWarning>
       <body>{children}</body>
     </html>
   );
