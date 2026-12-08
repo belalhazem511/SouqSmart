@@ -1,5 +1,10 @@
 # Database Foundation — Phase 01E
 
+> **Historical note:** this document describes the superseded Prisma backend. The API now uses
+> ASP.NET Core 10 + EF Core + Npgsql; connection setup is documented in
+> `docs/database/supabase-connection.md`. Treat the Prisma commands and schema notes below as
+> history, not current instructions.
+
 ## Technology decisions
 
 - Database: PostgreSQL 17, local development through Docker Compose.

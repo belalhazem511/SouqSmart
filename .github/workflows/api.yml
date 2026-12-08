@@ -1,0 +1,42 @@
+name: API
+
+on:
+  push:
+    paths:
+      - 'apps/api/**'
+      - '.github/workflows/api.yml'
+  pull_request:
+    paths:
+      - 'apps/api/**'
+      - '.github/workflows/api.yml'
+
+defaults:
+  run:
+    working-directory: apps/api
+
+jobs:
+  build-test:
+    name: Build & Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: apps/api/global.json
+
+      - name: Restore
+        run: dotnet restore SouqSmart.slnx
+
+      - name: Restore tools
+        run: dotnet tool restore
+
+      - name: Build
+        run: dotnet build SouqSmart.slnx -c Release --no-restore
+
+      - name: Test
+        run: dotnet test SouqSmart.slnx -c Release --no-build --logger GitHubActions
+        env:
+          DATABASE_URL: postgresql://test:test@127.0.0.1:19999/test
