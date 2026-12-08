@@ -12,7 +12,7 @@
     "searchLabel": "Search the marketplace",
     "notifications": "Notifications",
     "account": "My Account",
-    "greeting": "Welcome back",
+    "greeting": "Customer space",
     "cart": "Shopping cart ({count})",
     "comingSoon": "Available in a later storefront phase",
     "openMenu": "Open navigation",
@@ -824,7 +824,9 @@
       "addresses": "Addresses",
       "notifications": "Notifications",
       "security": "Security",
-      "quotations": "Quotations"
+      "quotations": "Quotations",
+      "returns": "Returns",
+      "settings": "Settings"
     },
     "wishlist": {
       "eyebrow": "SAVED FOR LATER",
@@ -897,7 +899,10 @@
       "sessionsDescription": "Review the devices currently signed in to your account.",
       "guestSession": "Guest preview",
       "authGateTitle": "Sign in to manage security",
-      "authGateDescription": "Real password, verification and session actions are not available in this preview."
+      "authGateDescription": "Real password, verification and session actions are not available in this preview.",
+      "passwordAction": "Reset password",
+      "signInAction": "Sign in",
+      "registerAction": "Create account"
     },
     "quotations": {
       "eyebrow": "PROJECT REQUESTS",
@@ -915,6 +920,98 @@
       "offers": "{count} offers",
       "openQuotation": "Open quotation preview",
       "previewNote": "These are illustrative quotation records. No real request or offer is connected."
+    },
+    "signIn": "Sign in",
+    "createAccount": "Create account",
+    "returns": {
+      "eyebrow": "RETURN HISTORY",
+      "title": "My return requests",
+      "description": "Review the return-request previews prepared on this device.",
+      "listTitle": "Prepared return previews",
+      "count": "{count} local previews",
+      "requestMeta": "{id} · Order {order} · {date}",
+      "quantity": "Quantity: {count}",
+      "preparedLocally": "Prepared locally",
+      "viewOrder": "View order",
+      "empty": {
+        "title": "No return previews yet",
+        "description": "Open a sample order and prepare a return request to see it listed here.",
+        "orders": "View my orders"
+      },
+      "previewNotice": "These are local preparation records only. No return request or refund has been submitted."
+    },
+    "settings": {
+      "eyebrow": "PREFERENCES",
+      "title": "Account settings",
+      "description": "Manage your customer profile, communication preferences and local preview data.",
+      "profile": {
+        "title": "Personal information",
+        "description": "These fields are saved only in this browser preview.",
+        "fullName": "Full name",
+        "email": "Email address",
+        "phone": "Phone number",
+        "governorate": "Governorate",
+        "city": "City",
+        "governorates": {
+          "cairo": "Cairo",
+          "giza": "Giza",
+          "alexandria": "Alexandria",
+          "other": "Other"
+        },
+        "save": "Save preferences",
+        "saved": "Saved on this device"
+      },
+      "notifications": {
+        "title": "Notification preferences",
+        "description": "Choose which types of local preview updates you want to display.",
+        "orderUpdates": {
+          "title": "Order updates",
+          "description": "Sample order and shipment milestones."
+        },
+        "quotationUpdates": {
+          "title": "Quotation updates",
+          "description": "Sample quotation and offer activity."
+        },
+        "supportUpdates": {
+          "title": "Support updates",
+          "description": "Changes to local ticket previews."
+        },
+        "productNews": {
+          "title": "Product news",
+          "description": "New products and marketplace announcements."
+        },
+        "localOnly": "These preferences do not subscribe you to email, SMS or push notifications."
+      },
+      "language": {
+        "title": "Language",
+        "description": "Choose the language for this browsing session.",
+        "label": "Display language",
+        "english": "English",
+        "arabic": "العربية"
+      },
+      "security": {
+        "title": "Account security",
+        "description": "Authentication and password controls are not connected yet.",
+        "open": "Review security",
+        "signIn": "Sign in"
+      },
+      "help": {
+        "title": "Need assistance?",
+        "description": "Find answers or prepare a local support ticket.",
+        "openHelp": "Help Center",
+        "contact": "Support Center"
+      },
+      "clear": {
+        "title": "Clear local preview data",
+        "description": "{tickets} tickets and {returns} return previews are currently stored on this device, along with profile preferences.",
+        "action": "Clear preview data",
+        "confirmation": "This removes profile preferences, tickets, replies and prepared return previews from this browser. It does not affect your cart or wishlist.",
+        "confirm": "Confirm clear",
+        "cancel": "Keep data"
+      },
+      "localOnly": "Saved only in this browser. Do not enter sensitive personal, identity or payment information.",
+      "localDataReady": "Local preview data is loaded.",
+      "loadingLocalData": "Loading local preview data..."
     }
   },
   "Orders": {
@@ -972,7 +1069,9 @@
       "installationDetails": "Installation details",
       "requestReturn": "Return request",
       "writeReview": "Write a review",
-      "previewNote": "Actions are previews only and do not update an order."
+      "previewNote": "Actions are previews only and do not update an order.",
+      "trackShipment": "Track shipment",
+      "contactSupport": "Contact support"
     },
     "installation": {
       "eyebrow": "ORDER {id}",
@@ -1032,14 +1131,53 @@
       "detailsPlaceholder": "Add any information that may help review the request.",
       "prepareRequest": "Prepare request preview",
       "previewSavedTitle": "Return preview prepared",
-      "previewSavedDescription": "Your example request is ready for review. It has not been sent.",
+      "previewSavedDescription": "Return preview {id} was saved on this device only. It was not submitted.",
       "noRequestSubmitted": "Preview only. No return, refund or replacement request is submitted.",
       "returnGuidanceTitle": "Before requesting a return",
       "returnGuidanceDescription": "The final return policy and eligibility are confirmed by the platform before launch.",
       "guidanceOne": "Keep the product and its included accessories together.",
       "guidanceTwo": "Describe the issue clearly and include relevant order details.",
       "guidanceThree": "Wait for an approved return instruction before sending an item back.",
-      "policyPending": "Return windows, conditions and refund rules require final policy approval."
+      "policyPending": "Return eligibility, time limits, inspection rules and refund calculations are not approved. No refund estimate is shown.",
+      "viewReturnHistory": "View return history",
+      "quantity": "Return quantity",
+      "sellerLabel": "Seller: {seller}",
+      "orderedQuantity": "Quantity in order: {count}",
+      "maximumQuantity": "Maximum available: {count}",
+      "detailsCount": "{count}/500 characters",
+      "evidenceTitle": "Photos or evidence (optional)",
+      "evidenceHint": "Up to 5 JPG, PNG or WebP images · 5 MB each.",
+      "evidenceLocalOnly": "Only selected filenames are saved; image contents are not uploaded. Return details remain in this browser preview. Avoid sensitive personal or payment information.",
+      "processTitle": "What happens next?",
+      "processDescription": "An illustrative outline only. No request is sent and no timeline is promised.",
+      "process": {
+        "prepare": {
+          "title": "Prepare request",
+          "description": "Choose the order item, quantity and reason."
+        },
+        "review": {
+          "title": "Eligibility review",
+          "description": "The final policy and order evidence would need review."
+        },
+        "arrangement": {
+          "title": "Return arrangement",
+          "description": "Instructions would be provided only after an approved decision."
+        },
+        "inspection": {
+          "title": "Item inspection",
+          "description": "The returned item may need inspection under the approved policy."
+        },
+        "decision": {
+          "title": "Refund or resolution decision",
+          "description": "Any refund method and amount depend on approved policy and payment records."
+        }
+      },
+      "validation": {
+        "tooManyFiles": "Choose no more than five images.",
+        "invalidFile": "Use JPG, PNG or WebP images up to 5 MB each.",
+        "detailsTooShort": "Please describe the return reason in at least 15 characters."
+      },
+      "processPreviewOnly": "Preview only"
     },
     "review": {
       "eyebrow": "ORDER {id}",
@@ -1057,6 +1195,349 @@
       "previewSavedTitle": "Review preview ready",
       "previewSavedDescription": "Your feedback is prepared locally and has not been published.",
       "verifiedOnly": "Reviews will be linked to verified purchases after authentication and order verification are implemented."
+    },
+    "tracking": {
+      "eyebrow": "ORDER {id}",
+      "title": "Shipment tracking",
+      "description": "Review the illustrative shipment progress for each seller in this parent order.",
+      "backToOrder": "Back to order",
+      "contactSupport": "Contact support",
+      "previewNotice": "Sample tracking information only. Carrier references, locations and events are illustrative and are not connected to a shipping provider.",
+      "parentOrderTitle": "Parent order",
+      "parentOrderDescription": "Shipment overview for order {id}.",
+      "shipmentCount": "Seller shipments",
+      "sellerCount": "Seller baskets",
+      "trackingMode": "Tracking mode",
+      "illustrativeMode": "Sample data",
+      "sellerShipment": "Seller-specific shipment",
+      "carrier": "Carrier",
+      "trackingReference": "Tracking reference",
+      "lastUpdate": "Last sample event",
+      "notAvailable": "Not available",
+      "pendingStep": "No sample event recorded",
+      "statuses": {
+        "processing": "Preparing",
+        "inTransit": "In transit",
+        "delivered": "Delivered"
+      },
+      "carriers": {
+        "sampleCarrier": "Sample carrier"
+      },
+      "events": {
+        "orderConfirmed": {
+          "title": "Order confirmed"
+        },
+        "preparing": {
+          "title": "Preparing items"
+        },
+        "pickedUp": {
+          "title": "Collected by carrier"
+        },
+        "inTransit": {
+          "title": "In transit"
+        },
+        "outForDelivery": {
+          "title": "Out for delivery"
+        },
+        "delivered": {
+          "title": "Delivered"
+        }
+      },
+      "locations": {
+        "seller": "Seller location",
+        "cairoHub": "Cairo sorting hub",
+        "regionalHub": "Regional transit hub",
+        "destination": "Destination area"
+      }
+    }
+  },
+  "Auth": {
+    "common": {
+      "previewNotice": "Frontend preview only. No account is created, no session is opened, and no email is sent.",
+      "fullName": "Full name",
+      "email": "Email address",
+      "password": "Password",
+      "confirmPassword": "Confirm password",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "google": "Continue with Google",
+      "googlePreview": "Google sign-in is not connected in this frontend preview.",
+      "or": "OR",
+      "backToLogin": "Back to sign in",
+      "backToStore": "Back to Souq Smart",
+      "notProvided": "not provided"
+    },
+    "story": {
+      "eyebrow": "A smarter home starts here",
+      "title": "Your smart-home journey, in one place.",
+      "description": "Explore connected devices, compare marketplace offers and keep your project organized with Souq Smart.",
+      "footer": "Customer experience preview · English and Arabic"
+    },
+    "login": {
+      "eyebrow": "CUSTOMER ACCESS",
+      "title": "Welcome back",
+      "description": "Sign in to review your orders, saved products and project requests.",
+      "submit": "Sign in",
+      "forgot": "Forgot password?",
+      "noAccount": "New to Souq Smart?",
+      "registerLink": "Create an account",
+      "previewOnly": "The sign-in form was validated locally. Authentication and customer sessions are not connected."
+    },
+    "register": {
+      "eyebrow": "CREATE YOUR ACCOUNT",
+      "title": "Join Souq Smart",
+      "description": "Create an individual or business customer profile to organize your smart-home purchases.",
+      "submit": "Continue to email verification",
+      "customerType": "Account type",
+      "individual": "Individual",
+      "business": "Business",
+      "companyName": "Business name",
+      "passwordMismatch": "The password fields do not match.",
+      "haveAccount": "Already have an account?",
+      "loginLink": "Sign in"
+    },
+    "verify": {
+      "eyebrow": "EMAIL VERIFICATION",
+      "title": "Verify your email",
+      "description": "This screen previews the verification step used after registration.",
+      "submit": "Preview verification step",
+      "code": "Six-digit verification code",
+      "codeHint": "Enter any six digits to preview the form. No code has been sent.",
+      "previewOnly": "The code format is valid for this preview only. Your email has not been verified and no account has been created.",
+      "backToRegister": "Back to registration",
+      "backToLogin": "Go to sign in"
+    },
+    "forgot": {
+      "eyebrow": "ACCOUNT RECOVERY",
+      "title": "Reset your password",
+      "description": "Enter the email address associated with your account to preview the recovery flow.",
+      "submit": "Prepare reset preview",
+      "previewOnly": "The recovery form was validated locally. No reset email or recovery link was sent.",
+      "openResetPreview": "Open reset form preview"
+    },
+    "reset": {
+      "eyebrow": "CHOOSE A NEW PASSWORD",
+      "title": "Create a new password",
+      "description": "Preview the final step of the password recovery journey.",
+      "submit": "Preview password reset",
+      "passwordMismatch": "The password fields do not match.",
+      "previewOnly": "This form was validated locally. No password was changed and no account credentials were updated.",
+      "emailLabel": "Recovery email: {email}"
+    }
+  },
+  "Help": {
+    "eyebrow": "CUSTOMER SUPPORT",
+    "title": "Help and policies",
+    "description": "Find answers, explore guidance and reach the Souq Smart support workspace.",
+    "searchTitle": "How can we help you?",
+    "searchDescription": "Search help topics, common questions and customer guidance.",
+    "searchPlaceholder": "Search orders, delivery, payments, returns...",
+    "searchLabel": "Search help topics",
+    "categories": {
+      "title": "Browse help by category",
+      "description": "Choose a topic to narrow the answers.",
+      "questionCount": "{count} topics",
+      "items": {
+        "shopping": {
+          "title": "Shopping",
+          "description": "Products, orders and delivery."
+        },
+        "quotations": {
+          "title": "Quotations",
+          "description": "Project requests and company offers."
+        },
+        "payments": {
+          "title": "Payments",
+          "description": "Payment options and refund guidance."
+        },
+        "account": {
+          "title": "Account",
+          "description": "Profile, access and customer support."
+        }
+      }
+    },
+    "faqsTitle": "Frequently asked questions",
+    "faqsDescription": "{count} answers matching your selection.",
+    "showAll": "Show all topics",
+    "faqs": {
+      "placingOrder": {
+        "question": "How do I place an order on Souq Smart?",
+        "answer": "Browse the catalog, add the products you want to your cart and review the checkout preview. A real order can only be placed after customer authentication, server-side price and stock validation, and payment or cash-on-delivery confirmation are connected."
+      },
+      "trackingOrder": {
+        "question": "How can I track my order?",
+        "answer": "Open My Orders, choose an order and select Track Shipment. The current frontend shows illustrative sample shipment events only; live carrier tracking is not connected."
+      },
+      "multipleSellers": {
+        "question": "Why can one order contain shipments from different sellers?",
+        "answer": "Souq Smart is designed around one parent order with seller-specific sub-orders. Each seller shipment can progress independently. The current examples demonstrate this structure with sample data."
+      },
+      "createQuotation": {
+        "question": "Can I request a quotation for a smart-home project?",
+        "answer": "The quotation wizard previews the information needed for a project request. It does not send a request to companies until registration, compatibility checks and the quotation API are implemented."
+      },
+      "paymentMethods": {
+        "question": "Which payment methods will be available?",
+        "answer": "The planned marketplace supports online payment, cash on delivery and bank transfer, subject to approved provider arrangements and final operating policies. No payment method is processed in this preview."
+      },
+      "refundReview": {
+        "question": "When will a return or refund be approved?",
+        "answer": "A return preview can be prepared from an order page. Eligibility, time limits, inspection rules and refund methods are not finalized, so this frontend does not calculate or promise a refund."
+      },
+      "verifyEmail": {
+        "question": "Why does Souq Smart ask customers to verify their email?",
+        "answer": "Email verification is part of the approved account direction. The screens currently demonstrate the journey only; no verification email or code is sent."
+      },
+      "contactSupport": {
+        "question": "How can I contact customer support?",
+        "answer": "Open the Support Center to prepare a local ticket preview and add follow-up messages. The ticket stays on this device and is not delivered to a support team."
+      }
+    },
+    "policiesTitle": "Policies and information",
+    "policiesDescription": "Review the current policy summaries and approval status.",
+    "policyLinks": {
+      "shipping": {
+        "title": "Shipping",
+        "description": "Delivery and shipment guidance."
+      },
+      "returns": {
+        "title": "Returns",
+        "description": "Return and refund review guidance."
+      },
+      "privacy": {
+        "title": "Privacy",
+        "description": "How customer preview data is handled."
+      },
+      "terms": {
+        "title": "Terms",
+        "description": "Platform scope and usage notes."
+      }
+    },
+    "policyPending": "Policy summaries are drafts. Legal and operating approval is still required.",
+    "supportCallout": {
+      "title": "Still need help?",
+      "description": "Prepare a support ticket preview and keep your questions together on this device.",
+      "action": "Open Support Center"
+    },
+    "noResults": {
+      "title": "No matching help topics",
+      "description": "Try a different phrase or reset the category filter.",
+      "clear": "Clear search and filters"
+    },
+    "policies": {
+      "eyebrow": "CUSTOMER INFORMATION",
+      "title": "Policies and information",
+      "description": "A structured preview of the policy areas that will govern the marketplace.",
+      "reviewNotice": "These are informational drafts, not final legal terms. Shipping coverage, return conditions, payment providers, privacy and consumer-rights wording require review and approval before launch.",
+      "draftLabel": "Draft · Pending review",
+      "backToHelp": "Back to Help Center",
+      "sections": {
+        "shipping": {
+          "title": "Shipping and delivery",
+          "summary": "Souq Smart is planned to support nationwide delivery where an approved shipping provider or seller can serve the destination.",
+          "points": {
+            "1": "Orders may contain multiple seller sub-orders, so shipment progress can differ by seller.",
+            "2": "Carrier names, coverage, delivery estimates and tracking events must come from a confirmed provider integration.",
+            "3": "The tracking page in this preview uses sample events and does not represent a live parcel."
+          }
+        },
+        "returns": {
+          "title": "Returns and refunds",
+          "summary": "Return requests are intended to support item-level review, evidence, inspection and an approved refund or other resolution.",
+          "points": {
+            "1": "Return eligibility, time limits and exclusions have not been approved.",
+            "2": "A prepared request in this frontend is stored locally and is not submitted to a seller or the platform.",
+            "3": "Refund values and payment methods are not estimated or processed in this preview."
+          }
+        },
+        "payments": {
+          "title": "Payments and settlements",
+          "summary": "The marketplace plans to support multiple payment paths after provider and settlement arrangements are confirmed.",
+          "points": {
+            "1": "Online payment, cash on delivery and bank transfer require separate confirmation rules.",
+            "2": "The browser never confirms a payment or refund by itself.",
+            "3": "No card details, payment credentials or live transactions are collected by this frontend preview."
+          }
+        },
+        "privacy": {
+          "title": "Privacy and customer data",
+          "summary": "The current preview stores selected profile, support and return information in browser localStorage on this device.",
+          "points": {
+            "1": "Do not enter sensitive personal, identity or payment information into this preview.",
+            "2": "Attachment contents are not uploaded; only selected filenames are retained.",
+            "3": "Use Account Settings to clear the local preview data from this browser."
+          }
+        },
+        "terms": {
+          "title": "Platform terms",
+          "summary": "Souq Smart is a hybrid marketplace for smart-home products, seller offers and project quotations.",
+          "points": {
+            "1": "Product, seller, shipment and support records shown here may be illustrative fixtures.",
+            "2": "A frontend preview action does not create a contract, order, quotation or support obligation.",
+            "3": "Final terms, consumer rights, warranties and dispute procedures require qualified review."
+          }
+        }
+      }
+    }
+  },
+  "Support": {
+    "eyebrow": "CUSTOMER CARE",
+    "title": "Support center",
+    "description": "Keep your questions and follow-ups organized in one place.",
+    "previewNotice": "Local preview only. Tickets and replies are saved in this browser and are not delivered to a support team. Avoid sensitive personal or payment details.",
+    "yourTickets": "Your tickets",
+    "ticketCount": "{count} tickets on this device",
+    "newTicket": "New ticket",
+    "statuses": {
+      "open": "Open",
+      "inReview": "In review",
+      "resolved": "Resolved"
+    },
+    "categories": {
+      "orders": "Orders",
+      "shipping": "Shipping",
+      "payments": "Payments",
+      "quotations": "Quotations",
+      "account": "Account",
+      "products": "Products"
+    },
+    "priorities": {
+      "normal": "Normal",
+      "high": "High"
+    },
+    "empty": {
+      "title": "No support tickets yet",
+      "description": "Create a ticket preview to organize a question about an order, product or account."
+    },
+    "create": {
+      "title": "Prepare a support ticket",
+      "description": "Add a subject, category and a clear description of the issue.",
+      "subject": "Subject",
+      "category": "Topic",
+      "priority": "Priority",
+      "message": "How can we help?",
+      "messageHint": "{count}/1500 characters",
+      "attachments": "Optional attachments",
+      "attachmentHint": "Up to 5 JPG, PNG or PDF files · 5 MB each. Only filenames are saved in this preview.",
+      "prepare": "Save ticket preview",
+      "cancel": "Cancel"
+    },
+    "validation": {
+      "tooManyFiles": "Choose no more than five files.",
+      "invalidFile": "Use JPG, PNG or PDF files up to 5 MB each.",
+      "messageTooShort": "Enter a subject with at least 4 characters and a message with at least 10 non-space characters."
+    },
+    "createdAt": "Created {date}",
+    "you": "You",
+    "replySaved": "Your reply was added to this local ticket preview.",
+    "replyLabel": "Add a follow-up message",
+    "replyPlaceholder": "Write your message...",
+    "replyAttachment": "Add optional filenames",
+    "sendReply": "Add reply",
+    "visitHelp": "Browse Help Center",
+    "select": {
+      "title": "Select a ticket",
+      "description": "Choose a ticket from the list or create a new one to view its details and add a follow-up."
     }
   }
 }
