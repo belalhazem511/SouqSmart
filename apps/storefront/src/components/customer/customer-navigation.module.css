@@ -1,0 +1,116 @@
+.pageHeader {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.15rem 0;
+}
+
+.pageHeaderCopy {
+  display: grid;
+  gap: 0.3rem;
+  max-width: 54rem;
+}
+
+.pageEyebrow {
+  color: var(--ss-color-primary);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.pageHeader h1 {
+  color: var(--ss-color-navy-deep);
+  font-size: clamp(1.5rem, 2.4vw, 2.05rem);
+  line-height: 1.14;
+}
+
+.pageHeader p {
+  color: var(--ss-color-text-muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.previewBadge {
+  display: inline-flex;
+  width: fit-content;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid #d9e4f1;
+  border-radius: 999px;
+  background: #f5f8fc;
+  color: #65778e;
+  font-size: 0.62rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.accountNav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.35rem;
+  border: 1px solid var(--ss-color-border);
+  border-radius: 0.85rem;
+  background: white;
+}
+
+.accountNavLink {
+  display: inline-flex;
+  min-height: 2.45rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 0.6rem;
+  color: #52647a;
+  font-size: 0.76rem;
+  font-weight: 650;
+  transition: color var(--ss-motion-fast), background-color var(--ss-motion-fast);
+}
+
+.accountNavLink:hover {
+  background: #f3f7fc;
+  color: var(--ss-color-primary);
+}
+
+.accountNavLinkActive {
+  background: var(--ss-color-primary);
+  color: white;
+}
+
+.accountNavLinkActive:hover {
+  background: var(--ss-color-primary-hover);
+  color: white;
+}
+
+.accountNavLink:focus-visible {
+  outline: 2px solid var(--ss-color-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .pageHeader {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .accountNav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .accountNavLink {
+    flex: 0 0 auto;
+    padding-inline: 0.65rem;
+    font-size: 0.69rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .accountNavLink {
+    transition: none;
+  }
+}
