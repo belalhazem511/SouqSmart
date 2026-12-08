@@ -1,8 +1,8 @@
-using DotNetEnv;
 using SouqSmart.API.Extensions;
 using SouqSmart.API.Logging;
+using SouqSmart.Infrastructure.Configuration;
 
-Env.TraversePath().Load();
+DotEnvFile.LoadIfPresent();
 
 var builder = WebApplication.CreateBuilder(args);
 
