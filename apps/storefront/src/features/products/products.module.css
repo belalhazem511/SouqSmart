@@ -42,9 +42,7 @@
   padding: clamp(1.2rem, 2.5vw, 2rem);
   border: 1px solid #d8e6f5;
   border-radius: var(--ss-radius-lg);
-  background:
-    radial-gradient(circle at 94% 8%, rgba(8, 102, 255, 0.1), transparent 17rem),
-    linear-gradient(115deg, #ffffff 0%, #f4f8fd 100%);
+  background: #ffffff;
   box-shadow: var(--ss-shadow-card);
 }
 
@@ -325,7 +323,7 @@
 .applyFiltersButton:hover,
 .sortForm button:hover {
   background: var(--ss-color-primary-hover);
-  transform: translateY(-1px);
+  transform: none;
 }
 
 .clearFiltersLink {
@@ -443,8 +441,7 @@
 }
 
 .catalogCard:hover {
-  transform: translateY(-3px);
-  border-color: #b7d0ef;
+  border-color: #a9c7eb;
   box-shadow: var(--ss-shadow-card-hover);
 }
 
@@ -455,8 +452,7 @@
   place-items: center;
   overflow: hidden;
   padding: 0.7rem;
-  background:
-    radial-gradient(circle at 50% 42%, #ffffff 0%, #f7faff 62%, #edf4fc 100%);
+  background: #f3f6fa;
 }
 
 .catalogImageLink {
@@ -476,7 +472,7 @@
 }
 
 .catalogCard:hover .catalogProductImage {
-  transform: scale(1.045);
+  transform: scale(1.02);
 }
 
 .catalogBadge {
@@ -710,7 +706,7 @@
 }
 
 .catalogQuickAdd:hover:not(:disabled) {
-  transform: translateY(-1px);
+  transform: none;
   border-color: var(--ss-color-primary-hover);
   background: var(--ss-color-primary-hover);
 }
@@ -804,9 +800,8 @@
   padding: 0.7rem 0.85rem;
   border: 1px solid #b8d3f5;
   border-radius: 0.9rem;
-  background: rgba(255, 255, 255, 0.97);
-  box-shadow: 0 14px 35px rgba(9, 43, 80, 0.14);
-  backdrop-filter: blur(12px);
+  background: #ffffff;
+  box-shadow: 0 8px 22px rgba(9, 43, 80, 0.10);
 }
 
 .compareTrayCopy,
@@ -888,7 +883,7 @@
   place-items: center;
   padding: 1rem;
   background: rgba(4, 22, 42, 0.56);
-  backdrop-filter: blur(5px);
+  
 }
 
 .compareBackdrop {
@@ -906,7 +901,7 @@
   max-height: min(88vh, 48rem);
   overflow: hidden;
   border: 1px solid #d5e3f2;
-  border-radius: 1rem;
+  border-radius: 0.85rem;
   background: white;
   box-shadow: var(--ss-shadow-floating);
 }
@@ -1001,8 +996,7 @@
   place-items: center;
   overflow: hidden;
   border-radius: 0.75rem;
-  background:
-    radial-gradient(circle at 50% 44%, #ffffff 0%, #f7faff 63%, #edf4fc 100%);
+  background: #f3f6fa;
 }
 
 .detailProductImage {
@@ -1341,7 +1335,7 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 0.75rem;
-  background: linear-gradient(145deg, #e9f3ff, #cfe3ff);
+  background: #e4effc;
   color: var(--ss-color-navy);
   font-size: 1.05rem;
   font-weight: 900;
@@ -2122,5 +2116,54 @@
 @media (max-width: 520px) {
   .catalogCardActions {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+
+/* Product discovery: keep the reference grid intact and make interaction feedback quieter. */
+.catalogCard,
+.productGallery,
+.productSummary,
+.sellerPanel,
+.specificationPanel,
+.reviewsPanel,
+.filterPanel {
+  box-shadow: var(--ss-shadow-card);
+}
+
+.catalogCard {
+  transition:
+    border-color var(--ss-motion-base) ease,
+    box-shadow var(--ss-motion-base) ease,
+    background-color var(--ss-motion-base) ease;
+}
+
+.catalogCard:active {
+  transform: none;
+}
+
+.compareToggle:active,
+.catalogQuickAdd:active,
+.applyFiltersButton:active,
+.sortForm button:active,
+.viewProductLink:active {
+  transform: scale(0.985);
+}
+
+.filterInput:focus-visible,
+.sortForm select:focus-visible {
+  outline: 2px solid var(--ss-color-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .catalogCard,
+  .catalogCard img,
+  .compareToggle,
+  .catalogQuickAdd,
+  .applyFiltersButton,
+  .sortForm button,
+  .viewProductLink {
+    transition: none !important;
   }
 }
