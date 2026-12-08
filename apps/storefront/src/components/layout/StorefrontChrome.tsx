@@ -12,6 +12,7 @@ import {
   LayoutGrid,
   Package,
   Tag,
+  UserRound,
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -31,12 +32,13 @@ type NavigationItem = {
 const navigationItems: NavigationItem[] = [
   { key: "home", icon: House, href: "/", enabled: true },
   { key: "products", icon: LayoutGrid, href: "/products", enabled: true },
-  { key: "companies", icon: Building2, href: "/#companies", enabled: true },
-  { key: "brands", icon: Tag, href: "/#brands", enabled: true },
-  { key: "quotation", icon: FileText, href: "/#quotation-assistance", enabled: true },
-  { key: "orders", icon: Package, enabled: false },
-  { key: "quotations", icon: ClipboardList, enabled: false },
-  { key: "wishlist", icon: Heart, enabled: false },
+  { key: "companies", icon: Building2, href: "/companies", enabled: true },
+  { key: "brands", icon: Tag, href: "/brands", enabled: true },
+  { key: "quotation", icon: FileText, href: "/quotations/new", enabled: true },
+  { key: "orders", icon: Package, href: "/orders", enabled: true },
+  { key: "quotations", icon: ClipboardList, href: "/account/quotations", enabled: true },
+  { key: "wishlist", icon: Heart, href: "/account/wishlist", enabled: true },
+  { key: "account", icon: UserRound, href: "/account", enabled: true },
   { key: "help", icon: CircleHelp, enabled: false },
 ];
 
@@ -98,7 +100,14 @@ export function StorefrontChrome({ children, footer }: StorefrontChromeProps) {
 
               const isActive =
                 (item.key === "home" && pathname === "/") ||
-                (item.key === "products" && pathname.startsWith("/products"));
+                (item.key === "products" && pathname.startsWith("/products")) ||
+                (item.key === "companies" && pathname.startsWith("/companies")) ||
+                (item.key === "brands" && pathname.startsWith("/brands")) ||
+                (item.key === "quotation" && pathname.startsWith("/quotations")) ||
+                (item.key === "orders" && pathname.startsWith("/orders")) ||
+                (item.key === "quotations" && pathname.startsWith("/account/quotations")) ||
+                (item.key === "wishlist" && pathname.startsWith("/account/wishlist")) ||
+                (item.key === "account" && pathname === "/account");
 
               return (
                 <Link
