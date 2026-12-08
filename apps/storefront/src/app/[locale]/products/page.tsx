@@ -117,6 +117,7 @@ async function ProductCatalogContent({ searchParams }: ProductsPageProps) {
       product.brand,
       categoryT(product.category),
       defaultOffer.sellerName,
+      ...product.offers.map((offer) => offer.sellerName),
     ]
       .join(" ")
       .toLocaleLowerCase();
