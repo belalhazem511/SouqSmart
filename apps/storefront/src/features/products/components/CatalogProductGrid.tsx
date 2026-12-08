@@ -7,17 +7,28 @@ import {
   Check,
   Heart,
   Scale,
+  ShoppingCart,
   Star,
   X,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useCustomerExperience } from "@/features/customer-experience/state/CustomerExperienceProvider";
 import { Link } from "@/i18n/navigation";
 import { getDefaultOffer, isProductInStock, type CatalogProduct } from "../data/products.data";
 import styles from "../products.module.css";
 
 type CatalogProductGridProps = {
   products: CatalogProduct[];
+  className?: string;
+  preferredSeller?: string;
 };
+
+function getPreferredOffer(product: CatalogProduct, preferredSeller?: string) {
+  return (
+    product.offers.find((offer) => offer.sellerName === preferredSeller) ??
+    getDefaultOffer(product)
+  );
+}
 
 function formatPrice(price: number, locale: string): string {
   return new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-EG", {
@@ -32,18 +43,33 @@ function CatalogProductCard({
   selected,
   compareDisabled,
   onToggleCompare,
+  preferredSeller,
 }: {
   product: CatalogProduct;
   selected: boolean;
   compareDisabled: boolean;
   onToggleCompare: (slug: string) => void;
+  preferredSeller?: string;
 }) {
   const t = useTranslations("Catalog.card");
   const itemT = useTranslations("Catalog.items");
   const locale = useLocale();
-  const [isSaved, setIsSaved] = useState(false);
-  const offer = getDefaultOffer(product);
-  const inStock = isProductInStock(product);
+  const { wishlistSlugs, toggleWishlist, addCartItem } = useCustomerExperience();
+  const [addedToCart, setAddedToCart] = useState(false);
+  const isSaved = wishlistSlugs.includes(product.slug);
+  const offer = getPreferredOffer(product, preferredSeller);
+  const inStock = preferredSeller ? offer.inStock : isProductInStock(product);
+
+  function handleQuickAdd() {
+    if (!offer.inStock) return;
+    addCartItem({
+      productSlug: product.slug,
+      sellerOfferId: offer.id,
+      quantity: 1,
+      unitPrice: offer.price,
+    });
+    setAddedToCart(true);
+  }
 
   return (
     <article className={styles.catalogCard}>
@@ -65,7 +91,7 @@ function CatalogProductCard({
         <button
           type="button"
           className={`${styles.catalogIconButton} ${styles.saveProductButton} ${isSaved ? styles.savedProductButton : ""}`}
-          onClick={() => setIsSaved((current) => !current)}
+          onClick={() => toggleWishlist(product.slug)}
           aria-label={isSaved ? t("removeFromWishlist") : t("saveProduct")}
           aria-pressed={isSaved}
         >
@@ -115,10 +141,21 @@ function CatalogProductCard({
           <span>{t("soldBy", { seller: offer.sellerName })}</span>
         </div>
 
-        <Link href={`/products/${product.slug}`} className={styles.viewProductLink}>
-          {t("viewDetails")}
-          <ArrowUpRight size={15} />
-        </Link>
+        <div className={styles.catalogCardActions}>
+          <Link href={`/products/${product.slug}`} className={styles.viewProductLink}>
+            {t("viewDetails")}
+            <ArrowUpRight size={15} />
+          </Link>
+          <button
+            type="button"
+            className={styles.catalogQuickAdd}
+            onClick={handleQuickAdd}
+            disabled={!offer.inStock}
+          >
+            <ShoppingCart size={15} />
+            {addedToCart ? t("addedToCart") : t("addToCart")}
+          </button>
+        </div>
       </div>
     </article>
   );
@@ -127,9 +164,11 @@ function CatalogProductCard({
 function ProductCompareDialog({
   products,
   onClose,
+  preferredSeller,
 }: {
   products: CatalogProduct[];
   onClose: () => void;
+  preferredSeller?: string;
 }) {
   const t = useTranslations("Catalog.compare");
   const cardT = useTranslations("Catalog.card");
@@ -143,7 +182,7 @@ function ProductCompareDialog({
     {
       label: t("price"),
       value: (product: CatalogProduct) =>
-        formatPrice(getDefaultOffer(product).price, locale),
+        formatPrice(getPreferredOffer(product, preferredSeller).price, locale),
     },
     {
       label: t("rating"),
@@ -151,13 +190,13 @@ function ProductCompareDialog({
     },
     {
       label: t("seller"),
-      value: (product: CatalogProduct) => getDefaultOffer(product).sellerName,
+      value: (product: CatalogProduct) => getPreferredOffer(product, preferredSeller).sellerName,
     },
     {
       label: t("otherOffers"),
       value: (product: CatalogProduct) =>
         product.offers
-          .filter((offer) => offer.id !== getDefaultOffer(product).id)
+          .filter((offer) => offer.id !== getPreferredOffer(product, preferredSeller).id)
           .map((offer) =>
             `${offer.sellerName}: ${formatPrice(offer.price, locale)} (${offer.inStock ? cardT("inStock") : cardT("outOfStock")})`,
           )
@@ -165,8 +204,12 @@ function ProductCompareDialog({
     },
     {
       label: t("availability"),
-      value: (product: CatalogProduct) =>
-        isProductInStock(product) ? cardT("inStock") : cardT("outOfStock"),
+      value: (product: CatalogProduct) => {
+        const offer = getPreferredOffer(product, preferredSeller);
+        return (preferredSeller ? offer.inStock : isProductInStock(product))
+          ? cardT("inStock")
+          : cardT("outOfStock");
+      },
     },
     {
       label: t("connectivity"),
@@ -238,7 +281,7 @@ function ProductCompareDialog({
   );
 }
 
-export function CatalogProductGrid({ products }: CatalogProductGridProps) {
+export function CatalogProductGrid({ products, className, preferredSeller }: CatalogProductGridProps) {
   const t = useTranslations("Catalog.compare");
   const [selectedSlugs, setSelectedSlugs] = useState<string[]>([]);
   const [isCompareOpen, setIsCompareOpen] = useState(false);
@@ -275,7 +318,7 @@ export function CatalogProductGrid({ products }: CatalogProductGridProps) {
 
   return (
     <>
-      <div className={styles.catalogGrid}>
+      <div className={`${styles.catalogGrid} ${className ?? ""}`}>
         {products.map((product) => (
           <CatalogProductCard
             key={product.slug}
@@ -283,6 +326,7 @@ export function CatalogProductGrid({ products }: CatalogProductGridProps) {
             selected={selectedSlugs.includes(product.slug)}
             compareDisabled={selectedSlugs.length >= 3}
             onToggleCompare={toggleCompare}
+            preferredSeller={preferredSeller}
           />
         ))}
       </div>
@@ -312,7 +356,7 @@ export function CatalogProductGrid({ products }: CatalogProductGridProps) {
       )}
 
       {isCompareOpen && selectedProducts.length >= 2 && (
-        <ProductCompareDialog products={selectedProducts} onClose={() => setIsCompareOpen(false)} />
+        <ProductCompareDialog products={selectedProducts} onClose={() => setIsCompareOpen(false)} preferredSeller={preferredSeller} />
       )}
     </>
   );
