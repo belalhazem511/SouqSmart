@@ -6,6 +6,8 @@ import { Heart, ShoppingCart } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@souq-smart/ui";
+import { getDefaultOffer, getProductBySlug } from "@/features/products/data/products.data";
+import { useCustomerExperience } from "@/features/customer-experience/state/CustomerExperienceProvider";
 import type { ProductPreview } from "../data/home.data";
 import styles from "../home.module.css";
 
@@ -19,7 +21,17 @@ type ProductCardProps = {
 
 export function ProductCard({ product }: ProductCardProps) {
   const t = useTranslations("Common");
-  const [isSaved, setIsSaved] = useState(false);
+  const [added, setAdded] = useState(false);
+  const { wishlistSlugs, toggleWishlist, addCartItem } = useCustomerExperience();
+  const isSaved = wishlistSlugs.includes(product.slug);
+  const catalogProduct = getProductBySlug(product.slug);
+  const defaultOffer = catalogProduct ? getDefaultOffer(catalogProduct) : undefined;
+
+  function handleAddToCart() {
+    if (!catalogProduct || !defaultOffer || !defaultOffer.inStock) return;
+    addCartItem({ productSlug: catalogProduct.slug, sellerOfferId: defaultOffer.id, quantity: 1, unitPrice: defaultOffer.price });
+    setAdded(true);
+  }
 
   return (
     <article className={styles.productCard}>
@@ -35,7 +47,7 @@ export function ProductCard({ product }: ProductCardProps) {
         <button
           type="button"
           className={`${styles.wishlistButton} ${isSaved ? styles.wishlistSaved : ""}`}
-          onClick={() => setIsSaved((current) => !current)}
+          onClick={() => toggleWishlist(product.slug)}
           aria-label={isSaved ? t("removeSaved") : t("saveProduct")}
           aria-pressed={isSaved}
         >
@@ -57,12 +69,13 @@ export function ProductCard({ product }: ProductCardProps) {
           <Button
             size="sm"
             variant="primary"
-            disabled
-            title={t("cartComingSoon")}
+            onClick={handleAddToCart}
+            disabled={!defaultOffer?.inStock}
+            title={!defaultOffer?.inStock ? t("unavailable") : t("addToCart")}
             className={styles.addToCartButton}
           >
             <ShoppingCart size={15} />
-            {t("addToCart")}
+            {added ? t("addedToCart") : t("addToCart")}
           </Button>
         </div>
       </div>
