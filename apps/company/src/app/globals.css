@@ -1,1 +1,32 @@
 @import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --ss-color-primary: #078a78;
+  --ss-color-primary-hover: #067565;
+  --ss-color-navy: #092b50;
+  --ss-color-background: #f3f6fb;
+  --ss-color-surface: #ffffff;
+  --ss-color-text: #15253b;
+  --ss-color-text-muted: #6d7b8f;
+  --ss-color-border: #e2eaf3;
+  --ss-color-focus: #8ed8cd;
+  --ss-color-on-primary: #ffffff;
+  --ss-control-radius: .625rem;
+  font-family: Inter, "Segoe UI", Tahoma, Arial, sans-serif;
+  background: #f3f6fb;
+  color: #15253b;
+}
+
+* { box-sizing: border-box; }
+html { min-width: 320px; scroll-behavior: smooth; }
+body { min-height: 100vh; margin: 0; background: #f3f6fb; color: #15253b; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+button, input, select, textarea { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+a { color: inherit; text-decoration: none; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #8ed8cd; outline-offset: 2px; }
+::selection { background: rgba(7,138,120,.15); color: #092b50; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
