@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, CheckCircle2, Package, Truck } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, CircleHelp, Package, Truck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { getProductBySlug } from "@/features/products/data/products.data";
@@ -7,6 +7,7 @@ import type { PreviewOrder } from "../data/customer-experience.data";
 import { formatPrice } from "../utils/format-price";
 import { CustomerPageHeader } from "./CustomerPageHeader";
 import styles from "../customer-experience.module.css";
+import serviceStyles from "@/features/customer-services/customer-services.module.css";
 
 export function OrderDetailsPage({ order }: { order: PreviewOrder }) {
   const t = useTranslations("Orders.details");
@@ -38,7 +39,13 @@ export function OrderDetailsPage({ order }: { order: PreviewOrder }) {
           <div className={styles.summaryRow}><span>{t("orderNumber")}</span><strong>{order.id}</strong></div>
           <div className={styles.summaryRow}><span>{t("sellerCount", { count: order.vendorOrders.length })}</span><strong>{order.vendorOrders.length}</strong></div>
           <div className={styles.summaryTotal}><span>{t("total")}</span><strong>{formatPrice(order.total, locale)}</strong></div>
-          <div className={styles.orderActionLinks}><Link href={`/orders/${order.id}/installation`}><Truck size={16} />{t("installationDetails")}</Link><Link href={`/orders/${order.id}/return`}><Package size={16} />{t("requestReturn")}</Link><Link href={`/orders/${order.id}/review`}><CheckCircle2 size={16} />{t("writeReview")}</Link></div>
+          <div className={styles.orderActionLinks}>
+            <Link href={`/orders/${order.id}/tracking`}><Truck size={16} />{t("trackShipment")}</Link>
+            <Link href={`/orders/${order.id}/installation`}><Truck size={16} />{t("installationDetails")}</Link>
+            <Link href={`/orders/${order.id}/return`}><Package size={16} />{t("requestReturn")}</Link>
+            <Link href={`/orders/${order.id}/review`}><CheckCircle2 size={16} />{t("writeReview")}</Link>
+            <Link href="/support"><CircleHelp size={16} />{t("contactSupport")}</Link>
+          </div>
           <p className={styles.summaryFootnote}>{t("previewNote")}</p>
         </aside>
       </div>
