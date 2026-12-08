@@ -1,0 +1,132 @@
+using System.Text.Json;
+using FluentValidation;
+using SouqSmart.Application.Common.Models;
+using SouqSmart.Domain.Exceptions;
+using SouqSmart.Domain.Localization;
+
+namespace SouqSmart.API.Middlewares;
+
+/// <summary>
+/// Single place that turns errors into a response. Expected business failures
+/// (<see cref="AppException"/>) and validation failures become the shared envelopes;
+/// anything unexpected becomes a 500 <c>SERVER_ERROR</c>.
+/// </summary>
+public class GlobalExceptionHandlingMiddleware(RequestDelegate next)
+{
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+
+    public async Task InvokeAsync(HttpContext context, ILogger<GlobalExceptionHandlingMiddleware> logger)
+    {
+        var locale = ErrorMessages.ResolveLocale(
+            context.Request.Headers.AcceptLanguage.FirstOrDefault()
+            ?? context.Request.Headers["x-locale"].FirstOrDefault());
+
+        try
+        {
+            await next(context);
+        }
+        catch (Exception exception)
+        {
+            if (context.Response.HasStarted)
+            {
+                logger.LogError(exception, "Unhandled error after the response had started");
+                throw;
+            }
+
+            await WriteErrorAsync(context, exception, locale, logger);
+        }
+    }
+
+    private static async Task WriteErrorAsync(
+        HttpContext context,
+        Exception exception,
+        string locale,
+        ILogger logger)
+    {
+        context.Response.ContentType = "application/json; charset=utf-8";
+
+        switch (exception)
+        {
+            case ValidationException validation:
+            {
+                context.Response.StatusCode = StatusCodes.Status400BadRequest;
+
+                var response = new ValidationErrorResponse
+                {
+                    StatusCode = StatusCodes.Status400BadRequest,
+                    Code = ErrorCodes.ValidationError,
+                    ErrorMessage = ErrorMessages.Get(ErrorCodes.ValidationError, locale),
+                    Errors = validation.Errors
+                        .GroupBy(failure => failure.PropertyName)
+                        .Select(group => new ValidationMessage
+                        {
+                            Field = group.Key,
+                            Errors = group.Select(failure => failure.ErrorMessage),
+                        }),
+                };
+
+                await context.Response.WriteAsync(JsonSerializer.Serialize(response, JsonOptions));
+                return;
+            }
+
+            case AppException appException:
+            {
+                var status = MapStatus(appException);
+                var code = status == StatusCodes.Status500InternalServerError
+                    ? ErrorCodes.ServerError
+                    : appException.Code;
+
+                context.Response.StatusCode = status;
+
+                if (status == StatusCodes.Status500InternalServerError)
+                {
+                    logger.LogError(appException, "Unhandled error {Code} on {Method} {Path}",
+                        code, context.Request.Method, context.Request.Path);
+                }
+                else
+                {
+                    logger.LogWarning("Handled error {Code} on {Method} {Path}",
+                        code, context.Request.Method, context.Request.Path);
+                }
+
+                var response = new ErrorResponse
+                {
+                    StatusCode = status,
+                    Code = code,
+                    ErrorMessage = ErrorMessages.Get(code, locale, appException.Args),
+                };
+
+                await context.Response.WriteAsync(JsonSerializer.Serialize(response, JsonOptions));
+                return;
+            }
+
+            default:
+            {
+                logger.LogError(exception, "Unhandled error on {Method} {Path}",
+                    context.Request.Method, context.Request.Path);
+
+                context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+
+                var response = new ErrorResponse
+                {
+                    StatusCode = StatusCodes.Status500InternalServerError,
+                    Code = ErrorCodes.ServerError,
+                    ErrorMessage = ErrorMessages.Get(ErrorCodes.ServerError, locale),
+                };
+
+                await context.Response.WriteAsync(JsonSerializer.Serialize(response, JsonOptions));
+                return;
+            }
+        }
+    }
+
+    private static int MapStatus(AppException exception) => exception switch
+    {
+        NotFoundException => StatusCodes.Status404NotFound,
+        BadRequestException => StatusCodes.Status400BadRequest,
+        ConflictException => StatusCodes.Status409Conflict,
+        UnAuthorizedException => StatusCodes.Status401Unauthorized,
+        ForbiddenException => StatusCodes.Status403Forbidden,
+        _ => StatusCodes.Status500InternalServerError,
+    };
+}
