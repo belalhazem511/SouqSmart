@@ -3,15 +3,15 @@
   --ss-color-primary-hover: #0758df;
   --ss-color-navy: #092b50;
   --ss-color-navy-deep: #061d39;
-  --ss-color-background: #f3f6fa;
+  --ss-color-background: #f1f4f8;
   --ss-color-surface: #ffffff;
   --ss-color-surface-muted: #f6f8fb;
-  --ss-color-text: #172b45;
-  --ss-color-text-muted: #68788d;
-  --ss-color-border: #e0e7f0;
-  --ss-color-border-strong: #c9d5e3;
+  --ss-color-text: #16263b;
+  --ss-color-text-muted: #536479;
+  --ss-color-border: #dce3eb;
+  --ss-color-border-strong: #bdcbd9;
   --ss-color-success: #16865b;
-  --ss-color-focus: #79aaff;
+  --ss-color-focus: #3679db;
   --ss-color-on-primary: #ffffff;
   --ss-font-body: Inter, "Segoe UI", Tahoma, Arial, sans-serif;
   --ss-font-arabic: Tahoma, "Noto Sans Arabic", Arial, sans-serif;
@@ -22,9 +22,9 @@
   --ss-radius-lg: 0.9rem;
   --ss-radius-pill: 999px;
 
-  --ss-shadow-card: 0 1px 3px rgba(9, 43, 80, 0.055);
-  --ss-shadow-card-hover: 0 6px 18px rgba(9, 43, 80, 0.075);
-  --ss-shadow-floating: 0 16px 38px rgba(9, 43, 80, 0.14);
+  --ss-shadow-card: 0 1px 2px rgba(9, 43, 80, 0.035);
+  --ss-shadow-card-hover: 0 3px 9px rgba(9, 43, 80, 0.065);
+  --ss-shadow-floating: 0 14px 36px rgba(9, 43, 80, 0.16);
 
   --ss-space-1: 0.25rem;
   --ss-space-2: 0.5rem;
@@ -43,5 +43,5 @@
   --ss-motion-fast: 140ms;
   --ss-motion-base: 190ms;
   --ss-motion-slow: 360ms;
-  --ss-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ss-ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
 }

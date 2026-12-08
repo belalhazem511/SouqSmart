@@ -114,3 +114,22 @@
     transition: none;
   }
 }
+
+.pageHeader h1 { font-weight: 750; }
+.accountNavLink { transition: color var(--ss-motion-fast), background-color var(--ss-motion-fast), border-color var(--ss-motion-fast); }
+.accountNavLinkActive { color: white; }
+
+/* Navigation remains in the same row with the original primary action. */
+.accountNav { box-shadow: none; }
+.previewBadge { border-radius: .3rem; }
+.accountNavLinkActive { background: var(--ss-color-primary); color: var(--ss-color-on-primary); }
+.accountNavLinkActive:hover { background: var(--ss-color-primary-hover); }
+
+/* J3 — compact account navigation. */
+.accountNav { border-radius: .45rem; }
+.accountNavLink { border-radius: .35rem; }
+.accountNavLinkActive { box-shadow: inset 0 -2px 0 rgba(6,29,57,.18); }
+
+/* J4 — account rail inherits the same quiet framing. */
+.accountNav { border-color: #dbe3ed; background: #fcfdff; }
+.accountNavLinkActive { box-shadow: inset 0 -1px 0 rgba(6,29,57,.24), inset 0 1px 0 rgba(255,255,255,.12); }

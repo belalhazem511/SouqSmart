@@ -10,7 +10,7 @@ souq-smart/
     storefront/   # Customer website
     admin/        # Platform administration
     company/      # Vendor portal
-    api/          # NestJS modular monolith
+    api/          # ASP.NET Core 10 modular monolith
   packages/
     ui/           # Reusable visual primitives
     types/        # Shared public API contracts
@@ -35,44 +35,47 @@ souq-smart/
 - Node.js `24.23.x`
 - pnpm `12.26.0`
 - TypeScript `6.0.3`
-- NestJS `12.6.3`
-- Prisma CLI, Prisma Client and PostgreSQL adapter `7.10.1`
-- PostgreSQL `17` for local Docker development
+- .NET SDK 10 (pinned in `apps/api/global.json`)
+- EF Core 10 with Npgsql
+- PostgreSQL `17` — Supabase (hosted) by default; Docker Compose for offline development
 
-Use the versions already declared in `pnpm-workspace.yaml`; do not install an unpinned latest Prisma CLI. Prisma CLI 8 is a separate major line from the Prisma 7 Client used by this project.
+Use the versions declared in `pnpm-workspace.yaml` and `apps/api/global.json`; do not install unpinned tooling.
 
 ## Local database setup
 
-Copy the two environment templates before installing or running the API:
+The API is ASP.NET Core 10 with EF Core + Npgsql. It needs PostgreSQL; Supabase is the hosted
+default, and the Docker Compose service remains available for offline work. Endpoints, connection
+syntax and troubleshooting are documented in `docs/database/supabase-connection.md`.
 
-1. Copy repository `.env.example` to `.env` for Docker Compose.
-2. Copy `apps/api/.env.example` to `apps/api/.env` for NestJS and Prisma CLI.
-3. If you change the local PostgreSQL name, user, password or port, update `apps/api/.env` so `DATABASE_URL` matches.
-4. Run `pnpm install`.
-5. Start PostgreSQL with `pnpm db:up`.
-6. Validate and generate the Prisma Client with `pnpm db:validate` and `pnpm db:generate`.
-7. Start the API with `pnpm dev:api`.
+1. Copy repository `.env.example` to `.env` only if you use the local Docker database.
+2. Copy `apps/api/.env.example` to `apps/api/.env` and fill in `DATABASE_URL` and `DIRECT_URL` from
+   Supabase Dashboard → Connect. For a persistent local .NET API, the session pooler (5432) is a practical choice for both values, per the connection guide. Never commit this file. Docker is not required.
+3. From `apps/api`, run `dotnet tool restore` and `dotnet restore SouqSmart.slnx`. Return to the repository root.
+4. Start the API from the repository root with `pnpm dev:api`.
+5. Optional local database: `pnpm db:up`, then set `DATABASE_URL` to
+   `postgresql://souq_smart:souq_smart_local_password@localhost:5432/souq_smart`.
+
+The API reads `apps/api/.env` even when started from the repository root. Real environment variables
+always override the file, so deployments inject `DATABASE_URL` directly.
 
 The example credentials are for local development only. Never reuse them in staging or production.
 
 ### Database commands
 
+- `pnpm db:migrate` — apply migrations; uses `DIRECT_URL` when set.
+- `pnpm db:migrate:add <Name>` — create a migration after an approved model change.
+- `pnpm db:migrate:status` — list migrations and their state.
 - `pnpm db:up` — start local PostgreSQL.
 - `pnpm db:logs` — follow PostgreSQL logs.
 - `pnpm db:down` — stop containers without deleting the persistent database volume.
-- `pnpm db:validate` — validate the Prisma schema.
-- `pnpm db:generate` — generate the Prisma Client.
-- `pnpm db:migrate:status` — inspect migration status.
-- `pnpm db:migrate:dev` — create/apply a development migration after an approved model change.
-- `pnpm db:migrate:deploy` — apply reviewed migrations in a deployment environment.
-- `pnpm db:studio` — open Prisma Studio.
 
-The initial Prisma schema deliberately has no business models or migration. The 74 candidate entities remain a draft registry pending ERD and requirements review. Do not run `db:migrate:dev` until the first domain model has been approved.
+There are no business models or migrations yet. The 74 candidate entities remain a draft registry
+pending ERD and requirements review; the first migration is created with the first approved feature.
 
 ## API health
 
 - `GET /api/v1/health` — liveness; confirms the API process is running.
-- `GET /api/v1/health/ready` — readiness; checks PostgreSQL with `SELECT 1`.
+- `GET /api/v1/health/ready` — readiness; checks that PostgreSQL accepts a connection.
 - `GET /api/docs` — OpenAPI documentation.
 
 Liveness remains available when PostgreSQL is temporarily down; readiness returns HTTP 503 until the database is reachable.
@@ -80,11 +83,11 @@ Liveness remains available when PostgreSQL is temporarily down; readiness return
 ## Shared package boundaries
 
 - `@souq-smart/ui` contains visual primitives reused by multiple web applications. App-specific screens and styling remain inside their owning app.
-- `@souq-smart/types` contains public contracts shared across the HTTP boundary. It must not contain Prisma models or private persistence details.
+- `@souq-smart/types` contains public contracts shared across the HTTP boundary. It must not contain EF Core entities or private persistence details.
 - `@souq-smart/api-client` contains the shared HTTP transport. Authentication and business workflows are added only when their contracts are approved.
 - `@souq-smart/config` contains shared tooling configuration, not application runtime logic.
 
-Shared packages must never import from `apps/`. Web applications communicate with the API over HTTP; they do not import NestJS internals or Prisma.
+Shared packages must never import from `apps/`. Web applications communicate with the API over HTTP; they do not import API internals or database libraries.
 
 ## Development commands
 
@@ -94,9 +97,14 @@ Run commands from the repository root:
 - `pnpm dev:admin` — platform administration
 - `pnpm dev:company` — vendor portal
 - `pnpm dev:api` — backend API
-- `pnpm build` — build all workspaces that define a build script
-- `pnpm typecheck` — type-check all workspaces that define a typecheck script
+- `pnpm build` — build JavaScript workspaces (does not build the .NET backend)
+- `pnpm restore:api` — restore .NET solution packages
+- `pnpm build:api` — build the .NET solution in Release
+- `pnpm test:api` — execute the .NET solution tests
+- `pnpm typecheck` — type-check JavaScript workspaces; C# compilation is covered by `pnpm build:api`
 - `pnpm lint` — lint all workspaces that define a lint script
 - `pnpm format:check` — verify formatting for application configuration and shared-package source files
+
+The backend-specific NestJS/Prisma sections of the historical Engineering Standards are superseded by the .NET architecture in `AGENTS.md`. See `docs/architecture/backend-merge-02j6-handover.md` for scope and verification.
 
 Follow the repository `AGENTS.md` and Architecture & Engineering Standards. Inspect before changing, plan exact paths, keep code cohesive and straightforward, test the relevant behavior, and report checks honestly.

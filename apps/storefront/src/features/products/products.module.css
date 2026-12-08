@@ -44,6 +44,7 @@
   border-radius: var(--ss-radius-lg);
   background: #ffffff;
   box-shadow: var(--ss-shadow-card);
+  border-color: var(--ss-color-border);
 }
 
 .catalogIntroCopy {
@@ -55,7 +56,7 @@
 .catalogEyebrow {
   color: var(--ss-color-primary);
   font-size: 0.62rem;
-  font-weight: 850;
+  font-weight: 750;
   letter-spacing: 0.13em;
   line-height: 1.3;
   text-transform: uppercase;
@@ -86,7 +87,7 @@
 .catalogIntro h1 {
   color: var(--ss-color-navy);
   font-size: clamp(1.65rem, 3vw, 2.5rem);
-  font-weight: 850;
+  font-weight: 750;
   letter-spacing: -0.045em;
   line-height: 1.1;
 }
@@ -129,7 +130,7 @@
 .catalogStat strong {
   color: var(--ss-color-navy);
   font-size: 1rem;
-  font-weight: 850;
+  font-weight: 750;
   line-height: 1.2;
 }
 
@@ -263,7 +264,7 @@
   align-items: center;
   gap: 0.55rem;
   color: #42546a;
-  font-size: 0.7rem;
+  font-size: .76rem;
   line-height: 1.35;
   cursor: pointer;
 }
@@ -362,7 +363,7 @@
 .resultsCopy h2 {
   color: var(--ss-color-navy);
   font-size: 0.98rem;
-  font-weight: 850;
+  font-weight: 750;
 }
 
 .resultsCopy p {
@@ -452,7 +453,8 @@
   place-items: center;
   overflow: hidden;
   padding: 0.7rem;
-  background: #f3f6fa;
+  background: #f1f4f7;
+  border-bottom: 1px solid var(--ss-color-border);
 }
 
 .catalogImageLink {
@@ -468,11 +470,11 @@
   max-width: 15rem;
   height: 10rem;
   object-fit: contain;
-  transition: transform var(--ss-motion-slow) var(--ss-ease-standard);
+  transition: scale 420ms var(--ss-ease-standard);
 }
 
 .catalogCard:hover .catalogProductImage {
-  transform: scale(1.02);
+  scale: 1.045;
 }
 
 .catalogBadge {
@@ -575,9 +577,9 @@
 }
 
 .catalogBrand {
-  color: var(--ss-color-primary);
-  font-size: 0.63rem;
-  font-weight: 850;
+  color: #536479;
+  font-size: .69rem;
+  font-weight: 650;
 }
 
 .stockLabel {
@@ -609,8 +611,8 @@
   min-height: 2.65em;
   overflow: hidden;
   color: var(--ss-color-text);
-  font-size: 0.82rem;
-  font-weight: 800;
+  font-size: .87rem;
+  font-weight: 700;
   line-height: 1.35;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -625,7 +627,7 @@
   min-height: 2.65em;
   overflow: hidden;
   color: var(--ss-color-text-muted);
-  font-size: 0.66rem;
+  font-size: .72rem;
   line-height: 1.45;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -662,15 +664,16 @@
 
 .catalogPriceRow strong {
   color: var(--ss-color-navy);
-  font-size: 0.95rem;
-  font-weight: 900;
+  font-size: 1.03rem;
+  font-weight: 800;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .catalogPriceRow span {
   overflow: hidden;
   color: var(--ss-color-text-muted);
-  font-size: 0.59rem;
+  font-size: .66rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -764,7 +767,7 @@
 .catalogEmptyState h3 {
   color: var(--ss-color-navy);
   font-size: 1rem;
-  font-weight: 850;
+  font-weight: 750;
 }
 
 .catalogEmptyState p {
@@ -919,7 +922,7 @@
   margin-block-start: 0.25rem;
   color: var(--ss-color-navy);
   font-size: 1.1rem;
-  font-weight: 850;
+  font-weight: 750;
 }
 
 .compareTableWrap {
@@ -996,7 +999,7 @@
   place-items: center;
   overflow: hidden;
   border-radius: 0.75rem;
-  background: #f3f6fa;
+  background: #f1f4f7;
 }
 
 .detailProductImage {
@@ -1052,7 +1055,7 @@
   gap: 0.55rem;
   color: var(--ss-color-primary);
   font-size: 0.72rem;
-  font-weight: 850;
+  font-weight: 750;
 }
 
 .officialBrandBadge,
@@ -1072,7 +1075,7 @@
 .productSummary h1 {
   color: var(--ss-color-navy);
   font-size: clamp(1.3rem, 2.1vw, 1.85rem);
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1.16;
 }
@@ -1133,8 +1136,9 @@
 .purchasePriceRow > strong {
   color: var(--ss-color-navy);
   font-size: 1.55rem;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
 }
 
 .purchaseOptionGroup {
@@ -1149,7 +1153,7 @@
   margin-block-end: 0.5rem;
   color: var(--ss-color-text);
   font-size: 0.68rem;
-  font-weight: 850;
+  font-weight: 750;
 }
 
 .variantOptions {
@@ -1319,7 +1323,7 @@
   gap: 0.45rem;
   color: var(--ss-color-navy);
   font-size: 0.78rem;
-  font-weight: 850;
+  font-weight: 750;
 }
 
 .defaultSellerRow {
@@ -1338,7 +1342,7 @@
   background: #e4effc;
   color: var(--ss-color-navy);
   font-size: 1.05rem;
-  font-weight: 900;
+  font-weight: 800;
 }
 
 .defaultSellerRow > div,
@@ -1352,7 +1356,7 @@
 .sellerOfferRow strong {
   color: var(--ss-color-navy);
   font-size: 0.78rem;
-  font-weight: 850;
+  font-weight: 750;
 }
 
 .defaultSellerRow span:not(.sellerAvatar),
@@ -1386,7 +1390,7 @@
 .defaultSellerMeta strong {
   color: var(--ss-color-navy);
   font-size: 0.85rem;
-  font-weight: 900;
+  font-weight: 800;
   white-space: nowrap;
 }
 
@@ -1398,7 +1402,7 @@
 .sellerOffers h2 {
   color: var(--ss-color-navy);
   font-size: 0.68rem;
-  font-weight: 850;
+  font-weight: 750;
 }
 
 .sellerOfferRow {
@@ -1415,7 +1419,7 @@
 .sellerOfferRow b {
   color: var(--ss-color-navy);
   font-size: 0.72rem;
-  font-weight: 850;
+  font-weight: 750;
   white-space: nowrap;
 }
 
@@ -1443,7 +1447,7 @@
 .hubNotice strong {
   color: var(--ss-color-navy);
   font-size: 0.66rem;
-  font-weight: 850;
+  font-weight: 750;
 }
 
 .hubNotice p {
@@ -1514,7 +1518,7 @@
 .detailPanelHeading h2 {
   color: var(--ss-color-navy);
   font-size: 0.9rem;
-  font-weight: 850;
+  font-weight: 750;
 }
 
 .detailPanelHeading > span {
@@ -1533,7 +1537,7 @@
   gap: 0.75rem;
   padding: 0.58rem 0.2rem;
   border-block-end: 1px solid #edf1f6;
-  font-size: 0.65rem;
+  font-size: .72rem;
   line-height: 1.45;
 }
 
@@ -1573,7 +1577,7 @@
 .reviewScore > strong {
   color: var(--ss-color-navy);
   font-size: 2rem;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1;
 }
 
@@ -1642,7 +1646,7 @@
   background: #e9f1fb;
   color: var(--ss-color-navy);
   font-size: 0.72rem;
-  font-weight: 850;
+  font-weight: 750;
 }
 
 .sampleReview > div {
@@ -1661,7 +1665,7 @@
 .reviewAuthorRow strong {
   color: var(--ss-color-text);
   font-size: 0.65rem;
-  font-weight: 850;
+  font-weight: 750;
 }
 
 .reviewAuthorRow span {
@@ -1843,7 +1847,8 @@
   .catalogIntro {
     align-items: flex-start;
     flex-direction: column;
-  }
+  border-color: var(--ss-color-border);
+}
 
   .catalogStats {
     width: 100%;
@@ -1888,7 +1893,8 @@
   .catalogIntro {
     gap: 1rem;
     padding: 1.05rem;
-  }
+  border-color: var(--ss-color-border);
+}
 
   .catalogIntro h1 {
     font-size: 1.55rem;
@@ -1946,7 +1952,9 @@
   .catalogCardVisual {
     min-height: 8.5rem;
     padding: 0.4rem;
-  }
+  background: #f1f4f7;
+  border-bottom: 1px solid var(--ss-color-border);
+}
 
   .catalogImageLink {
     min-height: 7.4rem;
@@ -1954,7 +1962,8 @@
 
   .catalogProductImage {
     height: 7.4rem;
-  }
+  transition: scale 420ms var(--ss-ease-standard);
+}
 
   .catalogCardBody {
     gap: 0.38rem;
@@ -1962,11 +1971,12 @@
   }
 
   .catalogProductTitle {
-    font-size: 0.72rem;
-  }
+    font-size: .87rem;
+  font-weight: 700;
+}
 
   .catalogProductDescription {
-    font-size: 0.59rem;
+    font-size: .72rem;
   }
 
   .catalogRatingRow {
@@ -1981,8 +1991,9 @@
   }
 
   .catalogPriceRow strong {
-    font-size: 0.82rem;
-  }
+    font-size: 1.03rem;
+  font-variant-numeric: tabular-nums;
+}
 
   .compareToggle {
     min-height: 1.65rem;
@@ -2033,7 +2044,8 @@
 
   .productMainImage {
     min-height: 17rem;
-  }
+  background: #f1f4f7;
+}
 
   .detailProductImage {
     height: 16rem;
@@ -2079,7 +2091,7 @@
   .specificationList > div {
     grid-template-columns: minmax(6.2rem, 0.7fr) minmax(0, 1.3fr);
     gap: 0.5rem;
-    font-size: 0.6rem;
+    font-size: .72rem;
   }
 
   .reviewSummary {
@@ -2166,4 +2178,97 @@
   .viewProductLink {
     transition: none !important;
   }
+}
+
+/* Product stage stays fixed; only the media and intentional controls move. */
+.catalogCard:focus-within { border-color: var(--ss-color-primary); }
+.catalogImageLink:focus-visible { outline-offset: -3px; }
+.catalogCard:hover .catalogProductImage, .catalogImageLink:focus-visible .catalogProductImage { transform: none; scale: 1.045; }
+.catalogQuickAdd[data-added="true"] { background: #087759; }
+.catalogQuickAdd[data-added="true"]:hover:not(:disabled) { background: #07684e; }
+@media (prefers-reduced-motion: no-preference) {
+  .savedProductButton svg, .catalogQuickAdd[data-added="true"] svg, .compareToggleActive svg { animation: catalog-confirm 280ms var(--ss-ease-standard) both; }
+}
+@keyframes catalog-confirm { from { scale: .72; } 65% { scale: 1.12; } to { scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .catalogCard:hover .catalogProductImage, .catalogImageLink:focus-visible .catalogProductImage { scale: 1; } }
+
+/* The product gallery is the visual focal point; maintain existing card tracks. */
+.catalogIntro, .catalogCard, .filterPanel, .productGallery, .productSummary,
+.sellerPanel, .specificationPanel, .reviewsPanel { box-shadow: none; border-radius: .65rem; }
+.catalogCard:hover { box-shadow: none; border-color: var(--ss-color-border-strong); }
+.catalogCard:focus-within { border-color: var(--ss-color-primary); }
+.catalogCardVisual, .productMainImage { background: var(--ss-color-surface-muted); }
+.catalogProductImage, .detailProductImage { mix-blend-mode: multiply; }
+.catalogBadge, .detailImageBadge { border-radius: .3rem; background: var(--ss-color-primary); color: var(--ss-color-on-primary); border-color: var(--ss-color-primary); }
+.catalogPriceRow strong { color: var(--ss-color-navy); }
+.catalogCardActions { box-shadow: inset 0 1px 0 var(--ss-color-border); }
+.specificationList > div:nth-child(odd) { background: var(--ss-color-surface-muted); }
+.specificationList dt { color: var(--ss-color-text-muted); }
+.specificationList dd { color: var(--ss-color-navy); }
+.previewDataBadge { border-radius: .3rem; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .catalogProductImage { transition: scale 320ms var(--ss-ease-standard); }
+  .catalogCard:hover .catalogProductImage { scale: 1; }
+  .catalogImageLink:hover .catalogProductImage, .catalogImageLink:focus-visible .catalogProductImage { scale: 1.035; }
+}
+
+/* J3 — product gallery and catalog share the same retail treatment. */
+.catalogCard, .catalogIntro, .filterPanel, .productGallery, .productSummary, .sellerPanel, .specificationPanel, .reviewsPanel { border-radius: .45rem; }
+.catalogCardVisual, .productMainImage { background: var(--ss-color-surface); }
+.catalogCardVisual { border-bottom-color: transparent; }
+.catalogCard:hover { border-color: #9eb6d1; }
+.catalogCard:focus-within { border-color: var(--ss-color-primary); }
+.catalogBadge, .detailImageBadge { border-radius: .2rem; }
+.catalogIconButton, .compareToggle, .catalogQuickAdd, .viewProductLink, .applyFiltersButton, .sortForm button, .purchasePrimaryButton, .purchaseSecondaryButton, .variantOption, .quantityControl, .filterInput, .sortForm select { border-radius: .35rem; }
+.catalogQuickAdd, .purchasePrimaryButton, .applyFiltersButton { box-shadow: none; }
+.catalogProductTitle:hover { text-decoration: underline; text-underline-offset: 2px; }
+.catalogPriceRow strong, .purchasePriceRow strong { font-variant-numeric: tabular-nums; }
+.filterInput, .sortForm select { background: var(--ss-color-surface); }
+.compareToggle:active, .catalogQuickAdd:active, .applyFiltersButton:active, .sortForm button:active, .viewProductLink:active { transform: none; }
+
+/* J4 — catalog gallery as a studio stage. */
+.catalogCard, .productGallery, .productSummary, .filterPanel, .sellerPanel, .specificationPanel, .reviewsPanel { border-color: #dbe3ed; }
+.catalogCardVisual, .productMainImage { background: #f5f7fa; }
+.catalogCardVisual { border-bottom-color: #e9edf2; }
+.catalogBadge, .detailImageBadge { background: #edf3fb; border-color: #d3e0ef; color: var(--ss-color-navy); }
+.catalogCardActions { box-shadow: inset 0 1px 0 #e0e6ef; }
+.catalogCard:hover { border-color: #9bb1ca; box-shadow: 0 5px 16px rgba(9,43,80,.07); }
+.catalogCard:focus-within { border-color: var(--ss-color-focus); }
+.catalogIntro { background: #fcfdff; border-color: #dbe3ed; }
+.filterInput, .sortForm select { background: #f9fbfd; }
+.filterInput:focus, .sortForm select:focus { background: #fff; }
+.specificationList > div:nth-child(odd) { background: #f5f7fa; }
+.catalogCard:hover .catalogProductImage { scale: 1; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .catalogProductImage { transition: scale 420ms cubic-bezier(.2,.75,.25,1); }
+  .catalogImageLink:hover .catalogProductImage, .catalogImageLink:focus-visible .catalogProductImage { scale: 1.045; }
+}
+
+/* J5 — gallery and catalog use the same clean photography stage as home. */
+.catalogCard, .productGallery, .productSummary { background: var(--ss-color-surface); border-radius: .65rem; }
+.catalogCardVisual, .productMainImage { background: var(--ss-color-surface); }
+.catalogCardVisual { border-bottom-color: transparent; }
+.catalogBadge, .detailImageBadge { background: var(--ss-color-navy); color: var(--ss-color-on-primary); border-color: var(--ss-color-navy); }
+.catalogCardActions { box-shadow: none; }
+.catalogPriceRow strong, .purchasePriceRow strong { color: var(--ss-color-navy-deep); }
+.catalogCard:hover { box-shadow: 0 3px 12px rgba(9,43,80,.06); border-color: #a5bad1; }
+.catalogCard:focus-within { border-color: var(--ss-color-focus); }
+.catalogIntro { background: var(--ss-color-surface); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .catalogImageLink:hover .catalogProductImage, .catalogImageLink:focus-visible .catalogProductImage { scale: 1.055; }
+}
+
+/* J6 — consistent gallery surfaces, understated labels, intact controls. */
+.catalogIntro, .filterPanel, .productGallery, .productSummary, .sellerPanel, .specificationPanel, .reviewsPanel { background: #fff; border-color: #dce3eb; border-radius: .4rem; box-shadow: none; }
+.catalogCard { background: #fff; border-color: transparent; border-radius: .35rem; box-shadow: 0 0 0 1px #dce3eb; }
+.catalogCardVisual, .productMainImage { background: #f0f3f7; border-bottom-color: transparent; }
+.catalogProductImage, .detailProductImage { mix-blend-mode: multiply; }
+.catalogBadge, .detailImageBadge { background: #fff; color: var(--ss-color-navy); border-color: #d5e0eb; border-radius: .2rem; }
+.catalogCardActions { box-shadow: inset 0 1px 0 #e2e9f1; }
+.catalogCard:hover { background: #fff; border-color: transparent; box-shadow: 0 0 0 1px #a9bed5; }
+.catalogCard:focus-within { border-color: var(--ss-color-focus); }
+.catalogProductTitle { color: var(--ss-color-navy-deep); }
+.catalogQuickAdd, .purchasePrimaryButton, .applyFiltersButton { border-radius: .3rem; }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .catalogImageLink:hover .catalogProductImage, .catalogImageLink:focus-visible .catalogProductImage { scale: 1.06; }
 }

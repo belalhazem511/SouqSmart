@@ -11,20 +11,20 @@
     "dev:storefront": "pnpm --filter @souq-smart/storefront dev",
     "dev:admin": "pnpm --filter @souq-smart/admin dev",
     "dev:company": "pnpm --filter @souq-smart/company dev",
-    "dev:api": "pnpm --filter @souq-smart/api start:dev",
+    "dev:api": "cd apps/api && dotnet run --project src/Presentation/SouqSmart.API/SouqSmart.API.csproj",
     "build": "pnpm -r --if-present build",
     "lint": "pnpm -r --if-present lint",
     "typecheck": "pnpm -r --if-present typecheck",
-    "format:check": "prettier --check \"apps/*/next.config.ts\" \"apps/api/prisma.config.ts\" \"apps/api/src/**/*.ts\" \"!apps/api/src/generated/**\" \"packages/**/*.{ts,tsx,css,mjs}\" \"prettier.config.mjs\" \"docker-compose.yml\" \"pnpm-workspace.yaml\"",
+    "format:check": "prettier --check \"apps/*/next.config.ts\" \"packages/**/*.{ts,tsx,css,mjs}\" \"prettier.config.mjs\" \"docker-compose.yml\" \"pnpm-workspace.yaml\"",
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
     "db:logs": "docker compose logs -f postgres",
-    "db:generate": "pnpm --filter @souq-smart/api db:generate",
-    "db:validate": "pnpm --filter @souq-smart/api db:validate",
-    "db:migrate:dev": "pnpm --filter @souq-smart/api db:migrate:dev",
-    "db:migrate:deploy": "pnpm --filter @souq-smart/api db:migrate:deploy",
-    "db:migrate:status": "pnpm --filter @souq-smart/api db:migrate:status",
-    "db:studio": "pnpm --filter @souq-smart/api db:studio"
+    "db:migrate:status": "cd apps/api && dotnet ef migrations list --project src/Infrastructure/SouqSmart.Infrastructure --startup-project src/Presentation/SouqSmart.API",
+    "db:migrate": "cd apps/api && dotnet ef database update --project src/Infrastructure/SouqSmart.Infrastructure --startup-project src/Presentation/SouqSmart.API",
+    "db:migrate:add": "cd apps/api && dotnet ef migrations add --project src/Infrastructure/SouqSmart.Infrastructure --startup-project src/Presentation/SouqSmart.API",
+    "restore:api": "cd apps/api && dotnet restore SouqSmart.slnx",
+    "build:api": "cd apps/api && dotnet build SouqSmart.slnx -c Release",
+    "test:api": "cd apps/api && dotnet test SouqSmart.slnx -c Release"
   },
   "devDependencies": {
     "prettier": "catalog:"

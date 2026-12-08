@@ -14,9 +14,7 @@ type HomePageContentProps = {
 export function HomePageContent({ searchTerm }: HomePageContentProps) {
   return (
     <div id="top" className={styles.homePage}>
-      <ScrollReveal>
-        <HeroBanner />
-      </ScrollReveal>
+      <HeroBanner />
 
       <div className={styles.homeSections}>
         <ScrollReveal delay={0.04}>

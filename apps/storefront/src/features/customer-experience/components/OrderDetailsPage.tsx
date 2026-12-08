@@ -7,7 +7,6 @@ import type { PreviewOrder } from "../data/customer-experience.data";
 import { formatPrice } from "../utils/format-price";
 import { CustomerPageHeader } from "./CustomerPageHeader";
 import styles from "../customer-experience.module.css";
-import serviceStyles from "@/features/customer-services/customer-services.module.css";
 
 export function OrderDetailsPage({ order }: { order: PreviewOrder }) {
   const t = useTranslations("Orders.details");

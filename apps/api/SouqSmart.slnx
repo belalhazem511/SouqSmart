@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Core/">
+    <Project Path="src/Core/SouqSmart.Application/SouqSmart.Application.csproj" />
+    <Project Path="src/Core/SouqSmart.Domain/SouqSmart.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Infrastructure/">
+    <Project Path="src/Infrastructure/SouqSmart.Infrastructure/SouqSmart.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Presentation/">
+    <Project Path="src/Presentation/SouqSmart.API/SouqSmart.API.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SouqSmart.Tests/SouqSmart.Tests.csproj" />
+  </Folder>
+</Solution>

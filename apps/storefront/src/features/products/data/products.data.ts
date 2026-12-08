@@ -104,7 +104,7 @@ export const productCatalog: CatalogProduct[] = [
     messageKey: "avattoSwitch",
     brand: "AVATTO",
     category: "switches",
-    image: "/images/products/smart-switch.svg",
+    image: "/images/home/products/switch.webp",
     rating: 4.8,
     reviewCount: 326,
     soldCount: 2450,

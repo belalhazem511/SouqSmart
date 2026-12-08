@@ -109,7 +109,7 @@ export function SiteHeader({ isMenuOpen, onMenuClick }: SiteHeaderProps) {
 
         <Link href="/cart" className={styles.headerIconButton} aria-label={t("cart", { count: cartCount })} title={t("cart")}>
           <ShoppingCart size={21} />
-          {cartCount > 0 && <span className={styles.cartCountBadge}>{cartCount > 99 ? "99+" : cartCount}</span>}
+          {cartCount > 0 && <span key={cartCount} className={styles.cartCountBadge}>{cartCount > 99 ? "99+" : cartCount}</span>}
         </Link>
       </div>
     </header>

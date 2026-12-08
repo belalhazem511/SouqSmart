@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
-import { Heart, ShoppingCart } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Check, Heart, ShoppingCart } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@souq-smart/ui";
@@ -22,6 +22,9 @@ type ProductCardProps = {
 export function ProductCard({ product }: ProductCardProps) {
   const t = useTranslations("Common");
   const [added, setAdded] = useState(false);
+  const confirmationTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(() => () => clearTimeout(confirmationTimer.current), []);
   const { wishlistSlugs, toggleWishlist, addCartItem } = useCustomerExperience();
   const isSaved = wishlistSlugs.includes(product.slug);
   const catalogProduct = getProductBySlug(product.slug);
@@ -30,19 +33,23 @@ export function ProductCard({ product }: ProductCardProps) {
   function handleAddToCart() {
     if (!catalogProduct || !defaultOffer || !defaultOffer.inStock) return;
     addCartItem({ productSlug: catalogProduct.slug, sellerOfferId: defaultOffer.id, quantity: 1, unitPrice: defaultOffer.price });
+    clearTimeout(confirmationTimer.current);
     setAdded(true);
+    confirmationTimer.current = setTimeout(() => setAdded(false), 1800);
   }
 
   return (
     <article className={styles.productCard}>
       <div className={styles.productVisual}>
-        <Image
-          src={product.image}
-          alt={product.title}
-          width={360}
-          height={260}
-          className={styles.productImage}
-        />
+        <Link href={`/products/${product.slug}`} className={styles.productImageLink}>
+          <Image
+            src={product.image}
+            alt={product.title}
+            width={360}
+            height={260}
+            className={styles.productImage}
+          />
+        </Link>
         <span className={styles.productBadge}>{t("featured")}</span>
         <button
           type="button"
@@ -73,9 +80,10 @@ export function ProductCard({ product }: ProductCardProps) {
             disabled={!defaultOffer?.inStock}
             title={!defaultOffer?.inStock ? t("unavailable") : t("addToCart")}
             className={styles.addToCartButton}
+            data-added={added}
           >
-            <ShoppingCart size={15} />
-            {added ? t("addedToCart") : t("addToCart")}
+            {added ? <Check size={15} /> : <ShoppingCart size={15} />}
+            <span aria-live="polite">{added ? t("addedToCart") : t("addToCart")}</span>
           </Button>
         </div>
       </div>

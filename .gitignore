@@ -23,3 +23,9 @@ Thumbs.db
 apps/api/src/generated/prisma/
 *.tsbuildinfo
 *.zip
+
+# .NET build output
+bin/
+obj/
+*.user
+.vs/

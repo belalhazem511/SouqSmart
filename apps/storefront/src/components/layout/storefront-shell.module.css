@@ -14,6 +14,7 @@
   padding-inline: clamp(1rem, 2.4vw, 2.25rem);
   border-bottom: 1px solid var(--ss-color-border);
   background: #ffffff;
+  box-shadow: 0 1px 0 rgba(9, 43, 80, .025);
 }
 
 .headerBrand {
@@ -74,7 +75,7 @@
   overflow: hidden;
   border: 1px solid var(--ss-color-border-strong);
   border-radius: 0.625rem;
-  background: #fbfcfe;
+  background: #f6f8fa;
   transition:
     border-color var(--ss-motion-base) ease,
     box-shadow var(--ss-motion-base) ease;
@@ -82,7 +83,8 @@
 
 .searchForm:focus-within {
   border-color: var(--ss-color-primary);
-  box-shadow: 0 0 0 3px rgba(8, 102, 255, 0.1);
+  box-shadow: 0 0 0 2px rgba(8, 102, 255, .12);
+  background: #fff;
 }
 
 .searchForm input {
@@ -98,7 +100,7 @@
 }
 
 .searchForm input::placeholder {
-  color: #8a97a9;
+  color: #64758a;
 }
 
 .searchForm button {
@@ -196,8 +198,9 @@
   background: var(--ss-color-primary);
   color: white;
   font-size: 0.55rem;
-  font-weight: 850;
+  font-weight: 750;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .headerIconButton:disabled,
@@ -550,7 +553,8 @@
     grid-template-columns: minmax(12rem, 13rem) minmax(12rem, 1fr) auto;
     gap: 0.75rem;
     padding-inline: 1rem;
-  }
+  box-shadow: 0 1px 0 rgba(9, 43, 80, .025);
+}
 
   .headerActions {
     gap: 0.35rem;
@@ -570,7 +574,8 @@
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 0.75rem;
     padding: 0.65rem 0.9rem;
-  }
+  box-shadow: 0 1px 0 rgba(9, 43, 80, .025);
+}
 
   .mobileMenuButton {
     display: grid;
@@ -594,7 +599,8 @@
 
   .searchForm {
     max-width: none;
-  }
+  background: #f6f8fa;
+}
 
   .languageSwitcher {
     display: none;
@@ -674,7 +680,8 @@
     gap: 0.55rem 0.75rem;
     min-height: var(--ss-header-height);
     padding: 0.55rem 0.8rem 0.65rem;
-  }
+  box-shadow: 0 1px 0 rgba(9, 43, 80, .025);
+}
 
   .headerBrand {
     grid-area: brand;
@@ -683,7 +690,8 @@
   .searchForm {
     grid-area: search;
     min-height: 2.35rem;
-  }
+  background: #f6f8fa;
+}
 
   .searchForm input {
     height: 2.35rem;
@@ -786,7 +794,8 @@
 }
 
 .searchForm:focus-within {
-  box-shadow: 0 0 0 3px rgba(8, 102, 255, 0.075);
+  box-shadow: 0 0 0 2px rgba(8, 102, 255, .12);
+  background: #fff;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -797,4 +806,93 @@
   .searchForm button {
     transition: none !important;
   }
+}
+
+/* A cart-count change acknowledges the actual action, not a perpetual decorative motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .cartCountBadge { animation: cart-count-confirm 260ms cubic-bezier(.22,1,.36,1) both; }
+  .navLink svg, .headerIconButton svg { transition: color 150ms ease, scale 220ms var(--ss-ease-standard); }
+  .headerIconButton:active svg { scale: .88; }
+}
+@keyframes cart-count-confirm { 0% { scale: .75; } 60% { scale: 1.13; } 100% { scale: 1; } }
+
+/* Preserve the shell and the active blue control; remove redundant decoration. */
+.header { box-shadow: none; }
+.navLinkActive, :dir(rtl) .navLinkActive { box-shadow: none; }
+.navLink:not(.navLinkActive):hover:not(:disabled) { color: var(--ss-color-primary); }
+.navLinkActive small { color: var(--ss-color-on-primary); }
+.navLink:active:not(:disabled), .headerIconButton:active, .languageSwitcher button:active, .searchForm button:active { transform: none; }
+.headerIconButton:focus-visible, .navLink:focus-visible { outline-offset: 2px; }
+
+/* J3 — crisp, continuous navigation rail. */
+.sidebar { background: var(--ss-color-surface); border-inline-end-color: var(--ss-color-border); }
+.navLink, .searchForm, .headerIconButton, .languageSwitcher, .sidebarNote { border-radius: .375rem; }
+.navLink:not(.navLinkActive):hover:not(:disabled) { background: var(--ss-color-surface-muted); }
+.navLinkActive, :dir(rtl) .navLinkActive { box-shadow: inset 0 -2px 0 rgba(6,29,57,.18); }
+.searchForm { background: var(--ss-color-surface); }
+.languageSwitcher button { border-radius: .25rem; }
+.languageSwitcher .languageActive { box-shadow: inset 0 0 0 1px var(--ss-color-border-strong); }
+.sidebarNote { background: var(--ss-color-surface-muted); }
+.sidebarNoteIcon { border-radius: .35rem; }
+
+/* J4 — restrained instrument-panel chrome. */
+.header { background: var(--ss-color-surface); box-shadow: 0 2px 8px rgba(6,29,57,.035); }
+.sidebar { background: #fcfdff; }
+.navLink:not(.navLinkActive):hover:not(:disabled) { background: #edf3fa; color: var(--ss-color-navy); }
+.navLinkActive, :dir(rtl) .navLinkActive { box-shadow: inset 0 -1px 0 rgba(6,29,57,.24), inset 0 1px 0 rgba(255,255,255,.12); }
+.searchForm { background: #f6f8fb; border-color: #d4dfeb; }
+.searchForm:focus-within { background: #fff; border-color: var(--ss-color-primary); }
+.headerIconButton { color: var(--ss-color-navy); }
+.sidebarNote { background: #edf3fa; border-color: #dbe5f0; }
+.sidebarNoteIcon { background: var(--ss-color-navy); color: #e0edff; }
+
+/* J5 — quiet retail navigation and a coordinated architectural footer. */
+.header { background: var(--ss-color-surface); box-shadow: none; }
+.sidebar { background: #f7faff; border-inline-end-color: var(--ss-color-border); }
+.navLinkActive, :dir(rtl) .navLinkActive { box-shadow: none; }
+.navLink:not(.navLinkActive):hover:not(:disabled) { background: #e8f0fa; color: var(--ss-color-navy); }
+.searchForm { background: var(--ss-color-surface); }
+.sidebarNote { background: #e8f1fc; border-color: #d5e4f5; }
+.footerMain {
+  background-color: var(--ss-color-navy-deep);
+  background-image: linear-gradient(90deg, #061d39 0%, #061d39 60%, rgba(6,29,57,.85) 82%, rgba(6,29,57,.72) 100%), url('/images/home/assistance-interior.webp');
+  background-position: center, right center;
+  background-size: 100% 100%, auto 170%;
+  background-repeat: no-repeat;
+}
+:dir(rtl) .footerMain {
+  background-image: linear-gradient(270deg, #061d39 0%, #061d39 60%, rgba(6,29,57,.85) 82%, rgba(6,29,57,.72) 100%), url('/images/home/assistance-interior.webp');
+  background-position: center, left center;
+}
+.footerWatermark { color: transparent; }
+.footerBrand .brandText small { color: #c8ddf7; }
+@media (max-width: 640px) { .footerMain, :dir(rtl) .footerMain { background-image: none; } }
+
+/* J6 — quiet navy architectural navigation and a clean retail canvas. */
+.header { background: #fff; border-bottom-color: #dce3eb; }
+.mainContent { background: #fff; }
+.sidebar { background: var(--ss-color-navy-deep); border-inline-end-color: #14375e; }
+.sidebarHeading { color: #a9bfd8; }
+.navLink { color: #dbe7f4; border-radius: .3rem; }
+.navLink:not(.navLinkActive):hover:not(:disabled) { background: #14375e; color: #fff; }
+.navLinkActive, :dir(rtl) .navLinkActive { background: var(--ss-color-primary); color: #fff; box-shadow: none; }
+.navLinkActive:hover { background: var(--ss-color-primary-hover); color: #fff; }
+.navLink:disabled { color: #a9bfd8; }
+.navLink small { color: #b1c5dc; }
+.navLink:focus-visible, .sidebarClose:focus-visible { outline-color: #afd0ff; }
+.sidebarClose { color: #e0edff; background: #14375e; }
+.sidebarNote { background: #102f50; border-color: #294c71; border-radius: .35rem; }
+.sidebarNoteIcon { background: transparent; color: #c5ddfa; box-shadow: inset 0 0 0 1px #50759c; }
+.sidebarNote strong { color: #fff; }
+.sidebarNote p { color: #c2d5e9; }
+.searchForm { background: #f5f8fb; border-color: #dce3eb; }
+.searchForm:focus-within { background: #fff; border-color: var(--ss-color-primary); }
+.languageSwitcher { background: transparent; border-color: #dce3eb; }
+.languageSwitcher .languageActive { background: #eaf2ff; color: var(--ss-color-navy); box-shadow: none; }
+.headerIconButton:hover { background: #edf3fa; }
+.footerMain { border-radius: .45rem; }
+
+@media (min-width: 901px) {
+  .workspace { background: linear-gradient(to right, var(--ss-color-navy-deep) var(--ss-sidebar-width), #fff var(--ss-sidebar-width)); }
+  :dir(rtl) .workspace { background: linear-gradient(to left, var(--ss-color-navy-deep) var(--ss-sidebar-width), #fff var(--ss-sidebar-width)); }
 }

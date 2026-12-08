@@ -26,3 +26,8 @@ html[lang="ar"] h4 {
   letter-spacing: 0;
 }
 
+/* Use tabular figures where quantities/prices need stable alignment. */
+:where(input[type="number"], output, time) { font-variant-numeric: tabular-nums; }
+html[lang="ar"] { font-family: var(--ss-font-arabic); }
+html[lang="ar"] body { font-family: inherit; }
+html[lang="ar"] :where(h1, h2, h3, h4, button, label) { letter-spacing: normal; }

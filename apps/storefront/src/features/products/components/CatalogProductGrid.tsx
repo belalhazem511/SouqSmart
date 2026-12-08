@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Check,
@@ -56,6 +56,9 @@ function CatalogProductCard({
   const locale = useLocale();
   const { wishlistSlugs, toggleWishlist, addCartItem } = useCustomerExperience();
   const [addedToCart, setAddedToCart] = useState(false);
+  const confirmationTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(() => () => clearTimeout(confirmationTimer.current), []);
   const isSaved = wishlistSlugs.includes(product.slug);
   const offer = getPreferredOffer(product, preferredSeller);
   const inStock = preferredSeller ? offer.inStock : isProductInStock(product);
@@ -68,7 +71,9 @@ function CatalogProductCard({
       quantity: 1,
       unitPrice: offer.price,
     });
+    clearTimeout(confirmationTimer.current);
     setAddedToCart(true);
+    confirmationTimer.current = setTimeout(() => setAddedToCart(false), 1800);
   }
 
   return (
@@ -151,9 +156,10 @@ function CatalogProductCard({
             className={styles.catalogQuickAdd}
             onClick={handleQuickAdd}
             disabled={!offer.inStock}
+            data-added={addedToCart}
           >
-            <ShoppingCart size={15} />
-            {addedToCart ? t("addedToCart") : t("addToCart")}
+            {addedToCart ? <Check size={15} /> : <ShoppingCart size={15} />}
+            <span aria-live="polite">{addedToCart ? t("addedToCart") : t("addToCart")}</span>
           </button>
         </div>
       </div>

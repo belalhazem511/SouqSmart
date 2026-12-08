@@ -36,11 +36,28 @@ No source modification may precede this plan. Do not invent paths without inspec
 
 ## 2. Architecture
 
+Backend handover note: the imported .NET backend supersedes the NestJS/Prisma-specific sections of the historical Engineering Standards v1.0 and phase-01e documents. All frontend and business requirements remain unchanged. See `docs/architecture/backend-merge-02j6-handover.md`. The backend foundation is not a completed business API.
+
 - One pnpm workspace; `apps/storefront`, `apps/admin`, `apps/company`, `apps/api`.
-- Next.js + TypeScript + Tailwind for web; NestJS modular monolith, PostgreSQL and Prisma for API; REST `/api/v1` with OpenAPI.
+- Next.js + TypeScript + Tailwind for web; ASP.NET Core 10 modular monolith with EF Core + Npgsql
+  for API; REST `/api/v1` with OpenAPI.
 - Feature-first organization. Shared code lives in `packages/ui`, `packages/types`, `packages/api-client`, or `packages/config` only when genuinely reusable. Shared packages must not import applications.
-- Avoid microservices, generic repositories, CQRS, event buses, unnecessary interfaces, circular dependencies, and speculative abstractions. Add libraries and folders only for actual needs.
+- Avoid microservices, event buses, unnecessary interfaces, circular dependencies, and speculative
+  abstractions. Add libraries and folders only for actual needs.
+  Backend exception (§2.1): the API deliberately mirrors the approved reference architecture —
+  MediatR/CQRS, repository/unit-of-work abstractions and pipeline behaviors are allowed there.
 - No large unplanned refactor; preserve working functionality, user changes and existing project structure.
+
+### 2.1 Backend architecture (SouqSmart .NET)
+
+- One solution at `apps/api/SouqSmart.slnx`; projects are `src/Core/SouqSmart.Domain`,
+  `src/Core/SouqSmart.Application`, `src/Infrastructure/SouqSmart.Infrastructure`,
+  `src/Presentation/SouqSmart.API`, `tests/SouqSmart.Tests`.
+- Layering: Domain is independent of Infrastructure and Presentation (the submitted project references MediatR); Application depends on Domain and owns CQRS
+  handlers, validators and DTOs; Infrastructure owns EF Core/Npgsql and provider adapters;
+  Presentation owns HTTP, middleware, health checks and OpenAPI.
+- `Directory.Build.props` and `global.json` are authoritative for TFM and SDK version.
+- Frontend, `packages/*` and the REST contract under `/api/v1` are unaffected by backend layout.
 
 ## 3. Placement rules
 
@@ -54,11 +71,11 @@ No source modification may precede this plan. Do not invent paths without inspec
 | Brand tokens and global styles | `apps/<web-app>/src/styles/` |
 | Arabic and English text | `apps/<web-app>/messages/` or approved localization path |
 | Static bundled assets | `apps/<web-app>/public/` |
-| Backend controller/service/DTO/tests | `apps/api/src/modules/<domain>/` |
-| Infrastructure guards/filters | `apps/api/src/common/` |
-| Provider adapters | `apps/api/src/integrations/` |
-| Prisma client | `apps/api/src/database/` |
-| Schema/migrations | `apps/api/prisma/` |
+| Backend controller/service/DTO/tests | `apps/api/src/Presentation/<Name>.API/Controllers/` and `apps/api/src/Core/<Name>.Application/Features/<Feature>/` |
+| API filters, middlewares, health checks | `apps/api/src/Presentation/<Name>.API/{Middlewares,Filters,HealthChecks}/` |
+| Provider adapters | `apps/api/src/Infrastructure/<Name>.Infrastructure/<Provider>/` |
+| EF Core DbContext and configurations | `apps/api/src/Infrastructure/<Name>.Infrastructure/Persistence/` |
+| EF Core migrations | `apps/api/src/Infrastructure/<Name>.Infrastructure/Persistence/Write/Migrations/` |
 | Public API contracts and transport | `packages/types/` or `packages/api-client/` (one canonical source) |
 | Architecture, requirements and decisions | `docs/` |
 
@@ -66,7 +83,7 @@ Create subdirectories only when necessary. Never place entire features in route 
 
 ## 4. Code quality
 
-- Strict TypeScript; clear English names; PascalCase for React components/types, camelCase for functions/variables, kebab-case for feature folders and NestJS files.
+- Strict TypeScript; clear English names; PascalCase for React components/types, camelCase for functions/variables, kebab-case for frontend feature folders; C# project and namespace conventions for the backend.
 - Prefer small cohesive functions, straightforward conditions, explicit data flow and meaningful errors. No unexplained `any`, blanket lint disables, dead code, repetitive comments, or excessive wrappers.
 - Avoid repeating business rules, contracts, state or visual tokens. No hardcoded secrets, financial rates or unapproved business policy.
 - Use Server Components by default where appropriate; limit client components to interactivity. URL for filters, local state for local UI, server state for remote data, Zustand only for necessary client state.
