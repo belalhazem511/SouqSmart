@@ -173,6 +173,32 @@
   border-radius: 0.65rem;
   background: transparent;
   color: var(--ss-color-navy);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background var(--ss-motion-fast) ease, color var(--ss-motion-fast) ease;
+}
+
+.headerIconButton:hover {
+  background: #edf4ff;
+  color: var(--ss-color-primary);
+}
+
+.cartCountBadge {
+  position: absolute;
+  top: 0.08rem;
+  inset-inline-end: 0.02rem;
+  display: grid;
+  min-width: 1.05rem;
+  height: 1.05rem;
+  place-items: center;
+  padding-inline: 0.2rem;
+  border: 2px solid white;
+  border-radius: 999px;
+  background: var(--ss-color-primary);
+  color: white;
+  font-size: 0.55rem;
+  font-weight: 850;
+  line-height: 1;
 }
 
 .headerIconButton:disabled,
@@ -203,6 +229,13 @@
   background: transparent;
   color: var(--ss-color-text);
   text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--ss-motion-fast) ease;
+}
+
+.accountButton:hover {
+  color: var(--ss-color-primary);
 }
 
 .accountAvatar {
