@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
   Building2,
@@ -53,16 +53,28 @@ export function StorefrontChrome({ children, footer }: StorefrontChromeProps) {
   const t = useTranslations("Navigation");
   const headerT = useTranslations("Header");
 
+  useEffect(() => {
+    function closeSidebarOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setIsSidebarOpen(false);
+      }
+    }
+
+    window.addEventListener("keydown", closeSidebarOnEscape);
+    return () => window.removeEventListener("keydown", closeSidebarOnEscape);
+  }, []);
+
   function closeSidebar() {
     setIsSidebarOpen(false);
   }
 
   return (
     <div className={styles.shell}>
-      <SiteHeader onMenuClick={() => setIsSidebarOpen(true)} />
+      <SiteHeader isMenuOpen={isSidebarOpen} onMenuClick={() => setIsSidebarOpen(true)} />
 
       <div className={styles.workspace}>
         <aside
+          id="storefront-sidebar"
           className={`${styles.sidebar} ${isSidebarOpen ? styles.sidebarOpen : ""}`}
           aria-label={t("sectionLabel")}
         >
