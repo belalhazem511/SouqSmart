@@ -16,10 +16,11 @@ import { BrandLogo } from "./BrandLogo";
 import styles from "./storefront-shell.module.css";
 
 type SiteHeaderProps = {
+  isMenuOpen: boolean;
   onMenuClick: () => void;
 };
 
-export function SiteHeader({ onMenuClick }: SiteHeaderProps) {
+export function SiteHeader({ isMenuOpen, onMenuClick }: SiteHeaderProps) {
   const t = useTranslations("Header");
   const locale = useLocale() as AppLocale;
   const pathname = usePathname();
@@ -41,6 +42,8 @@ export function SiteHeader({ onMenuClick }: SiteHeaderProps) {
           className={styles.mobileMenuButton}
           onClick={onMenuClick}
           aria-label={t("openMenu")}
+          aria-expanded={isMenuOpen}
+          aria-controls="storefront-sidebar"
         >
           <Menu size={21} />
         </button>
