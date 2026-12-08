@@ -39,7 +39,7 @@ const navigationItems: NavigationItem[] = [
   { key: "quotations", icon: ClipboardList, href: "/account/quotations", enabled: true },
   { key: "wishlist", icon: Heart, href: "/account/wishlist", enabled: true },
   { key: "account", icon: UserRound, href: "/account", enabled: true },
-  { key: "help", icon: CircleHelp, enabled: false },
+  { key: "help", icon: CircleHelp, href: "/help", enabled: true },
 ];
 
 type StorefrontChromeProps = {
@@ -119,7 +119,8 @@ export function StorefrontChrome({ children, footer }: StorefrontChromeProps) {
                 (item.key === "orders" && pathname.startsWith("/orders")) ||
                 (item.key === "quotations" && pathname.startsWith("/account/quotations")) ||
                 (item.key === "wishlist" && pathname.startsWith("/account/wishlist")) ||
-                (item.key === "account" && pathname === "/account");
+                (item.key === "account" && pathname === "/account") ||
+                (item.key === "help" && pathname.startsWith("/help"));
 
               return (
                 <Link
