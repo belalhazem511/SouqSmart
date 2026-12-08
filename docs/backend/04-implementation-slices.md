@@ -420,19 +420,21 @@ Phase 3 documents used slice labels as hints ("Slice: S4 Cart, checkout & orders
 | Slice | Entities | Routes | Migration | Ships when |
 |---|---:|---:|---|---|
 | S1 Identity & platform | 12 | 20 | `InitialIdentityAndPlatform` | first |
-| S2 Companies & onboarding | 7 (+1 column) | 11 | `CompaniesAndMembership` | after S1 |
+| S2 Companies & onboarding | 7 (+1 column) | 15 | `CompaniesAndMembership` | after S1 |
 | S3 Catalog core | 8 | 10 | `CatalogCore` | after S1; parallel with S2 |
-| S4 Catalog governance | 6 | 11 | `CatalogGovernance` | after S2+S3 |
+| S4 Catalog governance | 6 | 17 | `CatalogGovernance` | after S2+S3 |
 | S5 Offers & inventory | 6 | 9 | `OffersInventoryAndReservations` | after S3+S4 (+S2 for selling) |
 | S6 Cart, wishlist & coupons | 5 | 10 | `CartWishlistAndCoupons` | after S5 |
-| S7 Checkout, orders & fulfilment | 9 | 12 | `OrdersAndFulfilment` | after S6 |
-| S8 Payments & finance | 4 | 11 | `FinanceAndSettlements` | after S7 |
-| S9 Quotations | 8 | 16 | `Quotations` | after S8 |
-| S10 Installation & consultation | 4 | 8 | `InstallationAndConsultation` | after S7 (+S9 independent) |
-| S11 After-sales & support | 7 | 14 | `AfterSalesAndSupport` | after S8 |
+| S7 Checkout, orders & fulfilment | 9 | 17 | `OrdersAndFulfilment` | after S6 |
+| S8 Payments & finance | 4 | 17 | `FinanceAndSettlements` | after S7 |
+| S9 Quotations | 8 | 17 | `Quotations` | after S8 |
+| S10 Installation & consultation | 4 | 14 | `InstallationAndConsultation` | after S7 (+S9 independent) |
+| S11 After-sales & support | 7 | 19 | `AfterSalesAndSupport` | after S8 |
 | S12 Marketing & subscriptions | 5 | 10 | `MarketingSubscriptionsAndContent` | after S7 |
 | S13 Admin oversight | 0 | 8 | **none** | after S11 |
-| **Total** | **81** | **150** | **12** | |
+| **Total** | **81** | **183** | **12** | |
+
+Route counts include the **33 accepted former proposals** (Phase 5, `05-decision-resolution.md` §6): PA-03 (S2) + PA-55…PA-57 (S2), PA-15…PA-20 (S4), PA-25…PA-29 (S7), PA-36…PA-41 (S8), PA-22 (S9), PA-30…PA-35 (S10), PA-42…PA-46 (S11). No entity, migration or ordering changes: every accepted route reads or writes tables its slice already creates. The baseline total stays 150; **183** is the official count after Phase 5.
 
 Route totals: 20+11+10+11+9+10+12+11+16+8+14+10+8 = **150**. Entity totals: 12+7+8+6+6+5+9+4+8+4+7+5+0 = **81**.
 

@@ -220,3 +220,23 @@ Column meaning: **RACE** = the race-condition tests from `01-invariants-and-conc
 A slice is complete when: **B-1…B-9 pass**, every row marked for it in §2 passes, its one migration is reviewed and applies cleanly, its routes appear in the OpenAPI artifact, and its decision dependencies in `04-delivery-plan.md` §5 are either closed or explicitly accepted as a documented gap.
 
 A **wave** is complete when all its slices are complete. No wave is declared done on build success alone.
+
+---
+
+## 5. Phase 5 additions
+
+Rows added when the decisions were finalised (S1 is implemented in Phase 5; the rest are forward requirements).
+
+| # | Slice | Test | Proves |
+|---|---|---|---|
+| A-9-1 | S1 | A `Staff` user cannot call a capability marked admin-only (`403`, and no side effect) | A-9: Staff is not a silent Admin |
+| A-9-2 | S1 | `GET /auth/me` returns the union of the caller's role permissions, and no permission the roles do not grant | A-9: effective permissions are computed, not client-supplied |
+| A-9-3 | S1 | A `Staff` caller cannot switch to a company context (`403`) | A-9: no company scope for staff |
+| A-9-4 | S1 | Two users with the same `Staff` role in different sessions get identical, isolated permission sets | INV-02/INV-03 |
+| AM-01-1 | S5 | Reserve → fulfil decrements both columns exactly once; reserve → cancel decrements only `reserved` | AM-01 |
+| AM-01-2 | S7 | Fulfilment of an already-fulfilled line returns `409` and changes no quantity | AM-01, RACE-13 |
+| PA-55-1 | S2 | Declare → complete → read returns a private asset with `scanStatus`; a second user gets `404` | `contracts/files.md` |
+| PA-55-2 | S2 | A declared MIME outside the purpose allow-list returns `415`; oversize returns `413` | `contracts/files.md` |
+| PA-55-3 | S2 | No response contains a storage credential; the read URL expires | ADR-12 |
+| PA-03-1 | S2 | `POST /vendor/application/reopen` moves `Rejected → Draft`; a second call returns `409` | A-1 modified |
+| PA-22-1 | S9 | Assign moves `Submitted → Open`; an unassigned offer stays invisible | PA-22 |

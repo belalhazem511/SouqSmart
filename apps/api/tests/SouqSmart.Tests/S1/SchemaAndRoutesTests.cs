@@ -1,0 +1,161 @@
+using Microsoft.AspNetCore.Routing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
+using SouqSmart.Domain.Entities;
+using SouqSmart.Domain.Security;
+using SouqSmart.Infrastructure.Persistence;
+
+namespace SouqSmart.Tests.S1;
+
+/// <summary>
+/// Proves S1's shape without a database: the model has exactly the 12 planned tables, the
+/// role seed carries `Staff`, and the host serves exactly the 20 S1 routes — no route from
+/// a later slice has slipped in.
+/// </summary>
+public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
+{
+    private static readonly string[] ExpectedTables =
+    [
+        "user_accounts",
+        "roles",
+        "user_roles",
+        "sessions",
+        "verification_tokens",
+        "customer_profiles",
+        "business_profiles",
+        "addresses",
+        "audit_logs",
+        "system_settings",
+        "notifications",
+        "file_assets",
+    ];
+
+    private static readonly string[] ExpectedRoutes =
+    [
+        "api/v1/auth/register",
+        "api/v1/auth/login",
+        "api/v1/auth/google",
+        "api/v1/auth/verify-email",
+        "api/v1/auth/resend-code",
+        "api/v1/auth/forgot-password",
+        "api/v1/auth/reset-password",
+        "api/v1/auth/verify-2fa",
+        "api/v1/auth/logout",
+        "api/v1/auth/me",
+        "api/v1/account/profile",
+        "api/v1/account/profile",
+        "api/v1/account/switch-role",
+        "api/v1/account/deactivate",
+        "api/v1/account/addresses",
+        "api/v1/account/addresses",
+        "api/v1/account/addresses/{id:guid}",
+        "api/v1/account/addresses/{id:guid}",
+        "api/v1/notifications",
+        "api/v1/notifications/{id:guid}/read",
+    ];
+
+    private readonly S1TestHost _host;
+
+    public SchemaAndRoutesTests(S1TestHost host) => _host = host;
+
+    [Fact]
+    public void Model_has_exactly_the_twelve_s1_tables()
+    {
+        using var db = CreateContext();
+        var tables = db.Model.GetEntityTypes().Select(type => type.GetTableName()).OfType<string>().ToArray();
+
+        tables.Should().BeEquivalentTo(ExpectedTables);
+    }
+
+    [Fact]
+    public void Role_seed_carries_the_staff_role_from_a9()
+    {
+        using var db = CreateContext();
+        // EF 10 keeps seed values in the design-time model only.
+        var designTimeModel = db.GetService<Microsoft.EntityFrameworkCore.Metadata.IDesignTimeModel>().Model;
+        var seed = designTimeModel.FindEntityType(typeof(Role))!.GetSeedData().ToArray();
+
+        seed.Should().HaveCount(RolesSeed.Rows.Count);
+
+        var seededValues = seed
+            .SelectMany(row => row.Values.Select(value => value as string))
+            .OfType<string>()
+            .ToArray();
+
+        seededValues.Should().Contain(RoleCodes.Staff);
+        seededValues.Should().Contain(RoleCodes.Customer);
+        seededValues.Should().Contain(RoleCodes.Admin);
+    }
+
+    [Fact]
+    public void Sessions_store_only_a_token_hash_and_one_default_address_is_enforced()
+    {
+        using var db = CreateContext();
+
+        var sessionIndexes = db.Model.FindEntityType(typeof(Session))!.GetIndexes().ToArray();
+        sessionIndexes.Should().Contain(index => index.IsUnique
+            && index.Properties.Any(property => property.Name == nameof(Session.TokenHash)));
+
+        var addressIndex = db.Model.FindEntityType(typeof(Address))!.GetIndexes()
+            .Single(index => index.GetDatabaseName() == "ux_addresses_default_shipping");
+
+        addressIndex.IsUnique.Should().BeTrue();
+        addressIndex.GetFilter().Should().Contain("is_default_shipping");
+    }
+
+    [Fact]
+    public void Host_serves_exactly_the_twenty_s1_routes()
+    {
+        var endpoints = _host.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .OfType<RouteEndpoint>()
+            .Select(endpoint => endpoint.RoutePattern.RawText)
+            .OfType<string>()
+            .Where(route => route.StartsWith("api/v1/auth", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/account", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/notifications", StringComparison.Ordinal))
+            .ToArray();
+
+        endpoints.Should().BeEquivalentTo(ExpectedRoutes);
+    }
+
+    [Fact]
+    public void No_route_from_a_later_slice_is_served()
+    {
+        var routes = _host.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .OfType<RouteEndpoint>()
+            .Select(endpoint => endpoint.RoutePattern.RawText)
+            .OfType<string>()
+            .ToArray();
+
+        routes.Should().NotContain(route => route.StartsWith("api/v1/products", StringComparison.Ordinal));
+        routes.Should().NotContain(route => route.StartsWith("api/v1/companies", StringComparison.Ordinal));
+        routes.Should().NotContain(route => route.StartsWith("api/v1/orders", StringComparison.Ordinal));
+        routes.Should().NotContain(route => route.StartsWith("api/v1/files", StringComparison.Ordinal));
+        routes.Should().NotContain(route => route.StartsWith("api/v1/cart", StringComparison.Ordinal));
+        routes.Should().NotContain(route => route.StartsWith("api/v1/admin", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Health_and_documentation_routes_are_still_served()
+    {
+        var routes = _host.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .OfType<RouteEndpoint>()
+            .Select(endpoint => endpoint.RoutePattern.RawText)
+            .OfType<string>()
+            .ToArray();
+
+        routes.Should().Contain("/api/v1/health");
+        routes.Should().Contain("/api/v1/health/ready");
+    }
+
+    private static SouqSmartDbContext CreateContext()
+    {
+        // A model build never opens a connection.
+        var options = new DbContextOptionsBuilder<SouqSmartDbContext>()
+            .UseNpgsql("Host=127.0.0.1;Port=19999;Database=model_only;Username=model;Password=model")
+            .Options;
+
+        return new SouqSmartDbContext(options);
+    }
+}

@@ -1,0 +1,56 @@
+using SouqSmart.Domain.Entities;
+using SouqSmart.Domain.Enums;
+
+namespace SouqSmart.Application.Common.Abstractions;
+
+/// <summary>
+/// Persistence port for the identity cluster (accounts, roles, sessions, one-time tokens).
+/// One method per use-case need, so handlers never see EF Core.
+/// </summary>
+public interface IIdentityStore
+{
+    Task<UserAccount?> FindUserByEmailAsync(string normalizedEmail, CancellationToken cancellationToken);
+
+    Task<UserAccount?> FindUserByIdAsync(Guid userId, CancellationToken cancellationToken);
+
+    Task<bool> EmailExistsAsync(string normalizedEmail, CancellationToken cancellationToken);
+
+    Task<bool> PhoneExistsAsync(string phone, CancellationToken cancellationToken);
+
+    Task<IReadOnlyCollection<string>> GetRoleCodesAsync(Guid userId, CancellationToken cancellationToken);
+
+    Task<CustomerProfile?> FindCustomerProfileAsync(Guid userId, CancellationToken cancellationToken);
+
+    Task<BusinessProfile?> FindBusinessProfileAsync(Guid userId, CancellationToken cancellationToken);
+
+    Task AddUserAsync(UserAccount user, IReadOnlyCollection<string> roleCodes, CancellationToken cancellationToken);
+
+    Task AddCustomerProfileAsync(CustomerProfile profile, CancellationToken cancellationToken);
+
+    Task AddBusinessProfileAsync(BusinessProfile profile, CancellationToken cancellationToken);
+
+    Task<Session?> FindSessionByTokenHashAsync(string tokenHash, CancellationToken cancellationToken);
+
+    Task<Session?> FindSessionByIdAsync(Guid sessionId, CancellationToken cancellationToken);
+
+    Task<VerificationToken?> FindTokenByIdAsync(Guid tokenId, CancellationToken cancellationToken);
+
+    Task AddSessionAsync(Session session, CancellationToken cancellationToken);
+
+    /// <summary>Revokes every active session of a user and returns how many were affected.</summary>
+    Task<int> RevokeSessionsAsync(Guid userId, string reason, DateTimeOffset now, CancellationToken cancellationToken);
+
+    Task<VerificationToken?> FindLatestTokenAsync(
+        Guid userId,
+        VerificationPurpose purpose,
+        CancellationToken cancellationToken);
+
+    Task AddTokenAsync(VerificationToken token, CancellationToken cancellationToken);
+
+    /// <summary>Marks every pending token of the purpose as superseded.</summary>
+    Task SupersedeTokensAsync(Guid userId, VerificationPurpose purpose, DateTimeOffset now, CancellationToken cancellationToken);
+
+    void AddAudit(AuditLog entry);
+
+    Task SaveChangesAsync(CancellationToken cancellationToken);
+}

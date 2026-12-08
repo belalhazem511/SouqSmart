@@ -1,0 +1,47 @@
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using SouqSmart.Domain.Exceptions;
+using SouqSmart.Domain.Localization;
+
+namespace SouqSmart.Infrastructure.Persistence;
+
+/// <summary>
+/// Turns a PostgreSQL unique violation into the documented error code (G-10).
+/// The index name is the only reliable signal, so the map is explicit and fails
+/// closed to `CONFLICT`.
+/// </summary>
+public static class UniqueViolationMapper
+{
+    private const string UniqueViolationSqlState = "23505";
+
+    private static readonly Dictionary<string, string> CodesByIndex = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["ix_user_accounts_email"] = ErrorCodes.EmailAlreadyRegistered,
+        ["ix_user_accounts_phone"] = ErrorCodes.PhoneAlreadyRegistered,
+        ["ix_sessions_token_hash"] = ErrorCodes.Conflict,
+        ["ix_user_roles_user_role"] = ErrorCodes.Conflict,
+        ["ix_customer_profiles_user_id"] = ErrorCodes.Conflict,
+        ["ux_addresses_default_shipping"] = ErrorCodes.Conflict,
+        ["ix_business_profiles_tax_number"] = ErrorCodes.Conflict,
+    };
+
+    /// <summary>
+    /// Returns the exception to throw, or <c>null</c> when the failure is not a unique
+    /// violation and must keep its original behaviour.
+    /// </summary>
+    public static AppException? Map(DbUpdateException exception)
+    {
+        if (exception.InnerException is not PostgresException postgres
+            || postgres.SqlState != UniqueViolationSqlState)
+        {
+            return null;
+        }
+
+        var constraint = postgres.ConstraintName ?? string.Empty;
+
+        return new BusinessRuleException(
+            CodesByIndex.TryGetValue(constraint, out var code) ? code : ErrorCodes.Conflict);
+    }
+
+    public static bool IsMappedConstraint(string constraintName) => CodesByIndex.ContainsKey(constraintName);
+}

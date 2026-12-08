@@ -1,21 +1,29 @@
+using SouqSmart.Application.Common.Models;
+using SouqSmart.Domain.Localization;
+
 namespace SouqSmart.API.Middlewares;
 
 /// <summary>
-/// Preserves the existing 404 body (<c>{"message":"Cannot GET /api/v1/nope",
-/// "error":"Not Found","statusCode":404}</c>) instead of ASP.NET Core's empty 404.
+/// Fallback for an unmatched route. G-01: this now returns the same <see cref="ErrorResponse"/>
+/// envelope as every other error, with <c>ROUTE_NOT_FOUND</c>, instead of the earlier
+/// Express-style body.
 /// </summary>
 public static class RouteNotFoundHandler
 {
     public static Task HandleAsync(HttpContext context)
     {
+        var locale = ErrorMessages.ResolveLocale(
+            context.Request.Headers.AcceptLanguage.FirstOrDefault()
+            ?? context.Request.Headers["x-locale"].FirstOrDefault());
+
         context.Response.StatusCode = StatusCodes.Status404NotFound;
         context.Response.ContentType = "application/json; charset=utf-8";
 
-        return context.Response.WriteAsJsonAsync(new
+        return context.Response.WriteAsJsonAsync(new ErrorResponse
         {
-            message = $"Cannot {context.Request.Method} {context.Request.Path}",
-            error = "Not Found",
-            statusCode = StatusCodes.Status404NotFound,
+            StatusCode = StatusCodes.Status404NotFound,
+            Code = ErrorCodes.RouteNotFound,
+            ErrorMessage = ErrorMessages.Get(ErrorCodes.RouteNotFound, locale),
         });
     }
 }

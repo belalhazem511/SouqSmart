@@ -1,10 +1,13 @@
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Scalar.AspNetCore;
 using SouqSmart.API.HealthChecks;
 using SouqSmart.API.Middlewares;
 using SouqSmart.API.Routing;
+using SouqSmart.API.Security;
 using SouqSmart.Application;
+using SouqSmart.Application.Common.Abstractions;
 using SouqSmart.Infrastructure;
 
 namespace SouqSmart.API.Extensions;
@@ -23,6 +26,31 @@ public static class Extensions
         services.AddApplicationServices();
         services.AddInfrastructureServices(configuration);
 
+        services.AddHttpContextAccessor();
+        services.AddScoped<HttpCallerContextAccessor>();
+        services.AddScoped<ICallerContextAccessor>(provider => provider.GetRequiredService<HttpCallerContextAccessor>());
+
+        services.AddAuthentication(SessionAuthenticationHandler.SchemeName)
+            .AddScheme<AuthenticationSchemeOptions, SessionAuthenticationHandler>(
+                SessionAuthenticationHandler.SchemeName, _ => { });
+
+        services.AddAuthorization();
+
+        services.AddCors(options => options.AddPolicy("web", policy =>
+        {
+            var origins = configuration.GetSection("Web:AllowedOrigins").Get<string[]>() ?? [];
+
+            if (origins.Length == 0)
+            {
+                return;
+            }
+
+            policy.WithOrigins(origins)
+                .AllowAnyHeader()
+                .AllowAnyMethod()
+                .AllowCredentials();
+        }));
+
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
 
@@ -33,6 +61,20 @@ public static class Extensions
     {
         app.UseMiddleware<RequestLoggingMiddleware>();
         app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
+
+        // No server header, and a strict baseline for every response.
+        app.Use(async (context, next) =>
+        {
+            context.Response.Headers.XContentTypeOptions = "nosniff";
+            context.Response.Headers.XFrameOptions = "DENY";
+            context.Response.Headers["Referrer-Policy"] = "no-referrer";
+            await next();
+        });
+
+        app.UseCors("web");
+        app.UseAuthentication();
+        app.UseMiddleware<CsrfMiddleware>();
+        app.UseAuthorization();
 
         app.MapOpenApi("/openapi/{documentName}.json");
         app.MapScalarApiReference("/api/docs", options =>

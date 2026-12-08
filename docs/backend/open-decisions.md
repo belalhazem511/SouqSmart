@@ -158,3 +158,22 @@ Closed decisions are appended here, never deleted.
 | D-09 Visual design | Out of backend scope |
 | D-10 Budget/sequencing | OD-07 |
 | D-11 Endpoint gaps and view reconciliation | OD-10, OD-12, OD-29 |
+
+---
+
+## Phase 5 closures (2026-12-08)
+
+Decided in `05-decision-resolution.md`. No row above changes; this section records the answers.
+
+| Ref | Item | Decision | Where |
+|---|---|---|---|
+| A-7 | Stock decrement timing | **ACCEPTED** — reservation lifecycle; on-hand drops at fulfilment | `01-amendments.md` AM-01 |
+| A-8 | Reservation expiry index | **ACCEPTED** — partial index on active rows, S5 | `01-amendments.md` AM-02 |
+| A-9 | `Staff` role | **ACCEPTED** — first-class role, own permissions, no Admin inheritance | `01-amendments.md` AM-03 |
+| A-6 | `Session.ActiveCompanyId` | **ACCEPTED**, implemented in S2 | `05-decision-resolution.md` §1 |
+| A-1…A-5 | Phase 2 amendments | A-1 **MODIFIED** (explicit reopen route, PA-03); A-2…A-5 **ACCEPTED** | `05-decision-resolution.md` §2 |
+| PA-55…PA-57 | Upload routes | **ACCEPTED** as baseline, implemented in S2 | `contracts/files.md` |
+| Eight PA groups | Formerly blocking | all **ACCEPT** with a minimum route set (33 routes total) | `05-decision-resolution.md` §4 |
+| G-01, G-05, G-10 | Shell gaps | closed in S1 | `05-decision-resolution.md` §7 |
+
+Still open and unchanged: **OD-01…OD-08, OD-22, OD-30, OD-44**. PA-08 (2FA enrolment) stays deferred and is the one documented gap in S1's authentication flow.

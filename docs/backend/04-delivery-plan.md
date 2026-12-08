@@ -151,3 +151,20 @@ Contract behaviour when a flag is off: `403 FEATURE_DISABLED` for a whole route,
 - Which PA families to accept (user decision, §5).
 - The payment/email/storage vendors (OD-03/OD-25/OD-37).
 - Any commercial or legal policy.
+
+## 10. Phase 5 resolution of the gate table
+
+The eight blocking groups in §5 are **decided** (`05-decision-resolution.md` §4). All eight are **ACCEPT** with a minimum route set; four of them (PA-15…PA-20, PA-22, PA-30…PA-35, PA-42…PA-46) are single-workflow completions, and the upload family (PA-55…PA-57) is scheduled to **S2**, not S1.
+
+| Slice | Gate before Phase 5 | State after Phase 5 |
+|---|---|---|
+| S1 | PA-55…PA-57, A-9, G-05, G-01/G-10 | **closed** — A-9 implemented; G-05, G-01, G-10 closed in S1; upload moved to S2 |
+| S2 | PA-03, PA-55…PA-57 | **closed** — accepted |
+| S4 | PA-15…PA-20 | **closed** — accepted |
+| S7 | PA-25…PA-29, A-7 | **closed** — accepted; A-7 amended (AM-01) |
+| S8 | PA-36…PA-41 | **closed** — accepted |
+| S9 | PA-22 | **closed** — accepted |
+| S10 | PA-30…PA-35 | **closed** — accepted |
+| S11 | PA-42…PA-46 | **closed** — accepted |
+
+Risk **R-04** (blocking PA families rejected late) is **retired** for this release. Risk **R-07** (a feature flag with no closing decision) is unchanged. The only gate that survives for S1 is the 2FA **enrolment** gap (PA-08 deferred, §7 of the decision record).

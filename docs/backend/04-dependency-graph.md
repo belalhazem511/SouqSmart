@@ -163,3 +163,19 @@ Note on customer services: the group mixes addresses (S1), wishlist (S6), return
 | Splitting S7 (orders vs fulfilment) | possible, at the cost of a shipment-less vendor status route; not recommended |
 
 A new ADR is required for any row in this table that changes a Phase 3 decision. None does today.
+
+## 7. Phase 5 delta — accepted routes
+
+The 33 accepted former proposals (`05-decision-resolution.md` §6) attach to existing edges and add **no new dependency**:
+
+| Slice | Accepted routes | Edge it uses | New dependency? |
+|---|---|---|---|
+| S2 | PA-03, PA-55…PA-57 | S1 (session) + S2 (`Company`, `FileAsset`) | no — `FileAsset` already in S1's migration |
+| S4 | PA-15…PA-20 | S2 (`BrandRequest`/`CategoryRequest` created there) | no |
+| S7 | PA-25…PA-29 | S7 (`Shipment`, `VendorOrder`) | no |
+| S8 | PA-36…PA-41 | S7 (`Payment`) | no |
+| S9 | PA-22 | S9 (`QuotationRecipient`) | no |
+| S10 | PA-30…PA-35 | S10 (`InstallationRequest`) | no |
+| S11 | PA-42…PA-46 | S8 (`Refund`) | no — already an edge |
+
+Coverage after the delta: 150 baseline routes (module sum above, unchanged) + 33 accepted = **183 official routes**. S1 still owns 20.

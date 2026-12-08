@@ -71,7 +71,9 @@ public class GlobalExceptionHandlingMiddleware(RequestDelegate next)
 
             case AppException appException:
             {
-                var status = MapStatus(appException);
+                var status = StatusByCode.TryGetValue(appException.Code, out var mapped)
+                    ? mapped
+                    : MapStatus(appException);
                 var code = status == StatusCodes.Status500InternalServerError
                     ? ErrorCodes.ServerError
                     : appException.Code;
@@ -119,6 +121,25 @@ public class GlobalExceptionHandlingMiddleware(RequestDelegate next)
             }
         }
     }
+
+    /// <summary>
+    /// A documented business code decides its status (Phase 2 contract), so the same
+    /// exception type can answer `409` on a duplicate and `400` on an expired code.
+    /// </summary>
+    private static readonly Dictionary<string, int> StatusByCode = new(StringComparer.Ordinal)
+    {
+        [ErrorCodes.EmailAlreadyRegistered] = StatusCodes.Status409Conflict,
+        [ErrorCodes.PhoneAlreadyRegistered] = StatusCodes.Status409Conflict,
+        [ErrorCodes.CodeInvalidOrExpired] = StatusCodes.Status400BadRequest,
+        [ErrorCodes.InvalidCredentials] = StatusCodes.Status401Unauthorized,
+        [ErrorCodes.EmailNotVerified] = StatusCodes.Status401Unauthorized,
+        [ErrorCodes.AccountSuspended] = StatusCodes.Status403Forbidden,
+        [ErrorCodes.AccountLocked] = StatusCodes.Status423Locked,
+        [ErrorCodes.TwoFactorRequired] = StatusCodes.Status403Forbidden,
+        [ErrorCodes.TwoFactorInvalid] = StatusCodes.Status401Unauthorized,
+        [ErrorCodes.RoleSwitchNotPermitted] = StatusCodes.Status403Forbidden,
+        [ErrorCodes.OAuthNotConfigured] = StatusCodes.Status400BadRequest,
+    };
 
     private static int MapStatus(AppException exception) => exception switch
     {

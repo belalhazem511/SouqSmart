@@ -1,0 +1,138 @@
+using Microsoft.EntityFrameworkCore;
+using SouqSmart.Application.Common.Abstractions;
+using SouqSmart.Domain.Entities;
+using SouqSmart.Domain.Enums;
+
+namespace SouqSmart.Infrastructure.Persistence.Stores;
+
+/// <summary>EF Core implementation of the identity port. Transactions follow the request scope.</summary>
+public sealed class IdentityStore(SouqSmartDbContext db) : IIdentityStore
+{
+    public Task<UserAccount?> FindUserByEmailAsync(string normalizedEmail, CancellationToken cancellationToken) =>
+        db.UserAccounts.FirstOrDefaultAsync(user => user.Email == normalizedEmail, cancellationToken);
+
+    public Task<UserAccount?> FindUserByIdAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.UserAccounts.FirstOrDefaultAsync(user => user.Id == userId, cancellationToken);
+
+    public Task<bool> EmailExistsAsync(string normalizedEmail, CancellationToken cancellationToken) =>
+        db.UserAccounts.AnyAsync(user => user.Email == normalizedEmail, cancellationToken);
+
+    public Task<bool> PhoneExistsAsync(string phone, CancellationToken cancellationToken) =>
+        db.UserAccounts.AnyAsync(user => user.Phone == phone, cancellationToken);
+
+    public async Task<IReadOnlyCollection<string>> GetRoleCodesAsync(Guid userId, CancellationToken cancellationToken) =>
+        await db.UserRoles
+            .Where(userRole => userRole.UserId == userId)
+            .Join(db.Roles, userRole => userRole.RoleId, role => role.Id, (_, role) => role.Code)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+    public Task<CustomerProfile?> FindCustomerProfileAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.CustomerProfiles.FirstOrDefaultAsync(profile => profile.UserId == userId, cancellationToken);
+
+    public Task<BusinessProfile?> FindBusinessProfileAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.BusinessProfiles
+            .Join(db.CustomerProfiles, business => business.CustomerProfileId, profile => profile.Id,
+                (business, profile) => new { business, profile })
+            .Where(pair => pair.profile.UserId == userId)
+            .Select(pair => pair.business)
+            .FirstOrDefaultAsync(cancellationToken);
+
+    public async Task AddUserAsync(
+        UserAccount user,
+        IReadOnlyCollection<string> roleCodes,
+        CancellationToken cancellationToken)
+    {
+        db.UserAccounts.Add(user);
+
+        if (roleCodes.Count == 0)
+        {
+            return;
+        }
+
+        var roles = await db.Roles
+            .Where(role => roleCodes.Contains(role.Code))
+            .Select(role => new { role.Id, role.Code })
+            .ToListAsync(cancellationToken);
+
+        foreach (var role in roles)
+        {
+            db.UserRoles.Add(UserRole.Assign(user.Id, role.Id, user.CreatedAt));
+        }
+    }
+
+    public Task AddCustomerProfileAsync(CustomerProfile profile, CancellationToken cancellationToken)
+    {
+        db.CustomerProfiles.Add(profile);
+        return Task.CompletedTask;
+    }
+
+    public Task AddBusinessProfileAsync(BusinessProfile profile, CancellationToken cancellationToken)
+    {
+        db.BusinessProfiles.Add(profile);
+        return Task.CompletedTask;
+    }
+
+    public Task<Session?> FindSessionByTokenHashAsync(string tokenHash, CancellationToken cancellationToken) =>
+        db.Sessions.FirstOrDefaultAsync(session => session.TokenHash == tokenHash, cancellationToken);
+
+    public Task<Session?> FindSessionByIdAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        db.Sessions.FirstOrDefaultAsync(session => session.Id == sessionId, cancellationToken);
+
+    public Task<VerificationToken?> FindTokenByIdAsync(Guid tokenId, CancellationToken cancellationToken) =>
+        db.VerificationTokens.FirstOrDefaultAsync(token => token.Id == tokenId, cancellationToken);
+
+    public Task AddSessionAsync(Session session, CancellationToken cancellationToken)
+    {
+        db.Sessions.Add(session);
+        return Task.CompletedTask;
+    }
+
+    public Task<int> RevokeSessionsAsync(
+        Guid userId,
+        string reason,
+        DateTimeOffset now,
+        CancellationToken cancellationToken) =>
+        db.Sessions
+            .Where(session => session.UserId == userId && session.RevokedAt == null)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(session => session.RevokedAt, now)
+                    .SetProperty(session => session.RevokedReason, reason)
+                    .SetProperty(session => session.UpdatedAt, now),
+                cancellationToken);
+
+    public Task<VerificationToken?> FindLatestTokenAsync(
+        Guid userId,
+        VerificationPurpose purpose,
+        CancellationToken cancellationToken) =>
+        db.VerificationTokens
+            .Where(token => token.UserId == userId && token.Purpose == purpose)
+            .OrderByDescending(token => token.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+
+    public Task AddTokenAsync(VerificationToken token, CancellationToken cancellationToken)
+    {
+        db.VerificationTokens.Add(token);
+        return Task.CompletedTask;
+    }
+
+    public Task SupersedeTokensAsync(
+        Guid userId,
+        VerificationPurpose purpose,
+        DateTimeOffset now,
+        CancellationToken cancellationToken) =>
+        db.VerificationTokens
+            .Where(token => token.UserId == userId
+                            && token.Purpose == purpose
+                            && token.Status == VerificationTokenStatus.Pending)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(token => token.Status, VerificationTokenStatus.Superseded)
+                    .SetProperty(token => token.UpdatedAt, now),
+                cancellationToken);
+
+    public void AddAudit(AuditLog entry) => db.AuditLogs.Add(entry);
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+}
