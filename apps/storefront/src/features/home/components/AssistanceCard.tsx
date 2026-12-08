@@ -1,6 +1,6 @@
 import { CheckCircle2, Headphones } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@souq-smart/ui";
+import { Link } from "@/i18n/navigation";
 import styles from "../home.module.css";
 
 export function AssistanceCard() {
@@ -25,15 +25,9 @@ export function AssistanceCard() {
         ))}
       </ul>
 
-      <Button
-        className={styles.assistanceButton}
-        variant="primary"
-        disabled
-        title={t("comingSoon")}
-      >
+      <Link href="/quotations/new" className={`${styles.assistanceButton} ${styles.assistanceLink}`}>
         {t("button")}
-      </Button>
-      <small className={styles.assistanceNote}>{t("comingSoon")}</small>
+      </Link>
     </aside>
   );
 }
