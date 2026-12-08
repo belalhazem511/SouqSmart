@@ -9,7 +9,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { usePathname, useRouter } from "@/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { useCustomerExperience } from "@/features/customer-experience/state/CustomerExperienceProvider";
 import type { AppLocale } from "@/i18n/routing";
 import { BrandLogo } from "./BrandLogo";
 import styles from "./storefront-shell.module.css";
@@ -23,6 +24,7 @@ export function SiteHeader({ onMenuClick }: SiteHeaderProps) {
   const locale = useLocale() as AppLocale;
   const pathname = usePathname();
   const router = useRouter();
+  const { cartCount } = useCustomerExperience();
   const searchAction = `/${locale}/products`;
 
   function switchLocale(nextLocale: AppLocale) {
@@ -81,23 +83,17 @@ export function SiteHeader({ onMenuClick }: SiteHeaderProps) {
           </button>
         </div>
 
-        <button
-          type="button"
+        <Link
+          href="/account/notifications"
           className={styles.headerIconButton}
           aria-label={t("notifications")}
-          title={t("comingSoon")}
-          disabled
+          title={t("notifications")}
         >
           <Bell size={20} />
           <span className={styles.notificationDot} />
-        </button>
+        </Link>
 
-        <button
-          type="button"
-          className={styles.accountButton}
-          title={t("comingSoon")}
-          disabled
-        >
+        <Link href="/account" className={styles.accountButton} aria-label={t("account")}>
           <span className={styles.accountAvatar}>
             <UserRound size={20} />
           </span>
@@ -106,17 +102,12 @@ export function SiteHeader({ onMenuClick }: SiteHeaderProps) {
             <strong>{t("account")}</strong>
           </span>
           <ChevronDown size={16} />
-        </button>
+        </Link>
 
-        <button
-          type="button"
-          className={styles.headerIconButton}
-          aria-label={t("cart")}
-          title={t("comingSoon")}
-          disabled
-        >
+        <Link href="/cart" className={styles.headerIconButton} aria-label={t("cart", { count: cartCount })} title={t("cart")}>
           <ShoppingCart size={21} />
-        </button>
+          {cartCount > 0 && <span className={styles.cartCountBadge}>{cartCount > 99 ? "99+" : cartCount}</span>}
+        </Link>
       </div>
     </header>
   );
