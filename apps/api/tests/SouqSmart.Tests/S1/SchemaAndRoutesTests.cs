@@ -9,8 +9,8 @@ using SouqSmart.Infrastructure.Persistence;
 namespace SouqSmart.Tests.S1;
 
 /// <summary>
-/// Proves S1's shape without a database: the model has exactly the 12 planned tables, the
-/// role seed carries `Staff`, and the host serves exactly the 20 S1 routes — no route from
+/// Proves S1's shape without a database: the model has exactly the 13 planned tables, the
+/// role seed carries `Staff`, and the host serves exactly the 23 S1 routes — no route from
 /// a later slice has slipped in.
 /// </summary>
 public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
@@ -29,6 +29,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
         "system_settings",
         "notifications",
         "file_assets",
+        "two_factor_recovery_codes",
     ];
 
     private static readonly string[] ExpectedRoutes =
@@ -43,6 +44,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
         "api/v1/auth/2fa/setup",
         "api/v1/auth/2fa/enable",
         "api/v1/auth/verify-2fa",
+        "api/v1/auth/recover-2fa",
         "api/v1/auth/logout",
         "api/v1/auth/me",
         "api/v1/account/profile",
@@ -62,7 +64,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
     public SchemaAndRoutesTests(S1TestHost host) => _host = host;
 
     [Fact]
-    public void Model_has_exactly_the_twelve_s1_tables()
+    public void Model_has_exactly_the_thirteen_s1_tables()
     {
         using var db = CreateContext();
         var tables = db.Model.GetEntityTypes().Select(type => type.GetTableName()).OfType<string>().ToArray();
@@ -107,7 +109,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
     }
 
     [Fact]
-    public void Host_serves_exactly_the_twenty_two_s1_routes()
+    public void Host_serves_exactly_the_twenty_three_s1_routes()
     {
         var endpoints = _host.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()

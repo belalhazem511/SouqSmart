@@ -25,4 +25,5 @@ public static class ErrorCodes
     public const string RoleSwitchNotPermitted = "ROLE_SWITCH_NOT_PERMITTED";
     public const string CsrfFailed = "CSRF_FAILED";
     public const string OAuthNotConfigured = "OAUTH_NOT_CONFIGURED";
+    public const string RateLimited = "RATE_LIMITED";
 }

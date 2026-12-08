@@ -29,6 +29,8 @@ public class SouqSmartDbContext(DbContextOptions<SouqSmartDbContext> options) : 
 
     public DbSet<FileAsset> FileAssets => Set<FileAsset>();
 
+    public DbSet<TwoFactorRecoveryCode> TwoFactorRecoveryCodes => Set<TwoFactorRecoveryCode>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(SouqSmartDbContext).Assembly);

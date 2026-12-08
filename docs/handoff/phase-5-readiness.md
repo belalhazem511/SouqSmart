@@ -107,8 +107,8 @@ moment 2FA is enabled.
 | F2 | medium | A TOTP code was accepted twice inside the same 30 s step | `VerifyTwoFactor.cs`, `UserAccount` | **fixed** — `two_factor_last_used_step` |
 | F3 | low | Unknown email answered without a hash computation (timing oracle) | `Login.cs` | **fixed** — a hash is computed and discarded |
 | F4 | low | `AbsoluteSessionLifetime` declared and never used | `ISessionPolicy` | **removed** |
-| F5 | medium | No rate limiting, so the contract's `429` never occurs and login/code guessing is unthrottled | `Extensions.cs` | **open — S2** |
-| F6 | medium | No self-service recovery codes | — | **open**, operator reset documented |
+| F5 | medium | No rate limiting, so the contract's `429` never occurs and login/code guessing is unthrottled | `Extensions.cs` | **fixed in Phase 5.2** — token buckets per address and per account |
+| F6 | medium | No self-service recovery codes | — | **fixed in Phase 5.2** — 10 single-use hashed codes, `POST /auth/recover-2fa`; operator reset stays as the last resort |
 | F7 | low | `verify-email` answers `404 NOT_FOUND` for an unknown email (account enumeration) | `VerifyEmail.cs` | **accepted** — the contract specifies `404`; revisit with rate limiting |
 | F8 | low | `PATCH /account/profile` and address updates return no `ETag` | controllers | **accepted** — no client depends on it yet |
 | F9 | low | `register` ignores a `guardian` block instead of raising `POLICY_TBD` (OD-04 open) | `RegisterUser.cs` | **accepted**, recorded |

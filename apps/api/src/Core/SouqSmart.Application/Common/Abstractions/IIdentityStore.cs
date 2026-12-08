@@ -50,6 +50,25 @@ public interface IIdentityStore
     /// <summary>Marks every pending token of the purpose as superseded.</summary>
     Task SupersedeTokensAsync(Guid userId, VerificationPurpose purpose, DateTimeOffset now, CancellationToken cancellationToken);
 
+    /// <summary>Deletes every recovery code of the user and issues the given hashes (rotation).</summary>
+    Task ReplaceRecoveryCodesAsync(
+        Guid userId,
+        IReadOnlyCollection<string> codeHashes,
+        DateTimeOffset now,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Consumes one unused code atomically. Returns true for exactly one caller when the same
+    /// code is presented concurrently.
+    /// </summary>
+    Task<bool> TryConsumeRecoveryCodeAsync(
+        Guid userId,
+        string codeHash,
+        DateTimeOffset now,
+        CancellationToken cancellationToken);
+
+    Task<int> CountUnusedRecoveryCodesAsync(Guid userId, CancellationToken cancellationToken);
+
     void AddAudit(AuditLog entry);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);

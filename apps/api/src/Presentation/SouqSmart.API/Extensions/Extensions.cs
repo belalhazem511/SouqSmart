@@ -6,6 +6,7 @@ using SouqSmart.API.HealthChecks;
 using SouqSmart.API.Middlewares;
 using SouqSmart.API.Routing;
 using SouqSmart.API.Security;
+using SouqSmart.API.Security.RateLimiting;
 using SouqSmart.Application;
 using SouqSmart.Application.Common.Abstractions;
 using SouqSmart.Infrastructure;
@@ -35,6 +36,8 @@ public static class Extensions
                 SessionAuthenticationHandler.SchemeName, _ => { });
 
         services.AddAuthorization();
+
+        services.AddAuthRateLimiting(configuration);
 
         services.AddCors(options => options.AddPolicy("web", policy =>
         {
@@ -73,6 +76,9 @@ public static class Extensions
 
         app.UseCors("web");
         app.UseAuthentication();
+        app.UseMiddleware<AuthPartitionMiddleware>();
+        app.UseMiddleware<AuthIpRateLimitMiddleware>();
+        app.UseRateLimiter();
         app.UseMiddleware<CsrfMiddleware>();
         app.UseAuthorization();
 

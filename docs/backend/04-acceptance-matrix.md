@@ -244,6 +244,11 @@ Rows added when the decisions were finalised (S1 is implemented in Phase 5; the 
 | 2FA-2 | S1 | `2fa/setup` returns a secret once; `2fa/enable` with the right code enables and revokes the setup session; the next sign-in is a challenge | INV-05 |
 | 2FA-3 | S1 | `2fa/enable` with a wrong code is `401` and leaves the account unenrolled; `2fa/setup` when enabled is `409` | INV-05 |
 | 2FA-4 | S1 | The same TOTP code, used for a second challenge inside one 30 s step, is refused | contract §`verify-2fa` |
+| 2FA-5 | S1 | Enrolment returns 10 recovery codes once, stores only hash-bound values, and a later setup call is `409` | ADR-15 |
+| 2FA-6 | S1 | A recovery code signs the user in once, revokes every other session, and reusing it is `401` | ADR-15, contract §`recover-2fa` |
+| RL-1 | S1 | Requests inside the token bucket get the normal answer; the next one is `429 RATE_LIMITED` with `Retry-After` | ADR-13 |
+| RL-2 | S1 | Buckets are isolated per account and per address; a spoofed `X-Forwarded-For` does not help | ADR-13 |
+| RL-3 | S1 | A throttled unknown account and a throttled real account get the same body and status | ADR-13 |
 | DB-1 | S1 | Duplicate email/phone are refused by the database with the documented codes | `PersistenceConstraintTests` |
 | DB-2 | S1 | Unique, partial and check constraints exist on a real PostgreSQL after `database update` | `PersistenceConstraintTests` |
 | DB-3 | S1 | Session revocation and token supersede are persisted; a rolled-back transaction leaves no row | `PersistenceConstraintTests` |

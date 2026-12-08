@@ -103,7 +103,7 @@ Rule applied: accept the **minimum** routes that make the documented workflow op
 |---|---:|---:|---:|
 | Baseline spec routes | 150 | 0 | **150** |
 | Accepted former proposals | 0 | **33** | **33** |
-| **Official routes** | 150 | 33 + 2 (PA-08/PA-09, Phase 5.1) | **185** |
+| **Official routes** | 150 | 36 (PA-08/PA-09 in Phase 5.1, `recover-2fa` in Phase 5.2) | **186** |
 | Still proposed (not baseline) | 62 | −33 | **29** |
 
 Accepted list (33): PA-03, PA-15…PA-20 (6), PA-22, PA-25…PA-29 (5), PA-30…PA-35 (6), PA-36…PA-41 (6), PA-42…PA-46 (5), PA-55…PA-57 (3). = 1+6+1+5+6+6+5+3 = 33.
@@ -116,7 +116,7 @@ S1 implements **20 of the 150** baseline routes and **0** accepted proposals.
 
 | Slice | Routes before | Accepted now | After | Migration |
 |---|---:|---:|---:|---|
-| S1 | 20 | **+2** (PA-08, PA-09) | **22** | `InitialIdentityAndPlatform` |
+| S1 | 20 | **+3** (PA-08, PA-09, `recover-2fa`) | **23** | `InitialIdentityAndPlatform` + `TwoFactorRecoveryCodes` |
 | S2 | 11 | **+4** (PA-03, PA-55…57) | **15** | `CompaniesAndMembership` (no new table; routes only) |
 | S3 | 10 | 0 | 10 | `CatalogCore` |
 | S4 | 11 | **+6** | **17** | `CatalogGovernance` |
@@ -129,7 +129,7 @@ S1 implements **20 of the 150** baseline routes and **0** accepted proposals.
 | S11 | 14 | **+5** | **19** | `AfterSalesAndSupport` |
 | S12 | 10 | 0 | 10 | `MarketingSubscriptionsAndContent` |
 | S13 | 8 | 0 | 8 | none |
-| **Total** | **150** | **+35** | **185** | 12 migrations (unchanged) |
+| **Total** | **150** | **+36** | **186** | 13 migrations (S1 now has two) |
 
 Migration ownership does not change: every accepted route reads or writes tables that an existing slice already creates. **No new table, no new migration, no re-ordering.**
 
@@ -147,7 +147,9 @@ Migration ownership does not change: every accepted route reads or writes tables
 | G-05 warnings as errors | **closed in S1** (`TreatWarningsAsErrors=true`) |
 | G-10 unique violation → `409` | **closed in S1** (DbContext-level mapping for S1 constraints) |
 | PA-55…PA-57 | accepted, **scheduled to S2** |
-| Two-factor **enrolment** | **closed in Phase 5.1** — PA-08 (`2fa/setup`) and PA-09 (`2fa/enable`) are accepted and implemented in S1. A privileged account without a factor gets a setup-only session (no roles, no permissions); a code is accepted once per 30 s step. Recovery codes remain open |
+| Two-factor **enrolment** | **closed in Phase 5.1** — PA-08 (`2fa/setup`) and PA-09 (`2fa/enable`) are accepted and implemented in S1. A privileged account without a factor gets a setup-only session (no roles, no permissions); a code is accepted once per 30 s step |
+| Rate limiting (OD-39, ADR-13) | **closed in Phase 5.2** — token buckets per address and per account on every credential route, `429 RATE_LIMITED` + `Retry-After`, limits in configuration. Per-route quotas of `02-api-contract.md` §9 are unified into one pair; the divergence is recorded in the contract |
+| Two-factor **recovery** | **closed in Phase 5.2** — 10 single-use codes issued once at enrolment, stored as `SHA-256(userId + code)`, consumed by one conditional `UPDATE`, `POST /auth/recover-2fa` sign-in path that revokes every session. ADR-15 |
 | OD-01…OD-08, OD-22, OD-30, OD-44 | **open**, feature-gated, not touched |
 
 ---

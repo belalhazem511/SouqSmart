@@ -5,6 +5,7 @@ using SouqSmart.Application.Common.Authorization;
 using SouqSmart.Domain.Entities;
 using SouqSmart.Domain.Exceptions;
 using SouqSmart.Domain.Localization;
+using SouqSmart.Domain.Security;
 
 namespace SouqSmart.Application.Features.Authentication;
 
@@ -50,10 +51,13 @@ public sealed class StartTwoFactorSetupHandler(
 }
 
 /// <summary>
-/// PA-09 minimum: confirm the first code, enable 2FA, and end the enrolment session.
-/// Recovery codes are not implemented in S1; see the handoff blocker list.
+/// PA-09 minimum: confirm the first code, enable 2FA, end the enrolment session, and return
+/// the one and only copy of the recovery codes.
 /// </summary>
-public sealed record EnableTwoFactorCommand(string Code) : IRequireAuthenticatedCaller, IRequest<Unit>;
+public sealed record EnableTwoFactorCommand(string Code) : IRequireAuthenticatedCaller, IRequest<TwoFactorRecoveryCodesDto>;
+
+/// <summary>The plaintext codes exist only in this response.</summary>
+public sealed record TwoFactorRecoveryCodesDto(IReadOnlyList<string> RecoveryCodes);
 
 public sealed class EnableTwoFactorValidator : AbstractValidator<EnableTwoFactorCommand>
 {
@@ -66,9 +70,9 @@ public sealed class EnableTwoFactorHandler(
     ITotpService totp,
     ISecretProtector protector,
     ICallerContextAccessor callerAccessor,
-    IClock clock) : IRequestHandler<EnableTwoFactorCommand, Unit>
+    IClock clock) : IRequestHandler<EnableTwoFactorCommand, TwoFactorRecoveryCodesDto>
 {
-    public async Task<Unit> Handle(EnableTwoFactorCommand request, CancellationToken cancellationToken)
+    public async Task<TwoFactorRecoveryCodesDto> Handle(EnableTwoFactorCommand request, CancellationToken cancellationToken)
     {
         var caller = callerAccessor.Caller ?? throw new UnAuthorizedException();
         var now = clock.UtcNow;
@@ -96,12 +100,22 @@ public sealed class EnableTwoFactorHandler(
 
         user.EnableTwoFactor(now);
 
+        // Enrolment rotates the recovery set: any earlier set stops working here.
+        var codes = RecoveryCodeGenerator.CreateSet();
+
+        await store.ReplaceRecoveryCodesAsync(
+            user.Id,
+            codes.Select(code => RecoveryCodeGenerator.Hash(user.Id, code)).ToArray(),
+            now,
+            cancellationToken);
+
         // The setup session must not survive enrolment: the next sign-in proves the factor.
         await store.RevokeSessionsAsync(user.Id, Session.RevokedByTwoFactorEnrolment, now, cancellationToken);
 
-        store.AddAudit(AuditLog.Record("TwoFactorEnabled", nameof(UserAccount), user.Id.ToString(), now, user.Id));
+        store.AddAudit(AuditLog.Record("TwoFactorEnabled", nameof(UserAccount), user.Id.ToString(), now, user.Id,
+            data: $"{{\"recoveryCodes\":{codes.Count}}}"));
         await store.SaveChangesAsync(cancellationToken);
 
-        return Unit.Value;
+        return new TwoFactorRecoveryCodesDto(codes);
     }
 }

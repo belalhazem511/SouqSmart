@@ -285,6 +285,8 @@ Closures recorded in `docs/backend/open-decisions.md` in the same phase; this fi
 
 **Implementation.** `AddCors` from configuration, `AddRateLimiter` policies per route group, `429` + `Retry-After`, tests for the auth limits.
 
+**Implemented in Phase 5.2.** Two token buckets (`RateLimits:Ip` and `RateLimits:Account`, 5 per minute, burst 10) guard every credential route. The framework's endpoint limiters allow one policy per action, so the address bucket runs in `AuthIpRateLimitMiddleware` and the account bucket as endpoint metadata. `X-Forwarded-For` is ignored unless `RateLimits:TrustForwardedFor=true`. See `contracts/authentication.md`.
+
 ---
 
 ## ADR-14 — One error envelope (and the fallback 404 fix)
@@ -304,6 +306,26 @@ Closures recorded in `docs/backend/open-decisions.md` in the same phase; this fi
 **Performance.** None.
 
 **Implementation.** Phase 5: change the fallback body + its test; add `ROUTE_NOT_FOUND` to the catalogue (it already exists in `ErrorCodes`).
+
+---
+
+## ADR-15 — Single-use hashed recovery codes for the second factor
+
+**Status:** Accepted — closes the last S1 authentication gap (Phase 5.2)
+
+**Context.** Without a recovery path, a lost authenticator needs an operator to edit the database. Self-service recovery must not weaken INV-05: possession of a code must still be paired with the password.
+
+**Decision.** At enrolment the API issues **10** codes of ten symbols from a 30-symbol alphabet (no `0/O/1/I`), about 49 bits each. Only `SHA-256(userId + normalisedCode)` is stored, in `two_factor_recovery_codes`. A code is consumed by one conditional `UPDATE ... WHERE consumed_at IS NULL` whose affected-row count must be 1, so a race has exactly one winner. `POST /auth/recover-2fa` requires a pending login challenge (password already checked), revokes **every** session, and issues one new session. Enabling 2FA again deletes the previous set.
+
+**Alternatives considered.** Plaintext codes (a database read would become a login); bcrypt per code (a slow hash on a route that is already rate-limited, for a 49-bit secret); emails as the only recovery (depends on email delivery, which is still a logging stub); operator-only reset (no self-service, and an operations burden that ends in shared passwords).
+
+**Consequences.** A user loses one code per use and keeps the rest; there is no "view codes again" route, so the client must show them once. When all ten are gone, the operator reset in `docs/operations/admin-bootstrap.md` applies.
+
+**Security.** Single use, per-user hash binding, no plaintext at rest, no code in the audit log, bounded by the same rate limits as login, and every existing session ends on success.
+
+**Performance.** One extra row read/update on a route that runs rarely.
+
+**Implementation.** `TwoFactorRecoveryCode`, `RecoveryCodeGenerator`, `IIdentityStore.TryConsumeRecoveryCodeAsync`, `RecoverTwoFactorHandler`, migration `TwoFactorRecoveryCodes`, `RecoveryCodeTests` + three database tests.
 
 ---
 

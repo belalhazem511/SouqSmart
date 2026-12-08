@@ -52,7 +52,11 @@ Consequence: the **first** migration is a real schema creation, not a baseline. 
 | 12 | `MarketingSubscriptionsAndContent` | S12 | `promotions`, `advertising_campaigns`, `subscription_plans`, `company_subscriptions`, `content_sections` | unique plan `code`, unique content `key`, unique `(company_id, plan_id, started_at)` subscription period |
 | — | *(none)* | S13 | — | read-only slice: **no migration** |
 
-**Totals:** 12 migrations, 81 tables (plus `sessions.active_company_id`), 0 seed migrations.
+| 1b | `TwoFactorRecoveryCodes` | S1 (second) | `two_factor_recovery_codes` | unique `(user_id, code_hash)`, partial index `(user_id) WHERE consumed_at IS NULL`, FK to `user_accounts` with cascade |
+
+**Totals:** 13 migrations, 82 tables (plus `sessions.active_company_id`), 0 seed migrations.
+
+**Why S1 has a second migration (Phase 5.2).** The first migration was already applied to the disposable databases used for verification, so it is not rewritten. `TwoFactorRecoveryCodes` only adds a table and no column, so it applies cleanly on top and an empty database reaches the same schema in two steps. Rule 1 ("one migration per slice") is kept in spirit: the first migration is the slice's schema, the second is the security follow-up that closed PA-08/PA-09 and the recovery-code gap.
 
 ---
 
@@ -78,6 +82,7 @@ Each row above is a place where a naive "one migration per module" would fail.
 | Migration | Production posture | Reason |
 |---|---|---|
 | 1 Identity | forward-only after first production apply | rows exist immediately (accounts); a `Down` would delete users |
+| 1b Recovery codes | forward-only after apply | revoking a recovery set is a security action, never a rollback |
 | 2 Companies | forward-only after apply | same |
 | 3 Catalog core | forward-only after apply | media/attribute rows |
 | 4 Catalog governance | forward-only after apply | review history is evidence |

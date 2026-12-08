@@ -71,8 +71,19 @@ public sealed class TwoFactorEnrollmentTests : IClassFixture<S1TestHost>
 
         var enable = await S1TestHost.PostAsJsonAsync(client, "/api/v1/auth/2fa/enable", new { code }, csrf);
 
-        enable.StatusCode.Should().Be(HttpStatusCode.NoContent);
+        enable.StatusCode.Should().Be(HttpStatusCode.OK);
+        enable.Headers.CacheControl!.NoStore.Should().BeTrue("the codes must not be cached");
         pending.TwoFactorEnabled.Should().BeTrue();
+
+        // The plaintext codes exist only in this response.
+        var issued = await enable.Content.ReadFromJsonAsync<CodesBody>();
+        issued!.RecoveryCodes.Should().HaveCount(RecoveryCodeGenerator.CodeCount);
+
+        var stored = _host.Identity.RecoveryCodes.Where(code => code.UserId == pending.Id).ToArray();
+        stored.Should().HaveCount(RecoveryCodeGenerator.CodeCount);
+        stored.Should().OnlyContain(code => !issued.RecoveryCodes.Contains(code.CodeHash));
+        stored.Select(code => code.CodeHash).Should().BeEquivalentTo(
+            issued.RecoveryCodes.Select(code => RecoveryCodeGenerator.Hash(pending.Id, code)));
 
         // The setup session is revoked; the next sign-in must answer with a challenge.
         (await client.GetAsync("/api/v1/auth/me")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -212,6 +223,8 @@ public sealed class TwoFactorEnrollmentTests : IClassFixture<S1TestHost>
     }
 
     private sealed record SetupBody(string Secret, string OtpAuthUri);
+
+    private sealed record CodesBody(string[] RecoveryCodes);
 
     private sealed record AuthBody(IdentityBody User, LinksBody Links);
 

@@ -132,6 +132,41 @@ public sealed class IdentityStore(SouqSmartDbContext db) : IIdentityStore
                     .SetProperty(token => token.UpdatedAt, now),
                 cancellationToken);
 
+    public async Task ReplaceRecoveryCodesAsync(
+        Guid userId,
+        IReadOnlyCollection<string> codeHashes,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        await db.TwoFactorRecoveryCodes
+            .Where(code => code.UserId == userId)
+            .ExecuteDeleteAsync(cancellationToken);
+
+        foreach (var hash in codeHashes)
+        {
+            db.TwoFactorRecoveryCodes.Add(TwoFactorRecoveryCode.Issue(userId, hash, now));
+        }
+    }
+
+    public async Task<bool> TryConsumeRecoveryCodeAsync(
+        Guid userId,
+        string codeHash,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        // One conditional UPDATE: two concurrent callers cannot both see affected == 1.
+        var affected = await db.TwoFactorRecoveryCodes
+            .Where(code => code.UserId == userId && code.CodeHash == codeHash && code.ConsumedAt == null)
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(code => code.ConsumedAt, now),
+                cancellationToken);
+
+        return affected == 1;
+    }
+
+    public Task<int> CountUnusedRecoveryCodesAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.TwoFactorRecoveryCodes.CountAsync(code => code.UserId == userId && code.ConsumedAt == null, cancellationToken);
+
     public void AddAudit(AuditLog entry) => db.AuditLogs.Add(entry);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);

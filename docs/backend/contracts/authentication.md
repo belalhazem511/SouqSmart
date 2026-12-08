@@ -1,4 +1,4 @@
-# Contract — Authentication & accounts (16 routes)
+# Contract — Authentication & accounts (17 routes)
 
 Owner module: `01-domain-model-authentication.md`, `01-domain-model-customers.md`, `01-domain-model-proposed-additions.md` (`CompanyMembership`).
 Transport-neutral (OD-41 open): "session" below means *the authenticated identity established by whatever transport Phase 3 chooses*. No cookie or token header is specified.
@@ -176,19 +176,36 @@ A privileged account without an enabled factor signs in with a **setup-only sess
 
 | Field | Value |
 |---|---|
-| Purpose | Confirm the first code and enable the second factor (accepted PA-09, minimum form) |
+| Purpose | Confirm the first code, enable the second factor, and issue the recovery codes (accepted PA-09) |
 | Access | the caller's setup-only or normal session |
 | Request | `{ code }` (TOTP, 6 digits) |
-| Response | `204 No Content`; every session of the user is revoked |
-| Status codes | `204`, `400`, `401`, `409` |
+| Response | `200` — `{ recoveryCodes: string[] }` (10 codes, shown **once**, `Cache-Control: no-store`); every session of the user is revoked |
+| Status codes | `200`, `400`, `401`, `409` |
 | Error codes | `VALIDATION_ERROR`, `TWO_FACTOR_INVALID`, `TWO_FACTOR_ALREADY_ENABLED` |
 | Page / sort / filter | n/a |
-| Idempotency | A code is accepted once per 30-second step |
-| Transitions | `UserAccount.TwoFactorEnabled = true`; sessions `Active → Revoked` (`TwoFactorEnrolled`) |
-| Entities touched | `UserAccount`, `Session`, `AuditLog` |
+| Idempotency | A code is accepted once per 30-second step; a second call is `409` |
+| Transitions | `UserAccount.TwoFactorEnabled = true`; sessions `Active → Revoked` (`TwoFactorEnrolled`); `TwoFactorRecoveryCode`: the previous set is **deleted** and 10 new rows are inserted |
+| Entities touched | `UserAccount`, `Session`, `TwoFactorRecoveryCode`, `AuditLog` |
 | INV / RACE | INV-05, INV-06 |
 
-Recovery codes are **not** part of this minimum; see the handoff blocker list for the operator reset procedure.
+#### `POST /auth/recover-2fa`
+
+| Field | Value |
+|---|---|
+| Purpose | Sign in with one recovery code instead of the authenticator |
+| Access | `anonymous`, bound to a pending login challenge (the password is already verified) |
+| Request | `{ challengeId, recoveryCode }` |
+| Response | `200 AuthResultDto` + session cookie |
+| Status codes | `200`, `400`, `401`, `429` |
+| Error codes | `VALIDATION_ERROR`, `CODE_INVALID_OR_EXPIRED`, `TWO_FACTOR_INVALID`, `ACCOUNT_SUSPENDED`, `RATE_LIMITED` |
+| Idempotency | Each code is single use, consumed by one conditional `UPDATE`; a concurrent second call loses |
+| Transitions | `TwoFactorRecoveryCode.ConsumedAt` set; **all `Session` rows `Active → Revoked`** (`TwoFactorRecovered`); one new session |
+| Entities touched | `TwoFactorRecoveryCode`, `Session`, `UserAccount` (last login), `AuditLog` |
+| INV / RACE | INV-05, INV-06 |
+
+Notes: an unknown, expired or used challenge and a wrong, used or unknown code give the same `401 TWO_FACTOR_INVALID` / `400 CODE_INVALID_OR_EXPIRED`, so the route is not an enumeration oracle. The remaining unused codes stay valid; enabling 2FA again rotates the whole set. The audit entry records `TwoFactorRecovered` with the number of codes left and never a code or a hash.
+
+Recovery codes are issued by this route. An operator reset remains possible for a lost authenticator **and** a lost code set; see `docs/operations/admin-bootstrap.md`.
 
 #### `POST /auth/verify-2fa`
 
@@ -323,3 +340,31 @@ Notes: this route is the only sanctioned way to obtain vendor context. A client-
 | INV / RACE | INV-04 (an owner must transfer ownership first), INV-07, INV-21 family |
 
 Notes: **no row is deleted.** Order/finance history stays readable to admin. The anonymisation period after deactivation is `TBD(OD-04)` and is configuration — the contract fixes only `graceEndsAt` as a field. A vendor owner must transfer ownership or the company must be archived first (`ACCOUNT_DEACTIVATION_BLOCKED`).
+
+---
+
+## Rate limits (implemented, Phase 5.2)
+
+Two token buckets guard the credential routes: `register`, `login`, `google`, `verify-email`,
+`resend-code`, `forgot-password`, `reset-password`, `verify-2fa`, `recover-2fa`, `2fa/setup` and
+`2fa/enable`.
+
+| Bucket | Partition | Default | Implemented in |
+|---|---|---|---|
+| Address | SHA-256 of `Connection.RemoteIpAddress` | 5 per minute, burst 10 | `AuthIpRateLimitMiddleware` |
+| Account | session user id when authenticated, otherwise the `email` in the body, **per endpoint** | 5 per minute, burst 10 | endpoint metadata `auth-account` |
+
+- Rejection: `429` with `{ statusCode: 429, code: "RATE_LIMITED", errorMessage }` in the caller's
+  locale, a `Retry-After` header in seconds, and `Cache-Control: no-store`. The body is identical
+  whether or not the account exists.
+- `X-Forwarded-For` is **ignored** unless `RateLimits:TrustForwardedFor=true`, and that is only
+  correct behind a proxy that overwrites the header.
+- Configuration, never a literal in a handler: `RateLimits:Enabled`,
+  `RateLimits:TrustForwardedFor`, `RateLimits:Ip:{Burst,TokensPerMinute}` and
+  `RateLimits:Account:{Burst,TokensPerMinute}`.
+- `GET /auth/me` and `POST /auth/logout` are not limited.
+- Counters are in memory, so a limit is per instance (ADR-13). A shared counter is future work.
+- **Known divergence:** `02-api-contract.md` §9 fixes per-route quotas (for example "3 per 15 min"
+  for `resend-code`). One pair of buckets now covers all of them at 5/min with a burst of 10, and
+  the numbers are configuration. Route-specific quotas are deferred; the number above is the one
+  in force, and it is not more permissive than §9 for `login`.

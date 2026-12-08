@@ -262,7 +262,7 @@ public sealed class PersistenceConstraintTests(PostgresFixture fixture)
     }
 
     [Fact]
-    public async Task Migration_creates_the_twelve_tables_and_records_one_history_row()
+    public async Task Migration_creates_the_thirteen_tables_and_records_two_history_rows()
     {
         await using var db = fixture.CreateContext();
 
@@ -273,16 +273,17 @@ public sealed class PersistenceConstraintTests(PostgresFixture fixture)
         tables.Should().BeEquivalentTo(
         [
             "addresses", "audit_logs", "business_profiles", "customer_profiles", "file_assets",
-            "notifications", "roles", "sessions", "system_settings", "user_accounts", "user_roles",
-            "verification_tokens", "__EFMigrationsHistory",
+            "notifications", "roles", "sessions", "system_settings", "two_factor_recovery_codes",
+            "user_accounts", "user_roles", "verification_tokens", "__EFMigrationsHistory",
         ]);
 
         var history = await db.Database
             .SqlQueryRaw<string>("SELECT \"MigrationId\" AS \"Value\" FROM \"__EFMigrationsHistory\"")
             .ToListAsync();
 
-        history.Should().HaveCount(1);
-        history.Single().Should().EndWith("_InitialIdentityAndPlatform");
+        history.Should().HaveCount(2);
+        history.Should().Contain(migration => migration.EndsWith("_InitialIdentityAndPlatform"));
+        history.Should().Contain(migration => migration.EndsWith("_TwoFactorRecoveryCodes"));
 
         (await db.Roles.CountAsync()).Should().Be(7);
     }
@@ -306,6 +307,70 @@ public sealed class PersistenceConstraintTests(PostgresFixture fixture)
         reloaded.TwoFactorLastUsedStep.Should().Be(1_000);
         reloaded.TryConsumeTwoFactorStep(1_000, Now).Should().BeFalse();
         reloaded.TryConsumeTwoFactorStep(1_001, Now).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Only_one_concurrent_caller_consumes_a_recovery_code()
+    {
+        await using var setup = fixture.CreateContext();
+        var store = new IdentityStore(setup);
+        var user = NewUser("recovery.race@example.com");
+        await store.AddUserAsync(user, [], default);
+        await store.ReplaceRecoveryCodesAsync(user.Id, [new string('a', 64)], Now, default);
+        await setup.SaveChangesAsync(default);
+
+        await using var first = fixture.CreateContext();
+        await using var second = fixture.CreateContext();
+
+        // Two real connections, one conditional UPDATE each: the row decides the winner.
+        var results = await Task.WhenAll(
+            new IdentityStore(first).TryConsumeRecoveryCodeAsync(user.Id, new string('a', 64), Now, default),
+            new IdentityStore(second).TryConsumeRecoveryCodeAsync(user.Id, new string('a', 64), Now, default));
+
+        results.Count(consumed => consumed).Should().Be(1);
+
+        await using var check = fixture.CreateContext();
+        (await check.TwoFactorRecoveryCodes.CountAsync(code => code.UserId == user.Id && code.ConsumedAt == null))
+            .Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Replacing_recovery_codes_deletes_the_previous_set()
+    {
+        await using var db = fixture.CreateContext();
+        var store = new IdentityStore(db);
+        var user = NewUser("recovery.rotate@example.com");
+
+        await store.AddUserAsync(user, [], default);
+        await store.ReplaceRecoveryCodesAsync(user.Id, [new string('b', 64), new string('c', 64)], Now, default);
+        await db.SaveChangesAsync(default);
+
+        await store.ReplaceRecoveryCodesAsync(user.Id, [new string('d', 64)], Now, default);
+        await db.SaveChangesAsync(default);
+
+        await using var check = fixture.CreateContext();
+        var stored = await check.TwoFactorRecoveryCodes.Where(code => code.UserId == user.Id).ToListAsync();
+
+        stored.Should().ContainSingle();
+        stored.Single().CodeHash.Should().Be(new string('d', 64));
+        (await store.CountUnusedRecoveryCodesAsync(user.Id, default)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Recovery_codes_are_removed_with_the_account()
+    {
+        await using var db = fixture.CreateContext();
+        var store = new IdentityStore(db);
+        var user = NewUser("recovery.cascade@example.com");
+
+        await store.AddUserAsync(user, [], default);
+        await store.ReplaceRecoveryCodesAsync(user.Id, [new string('e', 64)], Now, default);
+        await db.SaveChangesAsync(default);
+
+        await db.UserAccounts.Where(account => account.Id == user.Id).ExecuteDeleteAsync();
+
+        await using var check = fixture.CreateContext();
+        (await check.TwoFactorRecoveryCodes.CountAsync(code => code.UserId == user.Id)).Should().Be(0);
     }
 
     private static UserAccount NewUser(string email, string? phone = null) =>

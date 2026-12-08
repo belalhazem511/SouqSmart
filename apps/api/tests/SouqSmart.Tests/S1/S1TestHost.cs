@@ -29,6 +29,11 @@ public sealed class InMemoryIdentityStore : IIdentityStore
 
     public List<(string Constraint, string Code)> UniqueViolations { get; } = [];
 
+    /// <summary>Recovery codes, hashed. The lock makes the in-memory consume act like the conditional UPDATE.</summary>
+    public List<(Guid UserId, string CodeHash, DateTimeOffset CreatedAt, DateTimeOffset? ConsumedAt)> RecoveryCodes { get; } = [];
+
+    private readonly object recoveryLock = new();
+
     public Task<UserAccount?> FindUserByEmailAsync(string normalizedEmail, CancellationToken cancellationToken) =>
         Task.FromResult(Users.FirstOrDefault(user => user.Email == normalizedEmail));
 
@@ -134,6 +139,56 @@ public sealed class InMemoryIdentityStore : IIdentityStore
         }
 
         return Task.CompletedTask;
+    }
+
+    public Task ReplaceRecoveryCodesAsync(
+        Guid userId,
+        IReadOnlyCollection<string> codeHashes,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        lock (recoveryLock)
+        {
+            RecoveryCodes.RemoveAll(code => code.UserId == userId);
+
+            foreach (var hash in codeHashes)
+            {
+                RecoveryCodes.Add((userId, hash, now, null));
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task<bool> TryConsumeRecoveryCodeAsync(
+        Guid userId,
+        string codeHash,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        lock (recoveryLock)
+        {
+            var index = RecoveryCodes.FindIndex(code =>
+                code.UserId == userId && code.CodeHash == codeHash && code.ConsumedAt is null);
+
+            if (index < 0)
+            {
+                return Task.FromResult(false);
+            }
+
+            var entry = RecoveryCodes[index];
+            RecoveryCodes[index] = (entry.UserId, entry.CodeHash, entry.CreatedAt, now);
+
+            return Task.FromResult(true);
+        }
+    }
+
+    public Task<int> CountUnusedRecoveryCodesAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        lock (recoveryLock)
+        {
+            return Task.FromResult(RecoveryCodes.Count(code => code.UserId == userId && code.ConsumedAt is null));
+        }
     }
 
     public void AddAudit(AuditLog entry) => AuditEntries.Add(entry);
@@ -257,7 +312,7 @@ public sealed class TestClock : IClock
 /// Boots the real host with in-memory ports. Configuration matches a local SPA on
 /// <c>http://localhost:5173</c>, cookies without `Secure` so the test server can keep them.
 /// </summary>
-public sealed class S1TestHost : WebApplicationFactory<Program>
+public class S1TestHost : WebApplicationFactory<Program>
 {
     public const string SpaOrigin = "http://localhost:5173";
 
@@ -281,6 +336,9 @@ public sealed class S1TestHost : WebApplicationFactory<Program>
                 ["Auth:CookieSecure"] = "false",
                 ["Web:AllowedOrigins:0"] = SpaOrigin,
                 ["Auth:SecretEncryptionKey"] = Convert.ToBase64String(new byte[32]),
+                // The functional suite must never trip the limiter; dedicated tests lower these.
+                ["RateLimits:Ip:Burst"] = "100000",
+                ["RateLimits:Account:Burst"] = "100000",
             });
         });
 

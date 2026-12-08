@@ -27,6 +27,10 @@ summarised in `phase-5-s1-implementation.md`.
 | 18 | Phase 5.1: 2FA bootstrap and replay fixes, timing fix | done | 2 routes added, one column, setup-only session |
 | 19 | Phase 5.1: critical defect — authorization behavior was never registered | **fixed** | registered before validation; setup session now gets `403` |
 | 20 | Phase 5.1: full gate and commit | done | 133/133 tests, 0 warnings; `docs/handoff/phase-5-readiness.md` |
+| 21 | Phase 5.2: rate limiting on every credential route | done | two token buckets (address + account), `429 RATE_LIMITED` + `Retry-After`, 10 tests |
+| 22 | Phase 5.2: 2FA recovery codes | done | 10 single-use hashed codes, `POST /auth/recover-2fa`, second S1 migration, 9 tests |
+| 23 | Phase 5.2: Admin bootstrap procedure and CI PostgreSQL service | done | `docs/operations/admin-bootstrap.md`; `postgres:17-alpine` service + mandatory database step |
+| 24 | Phase 5.2: full gate and commit | done | 154/154 tests (15 with PostgreSQL), 0 warnings; `docs/handoff/phase-5-s1-final-hardening.md` |
 
 ## Blockers met during the phase
 

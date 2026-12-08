@@ -32,6 +32,7 @@ public static class ErrorMessages
             [ErrorCodes.RoleSwitchNotPermitted] = "You cannot switch to this role.",
             [ErrorCodes.CsrfFailed] = "The request could not be verified. Reload the page and try again.",
             [ErrorCodes.OAuthNotConfigured] = "Google sign-in is not available yet.",
+            [ErrorCodes.RateLimited] = "Too many requests. Try again later.",
         },
         [ArabicLocale] = new()
         {
@@ -56,6 +57,7 @@ public static class ErrorMessages
             [ErrorCodes.RoleSwitchNotPermitted] = "لا يمكنك التحويل إلى هذا الدور.",
             [ErrorCodes.CsrfFailed] = "تعذر التحقق من الطلب. أعد تحميل الصفحة وحاول مرة أخرى.",
             [ErrorCodes.OAuthNotConfigured] = "تسجيل الدخول عبر جوجل غير متاح حالياً.",
+            [ErrorCodes.RateLimited] = "عدد الطلبات كبير. حاول مرة أخرى لاحقاً.",
         },
     };
 
