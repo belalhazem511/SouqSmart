@@ -1,3 +1,4 @@
+import Image from "@/components/media/DemoImage";
 import { brandPreviews } from "../data/home.data";
 import { Link } from "@/i18n/navigation";
 import { SectionHeading } from "./SectionHeading";
@@ -9,13 +10,11 @@ export function BrandSection() {
 
   return (
     <section id="brands" className={styles.section}>
-      <SectionHeading title={t("title")} description={t("description")} />
+      <SectionHeading title={t("title")} description={t("description")} action={{ href: "/brands", label: t("viewAll") }} />
       <div className={styles.brandGrid}>
         {brandPreviews.map((brand) => (
-          <Link href="/brands" className={styles.brandCard} key={brand.name}>
-            <span className={styles.brandWordmark} data-tone={brand.tone}>
-              {brand.name}
-            </span>
+          <Link href={`/products?brand=${encodeURIComponent(brand.name)}`} className={styles.brandCard} key={brand.name}>
+            <Image src={brand.image} alt={brand.name} width={160} height={40} className={styles.brandWordmark} />
           </Link>
         ))}
       </div>

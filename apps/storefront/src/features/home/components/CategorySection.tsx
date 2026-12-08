@@ -1,25 +1,9 @@
-import {
-  Activity,
-  Blinds,
-  Camera,
-  Lightbulb,
-  PanelsTopLeft,
-  Wifi,
-} from "lucide-react";
+import Image from "@/components/media/DemoImage";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { categoryPreviews } from "../data/home.data";
 import { SectionHeading } from "./SectionHeading";
 import styles from "../home.module.css";
-
-const categoryIcons = {
-  switches: PanelsTopLeft,
-  lighting: Lightbulb,
-  curtains: Blinds,
-  sensors: Activity,
-  security: Camera,
-  hubs: Wifi,
-} as const;
 
 export function CategorySection() {
   const t = useTranslations("Home.categories");
@@ -29,8 +13,6 @@ export function CategorySection() {
       <SectionHeading title={t("title")} description={t("description")} />
       <div className={styles.categoryGrid}>
         {categoryPreviews.map((category) => {
-          const Icon = categoryIcons[category.key];
-
           return (
             <Link
               className={styles.categoryCard}
@@ -39,7 +21,7 @@ export function CategorySection() {
               key={category.key}
             >
               <span className={styles.categoryIcon}>
-                <Icon size={31} strokeWidth={1.65} />
+                <Image src={category.image} alt="" width={192} height={192} className={styles.categoryImage} />
               </span>
               <strong>{t(category.key)}</strong>
             </Link>

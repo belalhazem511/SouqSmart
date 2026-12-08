@@ -131,3 +131,21 @@
 .companyImageLink, .brandProductVisual, .brandMetrics { background: #f5f7fa; }
 .companyCard:hover { border-color: #9bb1ca; box-shadow: 0 5px 16px rgba(9,43,80,.07); }
 .companyCard:focus-within { border-color: var(--ss-color-focus); }
+
+/* Authentic marks inside the existing directory slots; no layout resizing. */
+.companyMark,.profileLogo,.brandLogo { background: #fff; color: var(--ss-color-navy); overflow: hidden; }
+.companyMark img,.profileLogo img { width: 86%; height: 86%; object-fit: contain; mix-blend-mode: multiply; }
+.brandLogo img { width: min(80%, 10rem); height: 3.1rem; object-fit: contain; mix-blend-mode: multiply; }
+.companyCard,.brandCard,.profilePanel,.quotePanel { border-color: #d5e2f0; box-shadow: 0 1px 3px #092b5009; }
+.companyImageLink,.brandProductVisual { background: #f7faff; }
+.companyImageLink img,.brandProductVisual img { object-fit: contain; mix-blend-mode: multiply; }
+.brandMetrics,.companyStats { background: #f1f6fd; border-color: #e1e9f2; }
+.companyIdentity h3,.profileSectionHeading h2 { color: var(--ss-color-navy-deep); }
+.directoryHero,.brandsHero,.profileHero { box-shadow: inset 0 0 0 1px #ffffff24; }
+.primaryAction,.brandAction { box-shadow: inset 0 1px 0 #ffffff25; }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .companyImageLink img,.brandProductVisual img { transition: scale 320ms var(--ss-ease-standard); }
+  .companyImageLink:hover img,.brandCard:hover .brandProductVisual img { scale: 1.035; }
+}
+
+.brandLogo img { object-fit: cover; object-position: center; }

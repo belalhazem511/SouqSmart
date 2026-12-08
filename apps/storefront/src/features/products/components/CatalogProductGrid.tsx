@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/media/DemoImage";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -85,6 +85,7 @@ function CatalogProductCard({
             alt={itemT(`${product.messageKey}.title`)}
             width={520}
             height={380}
+            sizes="(max-width: 640px) 50vw, (max-width: 1100px) 40vw, 25vw"
             className={styles.catalogProductImage}
           />
         </Link>
@@ -159,8 +160,9 @@ function CatalogProductCard({
             data-added={addedToCart}
           >
             {addedToCart ? <Check size={15} /> : <ShoppingCart size={15} />}
-            <span aria-live="polite">{addedToCart ? t("addedToCart") : t("addToCart")}</span>
+            <span>{t("addToCart")}</span>
           </button>
+          <span className={styles.cartAnnouncement} role="status">{addedToCart ? t("addedToCart") : ""}</span>
         </div>
       </div>
     </article>

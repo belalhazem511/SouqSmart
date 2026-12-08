@@ -43,7 +43,7 @@ const sampleShipments: Record<string, ShipmentPreview[]> = {
   "SS-10248": [
     {
       id: "SHIP-10248-HZ",
-      sellerName: "Hazer",
+      sellerName: "Aura",
       trackingCode: "PREVIEW-HZ-10248",
       carrier: "sampleCarrier",
       status: "inTransit",
@@ -56,7 +56,7 @@ const sampleShipments: Record<string, ShipmentPreview[]> = {
     },
     {
       id: "SHIP-10248-DL",
-      sellerName: "Delta",
+      sellerName: "Aqara",
       trackingCode: "PREVIEW-DL-10248",
       carrier: "sampleCarrier",
       status: "processing",
@@ -69,7 +69,7 @@ const sampleShipments: Record<string, ShipmentPreview[]> = {
   "SS-10219": [
     {
       id: "SHIP-10219-AS",
-      sellerName: "Aster",
+      sellerName: "AVATTO Egypt",
       trackingCode: "PREVIEW-AS-10219",
       carrier: "sampleCarrier",
       status: "delivered",
@@ -84,7 +84,7 @@ const sampleShipments: Record<string, ShipmentPreview[]> = {
     },
     {
       id: "SHIP-10219-HL",
-      sellerName: "HomeLink",
+      sellerName: "SONOFF",
       trackingCode: "PREVIEW-HL-10219",
       carrier: "sampleCarrier",
       status: "delivered",

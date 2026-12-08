@@ -1,4 +1,4 @@
-import Image from "next/image";
+import Image from "@/components/media/DemoImage";
 import { ArrowLeft, ArrowRight, CheckCircle2, CircleHelp, Package, Truck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";

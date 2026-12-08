@@ -1,4 +1,5 @@
-import Image from "next/image";
+import Image from "@/components/media/DemoImage";
+import { getDemoLogo } from "@/components/media/demo-media";
 import { ArrowRight, BadgeCheck, Boxes, Grid2X2, Headphones, ShieldCheck, Truck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -23,7 +24,7 @@ export function BrandsDirectoryPage({ brands }: BrandsDirectoryPageProps) {
       <div className={styles.brandGrid}>
         {brands.map((brand) => (
           <article className={styles.brandCard} key={brand.slug}>
-            <div className={styles.brandLogo} data-tone={brand.tone}><span>{brand.name === "AVATTO" ? <>AVATT<em>O</em></> : brand.name}</span></div>
+            <div className={styles.brandLogo} data-tone={brand.tone}>{getDemoLogo(brand.name) ? <Image src={getDemoLogo(brand.name)!} alt={brand.name} width={240} height={88} /> : <span>{brand.name}</span>}</div>
             <div className={styles.brandMetrics}><span><Boxes size={15} /><strong>{number(brand.productCount)}</strong>{t("products")}</span><i /><span><Grid2X2 size={15} /><strong>{number(brand.categoryCount)}</strong>{t("categories")}</span></div>
             <p>{t(`items.${brand.slug}.description`)}</p>
             <div className={styles.brandProductVisual}><Image src={brand.featuredProduct.image} alt={t(`items.${brand.slug}.imageAlt`)} width={420} height={250} /></div>

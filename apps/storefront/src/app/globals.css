@@ -89,3 +89,7 @@ svg {
     -webkit-tap-highlight-color: transparent;
   }
 }
+
+/* Keyboard affordances are consistent across every route. */
+:where(button, a, input, select, textarea):focus-visible { outline-color: var(--ss-color-focus); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

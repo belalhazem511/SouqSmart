@@ -17,12 +17,12 @@ export function HeroBanner() {
           <Link href="#quotation-assistance" className={styles.heroPrimaryAction}>
             <FileText size={17} />
             <span>{t("createQuotation")}</span>
-            <ArrowRight size={16} />
+            <ArrowRight size={16} className={styles.heroArrow} aria-hidden="true" />
           </Link>
           <Link href="/products" className={styles.heroSecondaryAction}>
             <LayoutGrid size={17} />
             <span>{t("browseProducts")}</span>
-            <ArrowRight size={16} />
+            <ArrowRight size={16} className={styles.heroArrow} aria-hidden="true" />
           </Link>
         </div>
       </div>
@@ -33,6 +33,7 @@ export function HeroBanner() {
           alt={t("imageAlt")}
           width={649}
           height={246}
+          sizes="(max-width: 640px) 100vw, (max-width: 900px) 59vw, 50vw"
           priority
         />
       </div>

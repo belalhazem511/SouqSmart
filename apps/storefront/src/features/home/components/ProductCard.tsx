@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/media/DemoImage";
 import { useEffect, useRef, useState } from "react";
 import { Check, Heart, ShoppingCart } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -47,6 +47,7 @@ export function ProductCard({ product }: ProductCardProps) {
             alt={product.title}
             width={360}
             height={260}
+            sizes="(max-width: 640px) 50vw, (max-width: 1260px) 38vw, 20vw"
             className={styles.productImage}
           />
         </Link>
@@ -83,8 +84,9 @@ export function ProductCard({ product }: ProductCardProps) {
             data-added={added}
           >
             {added ? <Check size={15} /> : <ShoppingCart size={15} />}
-            <span aria-live="polite">{added ? t("addedToCart") : t("addToCart")}</span>
+            <span>{t("addToCart")}</span>
           </Button>
+          <span className={styles.cartAnnouncement} role="status">{added ? t("addedToCart") : ""}</span>
         </div>
       </div>
     </article>

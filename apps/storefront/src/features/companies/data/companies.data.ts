@@ -18,31 +18,31 @@ export type CompanyProfile = {
 
 const companyProfiles: CompanyProfile[] = [
   {
-    slug: "hazer", name: "Hazer", initial: "H", tone: "blue", city: "Cairo", region: "Cairo",
+    slug: "hazer", name: "Aura", initial: "A", tone: "blue", city: "Cairo", region: "Cairo",
     descriptionKey: "hazer", aboutKey: "hazer",
     serviceKeys: ["installation", "integration", "support", "warranty"],
     serviceAreas: ["Cairo", "New Cairo", "Giza", "6th of October", "Sheikh Zayed", "Alexandria"],
   },
   {
-    slug: "aster", name: "Aster", initial: "A", tone: "teal", city: "Giza", region: "Giza",
+    slug: "aster", name: "AVATTO Egypt", initial: "A", tone: "teal", city: "Giza", region: "Giza",
     descriptionKey: "aster", aboutKey: "aster",
     serviceKeys: ["installation", "configuration", "warranty"],
     serviceAreas: ["Giza", "Cairo", "6th of October", "Sheikh Zayed"],
   },
   {
-    slug: "delta", name: "Delta", initial: "D", tone: "red", city: "Alexandria", region: "Alexandria",
+    slug: "delta", name: "Aqara", initial: "A", tone: "red", city: "Alexandria", region: "Alexandria",
     descriptionKey: "delta", aboutKey: "delta",
     serviceKeys: ["installation", "support", "warranty"],
     serviceAreas: ["Alexandria", "Cairo", "Beheira"],
   },
   {
-    slug: "homelink", name: "HomeLink", initial: "H", tone: "navy", city: "6th of October", region: "Giza",
+    slug: "homelink", name: "SONOFF", initial: "S", tone: "navy", city: "6th of October", region: "Giza",
     descriptionKey: "homelink", aboutKey: "homelink",
     serviceKeys: ["siteSurvey", "installation", "integration", "support"],
     serviceAreas: ["6th of October", "Sheikh Zayed", "Giza", "Cairo"],
   },
   {
-    slug: "smartnest", name: "SmartNest", initial: "S", tone: "violet", city: "New Cairo", region: "Cairo",
+    slug: "smartnest", name: "Shelly Egypt", initial: "S", tone: "violet", city: "New Cairo", region: "Cairo",
     descriptionKey: "smartnest", aboutKey: "smartnest",
     serviceKeys: ["installation", "configuration", "support"],
     serviceAreas: ["New Cairo", "Cairo", "Nasr City"],
@@ -94,11 +94,7 @@ export type BrandDirectoryItem = {
 };
 
 const brandTones: Record<string, BrandDirectoryItem["tone"]> = {
-  AVATTO: "orange",
-  Aster: "blue",
-  Delta: "red",
-  HomeLink: "dark",
-  Hazer: "green",
+  AVATTO: "orange", Aqara: "blue", SONOFF: "dark", Shelly: "green",
 };
 
 function toSlug(value: string): string {

@@ -429,3 +429,28 @@
 }
 @keyframes company-bar-reveal { from { scale: 1 .08; } to { scale: 1 1; } }
 :global([dir="rtl"]) .portalShell :where(h1,h2,h3) { letter-spacing: normal; }
+
+/* Enterprise operations: readable tables, deliberate accents, stable shell geometry. */
+.portalShell { background: var(--portal-canvas); }
+.topbar { background: white; border-color: var(--portal-line); box-shadow: 0 1px 5px #092b5009; }
+.sidebar { background: var(--portal-navy); }
+.navLinkActive { box-shadow: inset 0 1px 0 #ffffff2c; }
+.statCard,.panel,.detailPanel { background: #fff; border-color: var(--portal-line); box-shadow: 0 1px 3px #092b5009; }
+.statIcon,.recordGlyph,.panelIcon { background: #eaf7f4; color: var(--portal-accent); }
+.statValue,.valueCell { font-variant-numeric: tabular-nums; }
+.pageHeading h1,.panelHeading h2,.detailTop h2 { color: var(--portal-navy); }
+.dataTable thead { background: #f1f5fa; color: var(--portal-navy); }
+.dataTable tbody tr:nth-child(even) { background: #f9fbfd; }
+.dataTable tbody tr:hover,.dataTable tbody tr:focus-within { background: #eaf7f4; }
+.referenceCell { color: var(--portal-muted); font-variant-numeric: tabular-nums; }
+.tableSearch,.statusFilter,.globalSearch { border-color: #cddbea; background: #fbfdff; }
+.tableSearch:focus-within,.statusFilter:focus-within,.globalSearch:focus-within { border-color: var(--portal-accent); background: #fff; }
+.primaryButton { box-shadow: inset 0 1px 0 #ffffff24; }
+.outlineButton,.rowAction { border-color: #cddbea; }
+.operationForm :is(input,select,textarea) { background: #fbfdff; }
+.operationForm :is(input,select,textarea):focus-visible { border-color: var(--portal-accent); background: #fff; }
+.popoverPanel,.toast { border-color: #d2e0ef; box-shadow: 0 12px 28px #092b501c; }
+@media (prefers-reduced-motion:no-preference) {
+ .rowAction,.outlineButton,.primaryButton,.navLink,.tableSearch,.statusFilter { transition: background-color 150ms ease,border-color 150ms ease,color 150ms ease,box-shadow 150ms ease; }
+ .primaryButton:not(:disabled):active,.outlineButton:not(:disabled):active { filter: brightness(.94); transform: none; }
+}

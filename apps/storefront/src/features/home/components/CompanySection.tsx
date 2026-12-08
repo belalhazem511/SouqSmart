@@ -1,3 +1,4 @@
+import Image from "@/components/media/DemoImage";
 import { companyPreviews } from "../data/home.data";
 import { Link } from "@/i18n/navigation";
 import { SectionHeading } from "./SectionHeading";
@@ -9,18 +10,11 @@ export function CompanySection() {
 
   return (
     <section id="companies" className={styles.section}>
-      <SectionHeading title={t("title")} description={t("description")} />
+      <SectionHeading title={t("title")} description={t("description")} action={{ href: "/companies", label: t("viewAll") }} />
       <div className={styles.companyGrid}>
         {companyPreviews.map((company) => (
-          <Link href="/companies" className={styles.companyCard} key={company.name}>
-            <span
-              className={styles.companyMark}
-              data-tone={company.tone}
-              aria-hidden="true"
-            >
-              {company.initial}
-            </span>
-            <strong>{company.name}</strong>
+          <Link href={`/companies/${company.slug}`} className={styles.companyCard} key={company.name}>
+            <Image src={company.image} alt={company.name} width={160} height={40} className={styles.companyWordmark} />
           </Link>
         ))}
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/media/DemoImage";
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, ClipboardList, Home, Plus, Minus, Sparkles } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";

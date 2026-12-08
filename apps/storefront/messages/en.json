@@ -34,7 +34,7 @@
     "comingSoon": "This section will be enabled in a later phase",
     "soon": "Soon",
     "sidebarNoteTitle": "Smart living, made simple",
-    "sidebarNoteDescription": "Find the right devices and plan your connected home.",
+    "sidebarNoteDescription": "Demo only. Prices, ratings and partnerships are not verified.",
     "account": "My account"
   },
   "Home": {
@@ -47,12 +47,14 @@
       "imageAlt": "Modern connected home with smart-home device indicators"
     },
     "companies": {
+      "viewAll": "View all companies",
       "title": "Explore Companies",
-      "description": "Work with smart-home solution providers in one place."
+      "description": "Real company examples · demo only, no verified partnership."
     },
     "brands": {
+      "viewAll": "View all brands",
       "title": "Shop by Brand",
-      "description": "Explore smart-home brands, all in one place."
+      "description": "Real brand imagery in an illustrative catalog."
     },
     "categories": {
       "title": "Explore Categories",
@@ -65,8 +67,9 @@
       "hubs": "Hubs"
     },
     "products": {
+      "viewAll": "View all products",
       "title": "Featured Smart-Home Products",
-      "description": "A preview of the product experience. Catalog data will be connected in a later phase.",
+      "description": "Real reference images · sample prices, specs and ratings.",
       "previewLabel": "Sample catalog",
       "emptyTitle": "No matching products",
       "emptyDescription": "Try another search term to explore the sample catalog.",
@@ -115,7 +118,7 @@
   },
   "Footer": {
     "tagline": "Build a smarter, safer home with SouqSmart.",
-    "description": "Explore trusted brands, expert guidance and smart-home solutions across Egypt.",
+    "description": "Demo only. Reference imagery; no verified prices or partnerships.",
     "trustOne": "Companies and brands",
     "trustTwo": "Quotation and project support",
     "trustThree": "Connected-home solutions",
@@ -131,7 +134,7 @@
     "metaDescription": "Explore smart switches, lighting, security, sensors and connected-home devices from trusted sellers in Egypt.",
     "eyebrow": "THE SOUQSMART CATALOG",
     "title": "Find the right smart-home products",
-    "description": "Explore connected-home devices from trusted sellers. Compare key features and choose products that fit your space.",
+    "description": "Reference imagery. All specifications, prices and ratings are for demonstration only.",
     "breadcrumb": {
       "label": "Breadcrumb",
       "home": "Home",
@@ -187,7 +190,7 @@
       "badges": {
         "bestSeller": "Best seller",
         "newArrival": "New arrival",
-        "officialBrand": "Official brand"
+        "officialBrand": "Brand example"
       },
       "saveProduct": "Save product",
       "removeFromWishlist": "Remove from wishlist",
@@ -228,8 +231,8 @@
       "home": "Home",
       "products": "All products",
       "productImage": "Product image",
-      "authenticProducts": "Authentic products",
-      "qualityReviewed": "Quality reviewed",
+      "authenticProducts": "Reference image",
+      "qualityReviewed": "Sample details",
       "reviewCount": "{count} reviews",
       "soldCount": "{count}+ sold",
       "hubRequiredShort": "Hub required",
@@ -281,7 +284,7 @@
       "verifiedPurchase": "Verified purchase",
       "browseMoreProducts": "Browse more products",
       "allOffersUnavailable": "All sample seller offers are currently marked as unavailable. Stock information is illustrative.",
-      "previewData": "Preview data",
+      "previewData": "Demo specs & prices",
       "addedToCart": "Added to cart",
       "addedToQuotation": "Added to quotation"
     },
@@ -322,31 +325,31 @@
         "description": "Wi-Fi smart wall switch with touch control for three circuits, app access and voice assistant support."
       },
       "rgbBulb": {
-        "title": "Aster Smart Bulb — 10W RGB",
+        "title": "SONOFF Smart Bulb — 10W RGB",
         "description": "Color-changing smart LED bulb with app control, dimming and everyday lighting schedules."
       },
       "indoorCamera": {
-        "title": "Delta Indoor Camera — 2K",
+        "title": "Aqara Indoor Camera — 2K",
         "description": "Pan-and-tilt indoor camera with night vision, motion alerts and flexible storage options."
       },
       "smartLock": {
-        "title": "HomeLink Fingerprint Smart Door Lock",
+        "title": "Aqara Fingerprint Smart Door Lock",
         "description": "Keyless door access with fingerprint, PIN and app controls for added convenience."
       },
       "motionSensor": {
-        "title": "Hazer Zigbee Motion Sensor",
+        "title": "Shelly Zigbee Motion Sensor",
         "description": "Compact indoor motion sensor for automations, lighting routines and connected-home alerts."
       },
       "curtainMotor": {
-        "title": "Aster Wi-Fi Smart Curtain Motor",
+        "title": "Aqara Wi-Fi Smart Curtain Motor",
         "description": "Quiet motorized curtain control with app schedules and voice assistant support."
       },
       "smartHub": {
-        "title": "Hazer Multi-Protocol Smart Hub",
+        "title": "Aqara Multi-Protocol Smart Hub",
         "description": "A central controller that connects compatible smart devices and coordinates home automations."
       },
       "videoDoorbell": {
-        "title": "HomeLink 2K Video Doorbell",
+        "title": "Aqara 2K Video Doorbell",
         "description": "Connected doorbell with two-way audio, motion detection and clear day-and-night video."
       }
     },
@@ -359,7 +362,7 @@
     "home": "Home",
     "title": "Companies Directory",
     "eyebrow": "Trusted marketplace partners",
-    "description": "Explore and connect with smart-home solution providers and discover the products and services they offer across Egypt.",
+    "description": "Illustrative directory with real company names. Offers, ratings and coverage are sample data.",
     "verifiedDirectory": "Company listings are based on the current SouqSmart preview catalog.",
     "filters": {
       "title": "Filter companies",
@@ -420,39 +423,39 @@
       "description": "Try another search or clear one or more filters.",
       "reset": "Reset filters"
     },
-    "previewNote": "Preview directory — company details and availability will be verified before launch.",
+    "previewNote": "Demo only — no verified partnership. Offers, ratings and service coverage are fictional.",
     "items": {
       "hazer": {
-        "description": "Smart-home systems, touch switches and home automation solutions for Egyptian homes.",
-        "about": "Hazer offers a selection of smart-home devices and connected-home solutions through the current SouqSmart preview catalog. Product availability and service coverage are illustrative until verified."
+        "description": "Illustrative smart-home provider listing.",
+        "about": "Listing, services, ratings and offers are fictional demonstration data and do not imply a commercial relationship."
       },
       "aster": {
-        "description": "Smart lighting, curtain control and connected-home accessories.",
-        "about": "Aster products in the preview catalog focus on connected lighting, curtain control and smart-home hubs. Company information is presented for marketplace experience testing."
+        "description": "Illustrative smart-home provider listing.",
+        "about": "Listing, services, ratings and offers are fictional demonstration data and do not imply a commercial relationship."
       },
       "delta": {
-        "description": "Home security, cameras and connected protection solutions.",
-        "about": "Delta appears in the preview catalog with selected home-security and sensor products. Product and service information will be confirmed during seller onboarding."
+        "description": "Illustrative smart-home provider listing.",
+        "about": "Listing, services, ratings and offers are fictional demonstration data and do not imply a commercial relationship."
       },
       "homelink": {
-        "description": "Smart locks, video doorbells and entry-control products.",
-        "about": "HomeLink products focus on connected entry and home-security experiences, including smart locks and video doorbells in the current preview catalog."
+        "description": "Illustrative smart-home provider listing.",
+        "about": "Listing, services, ratings and offers are fictional demonstration data and do not imply a commercial relationship."
       },
       "smartnest": {
-        "description": "A smart-home retailer offering selected switches and connected devices.",
-        "about": "SmartNest is represented in the current preview catalog as a seller for selected smart-home devices. Additional company information will be added after verification."
+        "description": "Illustrative smart-home provider listing.",
+        "about": "Listing, services, ratings and offers are fictional demonstration data and do not imply a commercial relationship."
       }
     },
     "profile": {
       "metaTitle": "Company Profile",
-      "verifiedPartner": "Marketplace company profile",
+      "verifiedPartner": "Demo company listing",
       "company": "Company",
       "sections": "Company sections",
       "overview": "Company profile",
       "products": "Products ({count})",
       "brands": "Brands ({count})",
       "about": "About {company}",
-      "trustedPartner": "Marketplace company listing",
+      "trustedPartner": "Demo listing",
       "expertSupport": "Expert support",
       "installationSetup": "Installation & setup",
       "serviceAreas": "Service areas",
@@ -486,24 +489,20 @@
     "previewNote": "Brand listings are derived from products currently included in the SouqSmart preview catalog.",
     "items": {
       "avatto": {
-        "description": "Smart switches and connected control accessories for everyday home automation.",
-        "imageAlt": "AVATTO featured smart-home product"
+        "description": "Smart switches and connected controls.",
+        "imageAlt": "AVATTO illustrative product image"
       },
-      "aster": {
-        "description": "Connected lighting, curtain motors and smart-home control products.",
-        "imageAlt": "Aster featured smart-home product"
+      "aqara": {
+        "description": "Smart home controllers and security devices.",
+        "imageAlt": "Aqara illustrative product image"
       },
-      "delta": {
-        "description": "Home security and monitoring products for connected spaces.",
-        "imageAlt": "Delta featured smart-home product"
+      "sonoff": {
+        "description": "Connected lighting and automation devices.",
+        "imageAlt": "SONOFF illustrative product image"
       },
-      "homelink": {
-        "description": "Smart entry products including connected locks and video doorbells.",
-        "imageAlt": "HomeLink featured smart-home product"
-      },
-      "hazer": {
-        "description": "Smart-home hubs and sensors for connected automation systems.",
-        "imageAlt": "Hazer featured smart-home product"
+      "shelly": {
+        "description": "Connected sensors and automation devices.",
+        "imageAlt": "Shelly illustrative product image"
       }
     },
     "trust": {

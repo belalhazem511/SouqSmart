@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import Image from "next/image";
+import Image from "@/components/media/DemoImage";
 import {
   ArrowLeft,
   ArrowRight,

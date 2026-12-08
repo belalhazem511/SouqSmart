@@ -29,14 +29,14 @@ export const sampleOrders: PreviewOrder[] = [
     total: 3449,
     vendorOrders: [
       {
-        sellerName: "Hazer",
+        sellerName: "Aura",
         status: "shipped",
-        items: [{ productSlug: "avatto-3-gang-smart-switch", sellerName: "Hazer", quantity: 1, unitPrice: 1450 }],
+        items: [{ productSlug: "avatto-3-gang-smart-switch", sellerName: "Aura", quantity: 1, unitPrice: 1450 }],
       },
       {
-        sellerName: "Delta",
+        sellerName: "Aqara",
         status: "processing",
-        items: [{ productSlug: "indoor-camera-2k", sellerName: "Delta", quantity: 1, unitPrice: 1999 }],
+        items: [{ productSlug: "indoor-camera-2k", sellerName: "Aqara", quantity: 1, unitPrice: 1999 }],
       },
     ],
   },
@@ -47,14 +47,14 @@ export const sampleOrders: PreviewOrder[] = [
     total: 5649,
     vendorOrders: [
       {
-        sellerName: "Aster",
+        sellerName: "AVATTO Egypt",
         status: "delivered",
-        items: [{ productSlug: "rgb-smart-bulb-10w", sellerName: "Aster", quantity: 1, unitPrice: 399 }],
+        items: [{ productSlug: "rgb-smart-bulb-10w", sellerName: "AVATTO Egypt", quantity: 1, unitPrice: 399 }],
       },
       {
-        sellerName: "HomeLink",
+        sellerName: "SONOFF",
         status: "delivered",
-        items: [{ productSlug: "smart-door-lock", sellerName: "HomeLink", quantity: 1, unitPrice: 5250 }],
+        items: [{ productSlug: "smart-door-lock", sellerName: "SONOFF", quantity: 1, unitPrice: 5250 }],
       },
     ],
   },
@@ -70,7 +70,7 @@ export const sampleQuotations = [
     createdAt: "2026-12-02",
     property: "Apartment · New Cairo",
     status: "offersReceived" as const,
-    recipients: ["Hazer", "Aster"],
+    recipients: ["Aura", "AVATTO Egypt"],
     offerCount: 2,
   },
   {
@@ -78,7 +78,7 @@ export const sampleQuotations = [
     createdAt: "2026-11-28",
     property: "Villa · Sheikh Zayed",
     status: "waitingForOffers" as const,
-    recipients: ["HomeLink"],
+    recipients: ["SONOFF"],
     offerCount: 0,
   },
   {

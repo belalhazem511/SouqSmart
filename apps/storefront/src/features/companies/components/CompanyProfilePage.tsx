@@ -1,3 +1,5 @@
+import Image from "@/components/media/DemoImage";
+import { getDemoLogo } from "@/components/media/demo-media";
 import { ArrowRight, Building2, CheckCircle2, Headphones, MapPin, Package, ShieldCheck, Star, Tag, Wrench } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -17,7 +19,7 @@ export function CompanyProfilePage({ company }: CompanyProfilePageProps) {
     <main className={styles.page}>
       <nav className={styles.breadcrumbs} aria-label={t("breadcrumbLabel")}><Link href="/">{t("home")}</Link><span>/</span><Link href="/companies">{t("title")}</Link><span>/</span><span aria-current="page">{company.name}</span></nav>
       <header className={styles.profileHero}>
-        <div className={styles.profileLogo} data-tone={company.tone}>{company.initial}</div>
+        <div className={styles.profileLogo} data-tone={company.tone}>{getDemoLogo(company.name) ? <Image src={getDemoLogo(company.name)!} alt={company.name} width={144} height={144} /> : company.initial}</div>
         <div className={styles.profileHeroCopy}>
           <span className={styles.eyebrow}>{t("profile.verifiedPartner")}</span>
           <h1>{company.name}</h1>

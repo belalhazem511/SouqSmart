@@ -1,6 +1,7 @@
 "use client";
 
-import Image from "next/image";
+import Image from "@/components/media/DemoImage";
+import { getDemoLogo } from "@/components/media/demo-media";
 import { useMemo, useState } from "react";
 import { ArrowRight, Building2, MapPin, Package, Search, ShieldCheck, SlidersHorizontal, Star, Tag, Wrench } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -108,7 +109,7 @@ export function CompaniesDirectoryPage() {
           {filteredCompanies.map((company) => (
             <article className={styles.companyCard} key={company.slug}>
               <div className={styles.companyCardTop}>
-                <span className={styles.companyMark} data-tone={company.tone}>{company.initial}</span>
+                <span className={styles.companyMark} data-tone={company.tone}>{getDemoLogo(company.name) ? <Image src={getDemoLogo(company.name)!} alt={company.name} width={96} height={96} /> : company.initial}</span>
                 <div className={styles.companyIdentity}><h3>{company.name}<Building2 size={15} /></h3><span><MapPin size={13} />{t(`cities.${company.city}`)}</span></div>
                 <span className={styles.rating}><Star size={14} fill="currentColor" />{company.rating.toFixed(1)}</span>
               </div>
