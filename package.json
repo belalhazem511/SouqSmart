@@ -19,9 +19,9 @@
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",
     "db:logs": "docker compose logs -f postgres",
-    "db:migrate": "dotnet ef database update --project apps/api/src/Infrastructure/SouqSmart.Infrastructure --startup-project apps/api/src/Presentation/SouqSmart.API",
-    "db:migrate:add": "dotnet ef migrations add --project apps/api/src/Infrastructure/SouqSmart.Infrastructure --startup-project apps/api/src/Presentation/SouqSmart.API",
-    "db:migrate:status": "dotnet ef migrations list --project apps/api/src/Infrastructure/SouqSmart.Infrastructure --startup-project apps/api/src/Presentation/SouqSmart.API"
+    "db:migrate": "cd apps/api && dotnet ef database update --project src/Infrastructure/SouqSmart.Infrastructure --startup-project src/Presentation/SouqSmart.API",
+    "db:migrate:add": "cd apps/api && dotnet ef migrations add --project src/Infrastructure/SouqSmart.Infrastructure --startup-project src/Presentation/SouqSmart.API",
+    "db:migrate:status": "cd apps/api && dotnet ef migrations list --project src/Infrastructure/SouqSmart.Infrastructure --startup-project src/Presentation/SouqSmart.API"
   },
   "devDependencies": {
     "prettier": "catalog:"
