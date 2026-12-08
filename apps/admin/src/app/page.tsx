@@ -1,8 +1,5 @@
-export default function Home() {
-  return (
-    <main>
-      <h1>Souq Smart Admin</h1>
-      <p>Admin application foundation.</p>
-    </main>
-  );
+import { redirect } from "next/navigation";
+
+export default function AdminRootPage() {
+  redirect("/en");
 }
