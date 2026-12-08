@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import "../globals.css";
 import { StorefrontChrome } from "@/components/layout/StorefrontChrome";
 import { StorefrontFooter } from "@/components/layout/StorefrontFooter";
+import { CustomerExperienceProvider } from "@/features/customer-experience/state/CustomerExperienceProvider";
 import { routing } from "@/i18n/routing";
 
 type LocaleLayoutProps = {
@@ -52,9 +53,11 @@ export default async function LocaleLayout({
     <html lang={locale} dir={direction}>
       <body>
         <NextIntlClientProvider messages={messages}>
-          <StorefrontChrome footer={<StorefrontFooter />}>
-            {children}
-          </StorefrontChrome>
+          <CustomerExperienceProvider>
+            <StorefrontChrome footer={<StorefrontFooter />}>
+              {children}
+            </StorefrontChrome>
+          </CustomerExperienceProvider>
         </NextIntlClientProvider>
       </body>
     </html>
