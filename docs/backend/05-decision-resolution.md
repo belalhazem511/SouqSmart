@@ -146,7 +146,7 @@ Migration ownership does not change: every accepted route reads or writes tables
 | G-01 fallback 404 envelope | **closed in S1** (aligned to `ErrorResponse`, `ROUTE_NOT_FOUND`); the existing test is updated |
 | G-05 warnings as errors | **closed in S1** (`TreatWarningsAsErrors=true`) |
 | G-10 unique violation → `409` | **closed in S1** (DbContext-level mapping for S1 constraints) |
-| PA-55…PA-57 | accepted, **implemented in S2** (fail closed with `503 STORAGE_NOT_CONFIGURED` until a provider is chosen, OD-25) |
+| PA-55…PA-57 | accepted, **implemented in S2** (fail closed with `503 STORAGE_NOT_CONFIGURED` until a deployment configures storage; ADR-12 makes the vendor deployment configuration, so OD-25 stays closed — see `docs/handoff/phase-6-s2-readiness-audit.md`) |
 | Two-factor **enrolment** | **closed in Phase 5.1** — PA-08 (`2fa/setup`) and PA-09 (`2fa/enable`) are accepted and implemented in S1. A privileged account without a factor gets a setup-only session (no roles, no permissions); a code is accepted once per 30 s step |
 | Rate limiting (OD-39, ADR-13) | **closed in Phase 5.2** — token buckets per address and per account on every credential route, `429 RATE_LIMITED` + `Retry-After`, limits in configuration. Per-route quotas of `02-api-contract.md` §9 are unified into one pair; the divergence is recorded in the contract |
 | Two-factor **recovery** | **closed in Phase 5.2** — 10 single-use codes issued once at enrolment, stored as `SHA-256(userId + code)`, consumed by one conditional `UPDATE`, `POST /auth/recover-2fa` sign-in path that revokes every session. ADR-15 |

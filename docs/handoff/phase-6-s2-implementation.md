@@ -43,7 +43,7 @@ Scope: **S2 only**. S3 and later slices are not started.
 | CREATE | `apps/api/src/Infrastructure/.../Persistence/Configurations/CompanyConfigurations.cs` | snake_case, indexes, partial uniques, checks |
 | MODIFY | `apps/api/src/Infrastructure/.../Persistence/SouqSmartDbContext.cs` | seven `DbSet`s |
 | CREATE | `apps/api/src/Infrastructure/.../Persistence/Stores/CompanyStore.cs` | EF implementation of `ICompanyStore` + `IFileAssetStore` |
-| CREATE | `apps/api/src/Infrastructure/.../Security/UnconfiguredFileStorage.cs` | fail-closed storage adapter (no provider chosen, OD-25) |
+| CREATE | `apps/api/src/Infrastructure/.../Security/UnconfiguredFileStorage.cs` | fail-closed storage adapter (no provider configured; vendor is deployment configuration, ADR-12) |
 | MODIFY | `apps/api/src/Infrastructure/.../Persistence/UniqueViolationMapper.cs` | company indexes → documented codes |
 | MODIFY | `apps/api/src/Infrastructure/SouqSmart.Infrastructure/DependencyInjection.cs` | register the two stores and the storage port |
 | CREATE | `apps/api/src/Infrastructure/.../Persistence/Migrations/*_CompaniesAndMembership.cs` | **the S2 migration only** (7 tables + `sessions.active_company_id`) |
@@ -71,7 +71,7 @@ Scope: **S2 only**. S3 and later slices are not started.
 
 **Verification:** release build; full suite (HTTP + database); migration on a fresh disposable PostgreSQL; second run; `has-pending-model-changes`; migration includes **only** S2 tables; route inventory test.
 
-**Out of scope:** S3+, offers, products, brand/category requests, selling status, member invitations (PA-21 deferred), application revisions listing (PA-02 deferred), object storage provider (OD-25 open — the three file routes validate and fail closed, documented).
+**Out of scope:** S3+, offers, products, brand/category requests, selling status, member invitations (PA-21 deferred), application revisions listing (PA-02 deferred), object storage provider (ADR-12: the vendor is deployment configuration, so OD-25 stays closed and no provider is configured; the three file routes validate and fail closed, documented).
 
 \* 186 + 15 = 201; the file routes were already counted in the 186 because PA-55…PA-57 were accepted in Phase 5, so the official total stays **186** and S1 23 + S2 15 = 38.
 
@@ -85,7 +85,7 @@ Scope: **S2 only**. S3 and later slices are not started.
 4. **Isolation.** Every vendor query filters by `caller.ActiveCompanyId`. A path id that is not the caller's company is `404`, identical to a missing row.
 5. **Locking.** `PATCH /vendor/profile` answers `409 ILLEGAL_STATE_TRANSITION` while `PendingReview`.
 6. **Submission order.** `POST /vendor/application` checks the state machine before the document set, so a rejected company answers `409 ILLEGAL_STATE_TRANSITION` (reopen first, A-1/PA-03) and not `409 DOCUMENT_REQUIRED`.
-7. **Files.** No storage provider is chosen (OD-25). The three routes implement validation, ownership and isolation, and the upload/read URL step fails closed with `503 STORAGE_NOT_CONFIGURED`. A `FileAsset` row created out of band is enough for `POST /vendor/documents`, which is how the vendor tests exercise the flow. This is the same pattern as `/auth/google` → `OAUTH_NOT_CONFIGURED`.
+7. **Files.** No storage is configured yet (ADR-12): the vendor is deployment configuration, not an open decision, and none is registered. The three routes implement validation, ownership and isolation, and the upload/read URL step fails closed with `503 STORAGE_NOT_CONFIGURED`. A `FileAsset` row created out of band is enough for `POST /vendor/documents`, which is how the vendor tests exercise the flow. This is the same pattern as `/auth/google` → `OAUTH_NOT_CONFIGURED`.
 
 ---
 
@@ -106,6 +106,8 @@ Scope: **S2 only**. S3 and later slices are not started.
 The verification server was a throwaway portable PostgreSQL 16.4 on `127.0.0.1:55432` created for this phase and removed afterwards. Each database test makes and drops its own database (`PostgresFixture`). No hosted database was touched.
 
 **CI: configured, not executed.** `.github/workflows/api.yml` still runs the database step, but the minimum database-test count it enforces is 15 while the suite now has 22. The threshold was **not** raised in this commit, so CI stays green for the wrong reason (it can pass with the S2 database tests silently deleted). This is recorded as a follow-up, not as a passing check — no GitHub Actions run exists for this commit, and **no CI result is claimed**.
+
+**Resolved by the S2 readiness audit** (`docs/handoff/phase-6-s2-readiness-audit.md`): the gate now reads the expected count from `apps/api/tests/SouqSmart.Tests/database-test-baseline.txt` (22), asserts the `Database` category in the report, asserts nothing was skipped, and fails when PostgreSQL is unreachable. Still no GitHub Actions run exists; the gate was exercised locally against a real TRX report.
 
 ## 4. Files
 
@@ -166,9 +168,9 @@ Changed S1 tests (behaviour preserved, assertions widened to the new slice):
 
 ## 8. Known gaps, deferred work, risks
 
-1. **CI**: the threshold of 15 database tests is stale (22 now) — raise it in the CI follow-up; no Actions run exists for this commit.
+1. **CI**: ~~the threshold of 15 database tests is stale (22 now)~~ — **fixed in the S2 readiness audit**: the count comes from `apps/api/tests/SouqSmart.Tests/database-test-baseline.txt`. No Actions run exists for this commit, so CI is still configured-not-proven.
 2. **Per-route rate-limit quotas** (`02-api-contract.md` §9): still one address bucket plus one user bucket. Unchanged from S1 and still a documented divergence.
-3. **Storage (OD-25)**: uploads cannot succeed until a provider is chosen; the routes are correct but unusable end to end. `file_assets` scan state is untouched by S2.
+3. **Storage (ADR-12 / OD-25 closed)**: uploads cannot succeed until a deployment configures a provider; the routes are correct but unusable end to end. `file_assets` scan state is untouched by S2.
 4. **PA-12 / PA-13 / PA-21**: the admin cannot ask for changes, cannot review a single document, and cannot invite members. `ChangesRequested` therefore cannot be reached yet.
 5. **Company address** is three area names, not an address row (S5, when company addresses join the address book).
 6. **`productCount`** is a constant `0` until S3/S5.

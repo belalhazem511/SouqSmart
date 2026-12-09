@@ -265,6 +265,17 @@ Closures recorded in `docs/backend/open-decisions.md` in the same phase; this fi
 
 **Implementation.** `IFileStorage` + `FileAsset` configuration; normalized columns + GIN indexes in the catalog migration; query path in the catalog slice.
 
+**Implementation status after S2 (2026-12-08) — four separate things, often confused:**
+
+| Layer | State after S2 |
+|---|---|
+| **Storage architecture** (this ADR) | **Decided and closed.** Private storage behind `IFileStorage`, `FileAsset` metadata, signed URLs ≤5 min, scan state, ownership re-checked on every read, no public documents. |
+| **Storage provider** (S3-compatible or another vendor) | **Not selected, and not an open decision.** The decision text above makes the vendor deployment configuration: no business rule, route or test depends on the answer. OD-25 stays closed. |
+| **Deployment configuration** | **Empty in S2.** No endpoint, bucket or credential is configured, so `DependencyInjection` registers `UnconfiguredFileStorage`. Nothing is read from configuration yet. |
+| **Upload implementation** | **Route contract complete, not usable end to end.** The three routes validate (purpose, MIME, size), check ownership and isolation, then fail closed with `503 STORAGE_NOT_CONFIGURED` before writing a row. The same pattern as `/auth/google` → `OAUTH_NOT_CONFIGURED`. |
+
+Consequences for later slices: a deployment that configures a provider replaces one adapter registration and needs no route, DTO or handler change; until then every route that would hand out a signed URL answers `503`. S2 therefore does **not** deviate from this ADR and **no superseding ADR is required**. Selecting a commercial provider is a project requirement that does not exist yet.
+
 ---
 
 ## ADR-13 — CORS allow-list and built-in rate limiting

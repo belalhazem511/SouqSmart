@@ -61,6 +61,27 @@ jobs:
       - name: Build
         run: dotnet build SouqSmart.slnx -c Release --no-restore
 
+      # The service has a health check, but a run must still fail loudly when the database is
+      # gone instead of reporting "0 tests" or a connection error from inside the fixture.
+      - name: PostgreSQL is reachable
+        run: |
+          check() {
+            if command -v pg_isready >/dev/null 2>&1; then
+              pg_isready -h 127.0.0.1 -p 5432 -U souqsmart_test -d postgres
+            else
+              (exec 3<>/dev/tcp/127.0.0.1/5432) 2>/dev/null
+            fi
+          }
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            if check; then
+              echo "PostgreSQL is reachable on 127.0.0.1:5432"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "::error::PostgreSQL is not reachable; the database suite cannot run."
+          exit 1
+
       - name: Database tests (PostgreSQL)
         run: >
           dotnet test SouqSmart.slnx -c Release --no-build
@@ -69,12 +90,41 @@ jobs:
           --logger "trx;LogFileName=database.trx"
           --results-directory test-results
 
-      # A filter that matches nothing exits 0, which would hide a suite that never ran.
-      - name: Fail when the database suite did not execute
+      # A filter that matches nothing exits 0, which would hide a suite that never ran. The
+      # expected count has exactly one source: tests/SouqSmart.Tests/database-test-baseline.txt,
+      # updated by the slice that changes the number of database tests.
+      - name: Fail when the database suite did not execute as expected
         run: |
-          total=$(grep -o 'total="[0-9]*"' test-results/database.trx | head -1 | grep -o '[0-9]*')
-          echo "database tests executed: ${total:-0}"
-          test "${total:-0}" -ge 15
+          baseline=tests/SouqSmart.Tests/database-test-baseline.txt
+          report=test-results/database.trx
+
+          expected=$(grep -vE '^[[:space:]]*(#|$)' "$baseline" | tr -d '\r[:space:]' || true)
+          case "$expected" in
+            ''|*[!0-9]*) echo "::error::$baseline must contain one integer."; exit 1 ;;
+          esac
+
+          if [ ! -f "$report" ]; then
+            echo "::error::No report at $report; the database suite did not run."
+            exit 1
+          fi
+
+          counters=$(grep -o '<Counters[^>]*>' "$report" | head -1 || true)
+          counter() { printf '%s' "$counters" | grep -o " $1=\"[0-9]*\"" | head -1 | grep -o '[0-9]*' || true; }
+
+          total=$(counter total)
+          executed=$(counter executed)
+          passed=$(counter passed)
+          failed=$(counter failed)
+          # A TRX report does not carry test traits, so the category is proven by the test
+          # classes: every database test sits in a *.Database.* namespace next to its fixture.
+          database_classes=$(grep -o 'className="[^"]*"' "$report" | grep -c '\.Database\.' || true)
+
+          echo "baseline=$expected total=${total:-0} executed=${executed:-0} passed=${passed:-0} failed=${failed:-0} database-classes=$database_classes"
+
+          test "${total:-0}" -ge "$expected" || { echo "::error::Expected at least $expected database tests, the report has ${total:-0}."; exit 1; }
+          test "${executed:-0}" -ge "$expected" || { echo "::error::Only ${executed:-0} of the expected $expected database tests executed (the rest were skipped)."; exit 1; }
+          test "${failed:-0}" -eq 0 || { echo "::error::${failed} database tests failed."; exit 1; }
+          test "$database_classes" -ge "${total:-0}" || { echo "::error::Only $database_classes of ${total:-0} tests come from a *.Database test class; the Database category did not select the expected suite."; exit 1; }
 
       - name: Unit and integration tests
         run: >

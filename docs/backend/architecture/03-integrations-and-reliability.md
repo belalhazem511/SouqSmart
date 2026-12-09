@@ -19,7 +19,7 @@ Every external system sits behind an **application-declared port**, implemented 
 | Port | Direction | Sync or async | Provider status |
 |---|---|---|---|
 | `IPaymentGateway` | API → provider, provider → webhook | initiate sync, settle async | **not selected** (`TBD(OD-03)`); COD and bank transfer are methods, not providers |
-| `IFileStorage` | API ↔ object storage | sync metadata + signed URL, async scan | class decided (private object storage, `FileAsset`, signed URLs); vendor `TBD(OD-25)` |
+| `IFileStorage` | API ↔ object storage | sync metadata + signed URL, async scan | class decided (private object storage, `FileAsset`, signed URLs); vendor **not selected — deployment configuration per ADR-12, not an open decision**; S2 registers `UnconfiguredFileStorage`, so signed-URL routes answer `503 STORAGE_NOT_CONFIGURED` |
 | `IEmailSender` | API → provider | **async via outbox** | not selected (`TBD(OD-37)`) |
 | `ISmsSender` | API → provider | async, behind a flag | not selected, feature-gated |
 | `IPdfGenerator` | in-process or provider | async (outbox job) | implementation detail, `TBD(OD-38)` |
