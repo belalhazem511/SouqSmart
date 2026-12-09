@@ -19,6 +19,12 @@ public interface IIdentityStore
 
     Task<IReadOnlyCollection<string>> GetRoleCodesAsync(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Grants a role if the user does not hold it yet. Idempotent; used when an operator gives a
+    /// user a company, because company permission depends on the `Vendor` role as well.
+    /// </summary>
+    Task EnsureRoleAsync(Guid userId, string roleCode, DateTimeOffset now, CancellationToken cancellationToken);
+
     Task<CustomerProfile?> FindCustomerProfileAsync(Guid userId, CancellationToken cancellationToken);
 
     Task<BusinessProfile?> FindBusinessProfileAsync(Guid userId, CancellationToken cancellationToken);

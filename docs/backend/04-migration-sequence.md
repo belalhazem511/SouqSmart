@@ -2,7 +2,7 @@
 
 Status: **plan** · Date: 2026-12-08 · Companion: `04-implementation-slices.md`, `04-dependency-graph.md`
 
-Planning only. **No migration is created or applied in this phase.** The hosted database is not touched.
+Planning baseline. Migrations 1–3 are now **implemented** (S1: 1–2, S2: 3); rows 4–13 are still plan only. The hosted database is not touched — every verification ran on a disposable PostgreSQL.
 
 ---
 
@@ -39,7 +39,7 @@ Consequence: the **first** migration is a real schema creation, not a baseline. 
 | # | Migration | Slice | Creates | Key constraints created here |
 |---|---|---|---|---|
 | 1 | `InitialIdentityAndPlatform` | S1 | `user_accounts`, `roles`, `user_roles`, `sessions`, `verification_tokens`, `customer_profiles`, `business_profiles`, `addresses`, `audit_logs`, `system_settings`, `notifications`, `file_assets` | unique `lower(email)`, unique `phone` (partial), unique `token_hash` on session and token, unique `(user_id, role_id)`, FK `created_by`/`updated_by` |
-| 2 | `CompaniesAndMembership` | S2 | `companies`, `company_types`, `company_documents`, `company_badges`, `service_areas`, `company_approval_reviews`, `company_memberships` **+ column `sessions.active_company_id`** | unique `slug`, partial unique `tax_registration_number` / `commercial_register_number`, unique `(company_id, user_id)` membership, **partial unique one active owner per company**, FK for the new session column |
+| 2 | `CompaniesAndMembership` — **applied and verified** | S2 | `companies`, `company_types`, `company_documents`, `company_badges`, `service_areas`, `company_approval_reviews`, `company_memberships` **+ column `sessions.active_company_id`** | unique `slug`, partial unique `tax_registration_number` / `commercial_register_number`, unique `(company_id, user_id)` membership, **partial unique one active owner per company**, FK for the new session column |
 | 3 | `CatalogCore` | S3 | `products`, `product_variants`, `product_media`, `brands`, `categories`, `attributes`, `category_attributes`, `attribute_values` | unique `sku`, partial unique `barcode`, **partial unique one default variant** and **one primary image**, unique `(parent_id, slug)` category, unique attribute `code`, `jsonb` `attributes` on variants, **GIN `jsonb_path_ops`** + `pg_trgm` indexes (ADR-12) |
 | 4 | `CatalogGovernance` | S4 | `product_review_requests`, `brand_requests`, `category_requests`, `product_import_jobs`, `compatibility_rules`, `product_compatibilities` | unique `(product_id, revision)`, unique `(source_variant, target_variant, rule_type)`, FK to `brands`/`categories` (created empty by the request) |
 | 5 | `OffersInventoryAndReservations` | S5 | `seller_offers`, `inventories`, `inventory_transactions`, `inventory_reservations`, `stock_alerts`, `commission_rules` | **partial unique `(variant_id, company_id) WHERE archived_at IS NULL`**, check `price > 0`, `compare_at_price > price`, `min_order_quantity >= 1`, **check `quantity_reserved <= quantity_on_hand`** and both `>= 0`, **partial index `(expires_at) WHERE status='Active'`** (A-8) |

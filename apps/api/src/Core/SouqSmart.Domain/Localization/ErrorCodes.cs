@@ -26,4 +26,19 @@ public static class ErrorCodes
     public const string CsrfFailed = "CSRF_FAILED";
     public const string OAuthNotConfigured = "OAUTH_NOT_CONFIGURED";
     public const string RateLimited = "RATE_LIMITED";
+
+    // Companies and vendor onboarding (S2). Codes enter this list only with the slice that raises them.
+    public const string MembershipRequired = "MEMBERSHIP_REQUIRED";
+    public const string CompanyNotActive = "COMPANY_NOT_ACTIVE";
+    public const string DocumentRequired = "DOCUMENT_REQUIRED";
+    public const string IllegalStateTransition = "ILLEGAL_STATE_TRANSITION";
+    public const string ApplicationAlreadySubmitted = "APPLICATION_ALREADY_SUBMITTED";
+    public const string ConcurrencyConflict = "CONCURRENCY_CONFLICT";
+    public const string PreconditionRequired = "PRECONDITION_REQUIRED";
+    public const string OwnerAlreadyExists = "OWNER_ALREADY_EXISTS";
+    public const string InvalidFilter = "INVALID_FILTER";
+    public const string InvalidSort = "INVALID_SORT";
+    public const string StorageNotConfigured = "STORAGE_NOT_CONFIGURED";
+    public const string PayloadTooLarge = "PAYLOAD_TOO_LARGE";
+    public const string UnsupportedMediaType = "UNSUPPORTED_MEDIA_TYPE";
 }

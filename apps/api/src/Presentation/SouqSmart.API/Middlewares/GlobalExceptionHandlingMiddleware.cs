@@ -140,6 +140,20 @@ public class GlobalExceptionHandlingMiddleware(RequestDelegate next)
         [ErrorCodes.TwoFactorAlreadyEnabled] = StatusCodes.Status409Conflict,
         [ErrorCodes.RoleSwitchNotPermitted] = StatusCodes.Status403Forbidden,
         [ErrorCodes.OAuthNotConfigured] = StatusCodes.Status400BadRequest,
+        [ErrorCodes.MembershipRequired] = StatusCodes.Status403Forbidden,
+        [ErrorCodes.CompanyNotActive] = StatusCodes.Status403Forbidden,
+        [ErrorCodes.DocumentRequired] = StatusCodes.Status409Conflict,
+        [ErrorCodes.IllegalStateTransition] = StatusCodes.Status409Conflict,
+        [ErrorCodes.ApplicationAlreadySubmitted] = StatusCodes.Status409Conflict,
+        [ErrorCodes.ConcurrencyConflict] = StatusCodes.Status409Conflict,
+        [ErrorCodes.OwnerAlreadyExists] = StatusCodes.Status409Conflict,
+        [ErrorCodes.PreconditionRequired] = StatusCodes.Status428PreconditionRequired,
+        [ErrorCodes.ValidationError] = StatusCodes.Status400BadRequest,
+        [ErrorCodes.InvalidFilter] = StatusCodes.Status400BadRequest,
+        [ErrorCodes.InvalidSort] = StatusCodes.Status400BadRequest,
+        [ErrorCodes.PayloadTooLarge] = StatusCodes.Status413PayloadTooLarge,
+        [ErrorCodes.UnsupportedMediaType] = StatusCodes.Status415UnsupportedMediaType,
+        [ErrorCodes.StorageNotConfigured] = StatusCodes.Status503ServiceUnavailable,
     };
 
     private static int MapStatus(AppException exception) => exception switch

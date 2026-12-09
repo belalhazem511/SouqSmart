@@ -1,5 +1,7 @@
 # Contract — Companies & vendor profile (11 routes)
 
+**Implementation status: shipped in S2** (2026-12-08, migration `CompaniesAndMembership`, see `docs/handoff/phase-6-s2-implementation.md`). Divergences are listed under [Implemented notes](#implemented-notes-s2).
+
 Owner modules: `01-domain-model-companies.md`, `01-domain-model-approvals.md`, `01-domain-model-proposed-additions.md` (`CompanyMembership`, `FileAsset`, `CategoryRequest`).
 
 Entities: `Company`, `CompanyType`, `CompanyDocument`, `CompanyBadge`, `ServiceArea`, `CompanyMembership`, `CompanyApprovalReview`, `BrandRequest`, `CategoryRequest`, `Brand`, `Category`, `FileAsset`, `Review`, `Product`, `SellerOffer`.
@@ -228,3 +230,21 @@ Notes: `CategoryRequest` is an OD-29 addition; the spec's registry had the route
 | INV / RACE | INV-02, INV-03; a paused company's items in a cart must be rejected at checkout with `CART_ITEM_UNAVAILABLE` (RACE-10) |
 
 Notes: explicit design decision — pause is a **selling flag**, not a status transition, because a vendor-initiated pause must be reversible without admin involvement while admin `Suspend` is a policy action. Existing customer orders continue to fulfilment; only new sales stop. `affectedOffers` is a count, not a list (the offers are visible via `GET /vendor/offers`).
+
+---
+
+## Implemented notes (S2)
+
+Shipped 2026-12-08 in slice S2. The 11 routes exist exactly as specified above; these are the
+points where the implementation is narrower than the contract text, and why.
+
+| Point | Implementation | Why |
+|---|---|---|
+| `CompanyDetailDto.address` | three names — `{ governorate, city, district }` | S1's `Address` entity is a **user** address; a company address is stored on `companies` as three area names until the address book gains company rows (S5). There is no `AddressDto` reuse because the shapes are not the same. |
+| `productCount` | always `0` | `Product`/`SellerOffer` arrive in S3/S5; a computed count would be a lie today. |
+| `getById` | accepts a company **id or slug** | The route is `GET /companies/:id`; a slug is accepted because public links use it. A non-approved company answers `404` with the same body as a missing one. |
+| `GET /companies` filters | `companyTypeId`, `governorate`, `q`, page/sort only | The remaining documented filters depend on S5 selling data. |
+| `PATCH /vendor/profile` on a suspended company | `403 COMPANY_NOT_ACTIVE` | Reading stays `200` so the vendor can see the status and the reason. |
+| `POST /vendor/documents` with a file that is not a company document of the caller's company | `400 VALIDATION_ERROR` | A foreign file must not confirm that the file exists elsewhere (INV-02). |
+| `POST /vendor/application` on a `Rejected` company | `409 ILLEGAL_STATE_TRANSITION` | A-1/PA-03: `POST /vendor/application/reopen` performs `Rejected → Draft`, then submit. The state machine answers before the document set. |
+| `GET /companies/:id/products` | not part of S2 | It belongs to S3 (the catalog owns products). |

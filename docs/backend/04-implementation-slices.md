@@ -84,6 +84,8 @@ Phase 3 documents used slice labels as hints ("Slice: S4 Cart, checkout & orders
 
 ## S2 — Companies & vendor onboarding
 
+**Status: implemented** (2026-12-08, migration `CompaniesAndMembership`, handoff `docs/handoff/phase-6-s2-implementation.md`). 15 routes = 11 in the table below + PA-03 + PA-55…PA-57; 7 tables + 1 column.
+
 **Goal.** A vendor applies, uploads documents, is reviewed, and becomes an approved company whose members can act in vendor mode.
 
 **Owning modules.** Companies, Approvals (company), CompanyMembership.
@@ -420,7 +422,7 @@ Phase 3 documents used slice labels as hints ("Slice: S4 Cart, checkout & orders
 | Slice | Entities | Routes | Migration | Ships when |
 |---|---:|---:|---|---|
 | S1 Identity & platform | 13 | 23 | `InitialIdentityAndPlatform` + `TwoFactorRecoveryCodes` | first |
-| S2 Companies & onboarding | 7 (+1 column) | 15 | `CompaniesAndMembership` | after S1 |
+| S2 Companies & onboarding | 7 (+1 column) | 15 | `CompaniesAndMembership` — **applied** | after S1 — **done** |
 | S3 Catalog core | 8 | 10 | `CatalogCore` | after S1; parallel with S2 |
 | S4 Catalog governance | 6 | 17 | `CatalogGovernance` | after S2+S3 |
 | S5 Offers & inventory | 6 | 9 | `OffersInventoryAndReservations` | after S3+S4 (+S2 for selling) |

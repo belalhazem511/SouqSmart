@@ -36,6 +36,18 @@ public sealed class AuthorizationTests : IClassFixture<S1TestHost>
         { "POST", "/api/v1/auth/logout" },
         { "POST", "/api/v1/auth/2fa/setup" },
         { "POST", "/api/v1/auth/2fa/enable" },
+        { "GET", "/api/v1/vendor/profile" },
+        { "PATCH", "/api/v1/vendor/profile" },
+        { "POST", "/api/v1/vendor/documents" },
+        { "POST", "/api/v1/vendor/application" },
+        { "POST", "/api/v1/vendor/application/reopen" },
+        { "GET", "/api/v1/admin/companies" },
+        { "POST", "/api/v1/admin/companies" },
+        { "POST", $"/api/v1/admin/companies/{Guid.NewGuid()}/approve" },
+        { "POST", $"/api/v1/admin/companies/{Guid.NewGuid()}/reject" },
+        { "PATCH", $"/api/v1/admin/companies/{Guid.NewGuid()}/status" },
+        { "POST", "/api/v1/files/uploads" },
+        { "GET", $"/api/v1/files/{Guid.NewGuid()}" },
     };
 
     [Theory]

@@ -23,6 +23,15 @@ public static class UniqueViolationMapper
         ["ix_customer_profiles_user_id"] = ErrorCodes.Conflict,
         ["ux_addresses_default_shipping"] = ErrorCodes.Conflict,
         ["ix_business_profiles_tax_number"] = ErrorCodes.Conflict,
+        ["ix_companies_slug"] = ErrorCodes.Conflict,
+        ["ix_companies_tax_number"] = ErrorCodes.Conflict,
+        ["ix_companies_commercial_register"] = ErrorCodes.Conflict,
+        ["ix_company_memberships_company_user"] = ErrorCodes.Conflict,
+        ["ux_company_memberships_active_owner"] = ErrorCodes.OwnerAlreadyExists,
+        ["ix_company_documents_unique_file"] = ErrorCodes.Conflict,
+        ["ix_service_areas_unique"] = ErrorCodes.Conflict,
+        ["ix_company_badges_unique"] = ErrorCodes.Conflict,
+        ["ix_company_approval_reviews_company_revision"] = ErrorCodes.Conflict,
     };
 
     /// <summary>

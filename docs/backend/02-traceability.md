@@ -308,3 +308,16 @@ Declared in `02-api-contract.md` §5 but **not referenced by any route contract*
 | `RETURN_NOT_INSPECTED` | Unused | Needed by PA-44 (`inspect`) |
 
 Every other declared code is referenced by at least one route. The rule stands: a code enters `ErrorCodes` only with the slice that raises it, and `ErrorMessages` must carry both locales.
+
+## 7. Implemented slices (traceability of what exists)
+
+The tables above trace the **spec**. As slices ship, this section records which of them the
+code now implements, and where the proof lives.
+
+| Slice | Routes served | Tables | Proof |
+|---|---|---|---|
+| S1 Identity & platform | 23 | 13 (+`two_factor_recovery_codes` in the second S1 migration) | `S1/SchemaAndRoutesTests`, `S1/Database/PersistenceConstraintTests`, `docs/handoff/phase-5-s1-final-hardening.md` |
+| S2 Companies & vendor onboarding | 15 (11 contract + PA-03 + PA-55…PA-57) | 7 + `sessions.active_company_id` | `S1/SchemaAndRoutesTests` (38 routes, 20 tables), `S2/*`, `S2/Database/CompanyConstraintTests`, `docs/handoff/phase-6-s2-implementation.md` |
+
+S1 23 + S2 15 = **38** routes served. The official total stays **186** because PA-55…PA-57 were
+already counted in it. Later slices add rows here; the spec tables above are not rewritten.

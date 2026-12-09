@@ -19,6 +19,29 @@ public static class Permissions
     /// <summary>Declared for S2 (`GET /admin/companies`); no S1 route requires it.</summary>
     public const string AdminCompaniesReview = "admin.companies.review";
 
+    /// <summary>S2: create a company on a vendor's behalf (never approve it).</summary>
+    public const string AdminCompaniesWrite = "admin.companies.write";
+
+    /// <summary>S2: suspend, reinstate or archive a company.</summary>
+    public const string AdminCompaniesManage = "admin.companies.manage";
+
+    /// <summary>S2: read the caller's own company application and documents (vendor mode).</summary>
+    public const string VendorProfileRead = "vendor.profile.read";
+
+    /// <summary>S2: change the caller's own company profile (owner or manager).</summary>
+    public const string VendorProfileWrite = "vendor.profile.write";
+
+    /// <summary>S2: upload company documents (owner or manager).</summary>
+    public const string VendorDocumentSubmit = "vendor.document.submit";
+
+    /// <summary>S2: submit or reopen the company application (owner only).</summary>
+    public const string VendorApplicationSubmit = "vendor.application.submit";
+
+    /// <summary>S2: declare and read file assets the caller owns.</summary>
+    public const string FileUpload = "file.upload";
+
+    public const string FileRead = "file.read";
+
     /// <summary>Declared for S11 (support queue); no S1 route requires it.</summary>
     public const string StaffSupportQueue = "staff.support.queue";
 
@@ -33,6 +56,14 @@ public static class Permissions
         AccountSwitchCustomer,
         AccountSwitchVendor,
         AdminCompaniesReview,
+        AdminCompaniesWrite,
+        AdminCompaniesManage,
+        VendorProfileRead,
+        VendorProfileWrite,
+        VendorDocumentSubmit,
+        VendorApplicationSubmit,
+        FileUpload,
+        FileRead,
         StaffSupportQueue,
     ];
 
@@ -54,14 +85,39 @@ public static class Permissions
         AddressRead,
         AddressWrite,
         NotificationRead,
+        FileUpload,
+        FileRead,
         StaffSupportQueue,
+    ];
+
+    /// <summary>
+    /// Added on top of <see cref="VendorPermissions"/> only while the session holds a valid
+    /// company context, so a vendor id in a body can never supply it.
+    /// </summary>
+    private static readonly string[] CompanyContextPermissions =
+    [
+        VendorProfileRead,
+        VendorProfileWrite,
+        VendorDocumentSubmit,
+        VendorApplicationSubmit,
     ];
 
     private static readonly string[] VendorPermissions =
     [
         .. CustomerPermissions,
         AccountSwitchVendor,
+        FileUpload,
+        FileRead,
     ];
+
+    private static readonly string[] CustomerOnlyExtras =
+    [
+        FileUpload,
+        FileRead,
+    ];
+
+    /// <summary>Capabilities that exist only inside a validated company context.</summary>
+    public static IReadOnlyCollection<string> ForCompanyContext() => CompanyContextPermissions;
 
     /// <summary>
     /// Effective permissions for a set of role codes. Unknown codes contribute nothing.
@@ -80,6 +136,7 @@ public static class Permissions
                 case RoleCodes.BusinessBuyer:
                 case RoleCodes.ServiceProvider:
                     result.UnionWith(CustomerPermissions);
+                    result.UnionWith(CustomerOnlyExtras);
                     break;
                 case RoleCodes.Vendor:
                     result.UnionWith(VendorPermissions);

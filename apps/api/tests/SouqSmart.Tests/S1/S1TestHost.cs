@@ -46,6 +46,12 @@ public sealed class InMemoryIdentityStore : IIdentityStore
     public Task<bool> PhoneExistsAsync(string phone, CancellationToken cancellationToken) =>
         Task.FromResult(Users.Any(user => user.Phone == phone));
 
+    public Task EnsureRoleAsync(Guid userId, string roleCode, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        RoleAssignments[(userId, roleCode)] = RolesSeed.IdFor(roleCode);
+        return Task.CompletedTask;
+    }
+
     public Task<IReadOnlyCollection<string>> GetRoleCodesAsync(Guid userId, CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyCollection<string>>(
             RoleAssignments

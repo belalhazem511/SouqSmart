@@ -14,7 +14,7 @@ Read this file **first** at the start of every phase, then open the newest hando
 | 5 | [`phase-5-s1-implementation.md`](phase-5-s1-implementation.md) | COMPLETE | 2026-12-08 | A-1…A-9 decided (A-7 reservation lifecycle AM-01, A-9 Staff role AM-03); PA-55…PA-57 and 8 proposal groups accepted; **S1 implemented**: 12 tables, 1 migration, 22 routes, cookie sessions, CSRF, Staff permissions |
 | 5.1 | [`phase-5-readiness.md`](phase-5-readiness.md) | COMPLETE | 2026-12-08 | Real PostgreSQL 16.4 verification (12 tables, indexes, checks, seed, idempotent re-run); 12 database integration tests; 2FA enrolment + replay fix; timing fix; **critical fix: authorization behavior was not registered**; 133/133 tests; 185 official routes |
 | 5.2 | [`phase-5-s1-final-hardening.md`](phase-5-s1-final-hardening.md) | COMPLETE | 2026-12-08 | Rate limiting (token buckets, `429` + `Retry-After`); 2FA recovery codes (hashed, single use, new route, second S1 migration); Admin bootstrap runbook; CI PostgreSQL service with a mandatory database step; 154/154 tests; 186 official routes |
-
+| 6 | [`phase-6-s2-implementation.md`](phase-6-s2-implementation.md) | COMPLETE | 2026-12-08 | **S2 implemented**: 7 company tables + `sessions.active_company_id` (migration `CompaniesAndMembership`), A-6 company context re-validated per request, 15 routes (38 total), vendor/admin/public/file surfaces; 202/202 tests (22 database), migration verified on disposable PostgreSQL 16.4, no model drift; CI configured but not run, storage fails closed (OD-25) |
 New entries are appended at the **bottom**, never reordered or deleted.
 
 ## Required format (10 fixed sections)

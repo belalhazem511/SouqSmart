@@ -25,6 +25,7 @@ public sealed class AuthIpRateLimitMiddleware(
         "/api/v1/auth/recover-2fa",
         "/api/v1/auth/2fa/setup",
         "/api/v1/auth/2fa/enable",
+        "/api/v1/files/uploads",
     };
 
     public async Task InvokeAsync(HttpContext context, ILogger<AuthIpRateLimitMiddleware> logger)

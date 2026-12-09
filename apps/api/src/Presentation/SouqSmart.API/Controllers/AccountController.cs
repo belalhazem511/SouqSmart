@@ -38,7 +38,7 @@ public sealed class AccountController(IMediator mediator) : ControllerBase
 
     [HttpPost("switch-role")]
     public async Task<ActionResult<SwitchRoleResult>> SwitchRole(SwitchRoleRequest request, CancellationToken cancellationToken) =>
-        Ok(await mediator.Send(new SwitchRoleCommand(request.Role), cancellationToken));
+        Ok(await mediator.Send(new SwitchRoleCommand(request.Role, request.CompanyId), cancellationToken));
 
     [HttpPost("deactivate")]
     public async Task<IActionResult> Deactivate(DeactivateRequest? request, CancellationToken cancellationToken)
@@ -105,7 +105,7 @@ public sealed class AccountController(IMediator mediator) : ControllerBase
     }
 }
 
-public sealed record SwitchRoleRequest(string Role);
+public sealed record SwitchRoleRequest(string Role, Guid? CompanyId);
 
 public sealed record DeactivateRequest(string? Reason);
 

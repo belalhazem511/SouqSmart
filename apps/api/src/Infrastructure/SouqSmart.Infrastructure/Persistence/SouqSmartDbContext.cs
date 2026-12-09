@@ -31,6 +31,20 @@ public class SouqSmartDbContext(DbContextOptions<SouqSmartDbContext> options) : 
 
     public DbSet<TwoFactorRecoveryCode> TwoFactorRecoveryCodes => Set<TwoFactorRecoveryCode>();
 
+    public DbSet<Company> Companies => Set<Company>();
+
+    public DbSet<CompanyType> CompanyTypes => Set<CompanyType>();
+
+    public DbSet<CompanyMembership> CompanyMemberships => Set<CompanyMembership>();
+
+    public DbSet<CompanyDocument> CompanyDocuments => Set<CompanyDocument>();
+
+    public DbSet<CompanyBadge> CompanyBadges => Set<CompanyBadge>();
+
+    public DbSet<ServiceArea> ServiceAreas => Set<ServiceArea>();
+
+    public DbSet<CompanyApprovalReview> CompanyApprovalReviews => Set<CompanyApprovalReview>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(SouqSmartDbContext).Assembly);

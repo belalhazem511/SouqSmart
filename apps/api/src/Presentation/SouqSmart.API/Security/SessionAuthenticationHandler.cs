@@ -3,6 +3,7 @@ using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 using SouqSmart.Application.Common.Abstractions;
+using SouqSmart.Domain.Enums;
 using SouqSmart.Domain.Security;
 
 namespace SouqSmart.API.Security;
@@ -12,12 +13,18 @@ namespace SouqSmart.API.Security;
 /// Roles and permissions are read from the database, so a revoked session, a suspended
 /// account or a removed role fails on the next request (INV-06, RACE-18). No cache means
 /// revocation is immediate rather than "within 30 seconds".
+/// <para>
+/// A vendor-mode session also carries a company context (A-6). The membership behind it is
+/// re-read here, so a removed member, a suspended company or an archived company stops the
+/// session on the next request instead of leaving a stale company id in play.
+/// </para>
 /// </summary>
 public sealed class SessionAuthenticationHandler(
     IOptionsMonitor<AuthenticationSchemeOptions> options,
     ILoggerFactory logger,
     UrlEncoder encoder,
     IIdentityStore store,
+    ICompanyStore companies,
     ISessionTokenService tokens,
     HttpCallerContextAccessor callerAccessor) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
@@ -60,9 +67,44 @@ public sealed class SessionAuthenticationHandler(
         }
 
         var activeRole = setupOnly ? Domain.Entities.Session.TwoFactorSetupRole : ResolveActiveRole(session.ActiveRole, roles);
-        string[] permissions = setupOnly ? [] : Permissions.ForRoles(roles).ToArray();
 
-        callerAccessor.Caller = new CallerContext(session.UserId, session.Id, activeRole, roles, permissions);
+        // Vendor mode needs a live company context. If it is gone, the session cannot act as a
+        // vendor any more, so it stops authenticating and the client must switch again.
+        CompanyMembershipRole? companyRole = null;
+
+        if (!setupOnly && string.Equals(activeRole, RoleCodes.Vendor, StringComparison.Ordinal))
+        {
+            var membership = session.ActiveCompanyId is null
+                ? null
+                : await companies.FindActiveMembershipAsync(session.UserId, session.ActiveCompanyId.Value, Context.RequestAborted);
+
+            var company = membership is null
+                ? null
+                : await companies.FindByIdAsync(membership.CompanyId, Context.RequestAborted);
+
+            if (membership is null || company is null || company.Status == CompanyStatus.Archived)
+            {
+                return AuthenticateResult.NoResult();
+            }
+
+            companyRole = membership.Role;
+        }
+
+        var permissions = setupOnly ? [] : Permissions.ForRoles(roles).ToList();
+
+        if (companyRole is not null)
+        {
+            permissions.AddRange(Permissions.ForCompanyContext());
+        }
+
+        callerAccessor.Caller = new CallerContext(
+            session.UserId,
+            session.Id,
+            activeRole,
+            roles,
+            permissions.Distinct(StringComparer.Ordinal).OrderBy(permission => permission, StringComparer.Ordinal).ToArray(),
+            companyRole is null ? null : session.ActiveCompanyId,
+            companyRole);
 
         var claims = new List<Claim>
         {
@@ -71,7 +113,12 @@ public sealed class SessionAuthenticationHandler(
             new(ClaimTypes.Role, activeRole),
         };
 
-        claims.AddRange(permissions.Select(permission => new Claim("perm", permission)));
+        if (session.ActiveCompanyId is not null && companyRole is not null)
+        {
+            claims.Add(new Claim("cid", session.ActiveCompanyId.Value.ToString()));
+        }
+
+        claims.AddRange(permissions.Distinct(StringComparer.Ordinal).Select(permission => new Claim("perm", permission)));
 
         var identity = new ClaimsIdentity(claims, SchemeName);
         var principal = new ClaimsPrincipal(identity);

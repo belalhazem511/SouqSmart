@@ -72,4 +72,4 @@ Official routes: **183** (150 baseline + 33 accepted). These three are `PA-55`â€
 
 ## Implementation note
 
-Accepted but **not** implemented in S1: S1 has no route that consumes a file. The `file_assets` table is created in the S1 migration (already planned); the routes, the storage adapter and the scan integration arrive in S2 with their first consumer (company documents).
+Implemented in **S2** (2026-12-08) with their first consumer (company documents). No storage provider is chosen yet (OD-25), so `POST /files/uploads` validates the declaration (purpose, MIME type, size cap) and then fails closed with `503 STORAGE_NOT_CONFIGURED` without writing a row; `POST /files/uploads/:id/complete` and `GET /files/:id` answer the same way after their ownership and state checks. `GET /files/:id` answers `404` for a file owned by another user. Upload is also counted in the address rate-limit bucket, because it is the only large-body `POST` a session can repeat, so it must not be a way around the address limit.

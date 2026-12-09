@@ -31,6 +31,12 @@ public sealed class Session : AuditableEntity
 
     public string ActiveRole { get; private set; } = null!;
 
+    /// <summary>
+    /// Vendor mode only (A-6): the company this session acts for, chosen by
+    /// `POST /account/switch-role` from an active membership. Re-validated on every request.
+    /// </summary>
+    public Guid? ActiveCompanyId { get; private set; }
+
     public DateTimeOffset ExpiresAt { get; private set; }
 
     public DateTimeOffset? LastSeenAt { get; private set; }
@@ -82,6 +88,16 @@ public sealed class Session : AuditableEntity
     public void SwitchActiveRole(string role, DateTimeOffset now)
     {
         ActiveRole = role;
+        MarkUpdated(now);
+    }
+
+    /// <summary>
+    /// Enters vendor mode for one company. The caller has already proved an active membership;
+    /// switching to customer mode clears the context again.
+    /// </summary>
+    public void SetActiveCompany(Guid? companyId, DateTimeOffset now)
+    {
+        ActiveCompanyId = companyId;
         MarkUpdated(now);
     }
 

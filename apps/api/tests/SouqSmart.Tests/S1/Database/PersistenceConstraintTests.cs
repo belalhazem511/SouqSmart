@@ -262,7 +262,7 @@ public sealed class PersistenceConstraintTests(PostgresFixture fixture)
     }
 
     [Fact]
-    public async Task Migration_creates_the_thirteen_tables_and_records_two_history_rows()
+    public async Task Migration_creates_the_thirteen_s1_tables_and_records_the_s1_history_rows()
     {
         await using var db = fixture.CreateContext();
 
@@ -270,7 +270,10 @@ public sealed class PersistenceConstraintTests(PostgresFixture fixture)
             .SqlQueryRaw<string>("SELECT table_name AS \"Value\" FROM information_schema.tables WHERE table_schema = 'public'")
             .ToListAsync();
 
-        tables.Should().BeEquivalentTo(
+        // S1's tables must exist. The set is no longer exhaustive: every later slice adds its
+        // own tables to the same database, and each slice's tests prove its own (S2:
+        // `S2/Database/CompanyConstraintTests`).
+        tables.Should().Contain(
         [
             "addresses", "audit_logs", "business_profiles", "customer_profiles", "file_assets",
             "notifications", "roles", "sessions", "system_settings", "two_factor_recovery_codes",
@@ -281,7 +284,6 @@ public sealed class PersistenceConstraintTests(PostgresFixture fixture)
             .SqlQueryRaw<string>("SELECT \"MigrationId\" AS \"Value\" FROM \"__EFMigrationsHistory\"")
             .ToListAsync();
 
-        history.Should().HaveCount(2);
         history.Should().Contain(migration => migration.EndsWith("_InitialIdentityAndPlatform"));
         history.Should().Contain(migration => migration.EndsWith("_TwoFactorRecoveryCodes"));
 

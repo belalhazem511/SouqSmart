@@ -383,3 +383,18 @@ Notes: a synchronous report route that streams 10 000 rows is a performance trap
 | INV / RACE | **INV-45**, OD-22; `before`/`after` are redacted projections, never full rows with secrets or card data |
 
 Notes: `ipHash` is a salted hash, not the raw address; `correlationId` links every row of one request so an incident can be reconstructed. Audit **retention** is `TBD(OD-22)` — the route enforces a 90-day unbounded query limit to keep scans bounded while retention is undecided. There is no purge route by design: retention is a job, not an admin action.
+
+---
+
+## Company routes — implemented notes (S2)
+
+Shipped 2026-12-08 in slice S2. Divergences and the enforced permission split:
+
+| Point | Implementation | Why |
+|---|---|---|
+| `GET /admin/companies` permission | `admin.companies.review` | Staff does **not** hold it and gets `403`; Staff keeps exactly its S1 permission set (A-9). |
+| Approve / reject permission | `admin.companies.review` | Only Admin and Super Admin hold the catalogue's admin capabilities. |
+| `PATCH /admin/companies/:id/status` | `admin.companies.manage`; `Suspend` for Admin, `Reinstate`/`Archive` additionally require the `SuperAdmin` role | The contract splits the actions; an Admin calling `Reinstate` gets `403`. |
+| `POST /admin/companies` with `skipApplication = true` | `400 VALIDATION_ERROR` | The contract forbids a privileged approval bypass; the flag is rejected rather than silently ignored. |
+| `POST /admin/companies` | the body must carry an existing `ownerUserId`; the owner gets an `Owner` membership and the `Vendor` role in the same transaction | Members are created with the company; the owner then completes the application. PA-21 (invitations) is still deferred. |
+| Reject body | `reasonCode`, `reasonAr` **and** `reasonEn` are required | Both languages are shown to the vendor; an empty string fails validation. |

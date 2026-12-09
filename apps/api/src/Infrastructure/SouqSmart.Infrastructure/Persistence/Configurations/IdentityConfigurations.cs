@@ -121,6 +121,7 @@ public sealed class SessionConfiguration : IEntityTypeConfiguration<Session>
         builder.Property(x => x.UserId).HasColumnName("user_id");
         builder.Property(x => x.TokenHash).HasColumnName("token_hash").HasMaxLength(64).IsRequired();
         builder.Property(x => x.ActiveRole).HasColumnName("active_role").HasMaxLength(40).IsRequired();
+        builder.Property(x => x.ActiveCompanyId).HasColumnName("active_company_id");
         builder.Property(x => x.ExpiresAt).HasColumnName("expires_at");
         builder.Property(x => x.LastSeenAt).HasColumnName("last_seen_at");
         builder.Property(x => x.RevokedAt).HasColumnName("revoked_at");
@@ -134,6 +135,12 @@ public sealed class SessionConfiguration : IEntityTypeConfiguration<Session>
         builder.HasIndex(x => new { x.UserId, x.ExpiresAt }).HasDatabaseName("ix_sessions_user_expires");
 
         builder.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+
+        // A-6: the vendor context. A company is never deleted, so `SetNull` only guards a manual
+        // database cleanup; the handler re-validates the membership on every request anyway.
+        builder.HasOne<Company>().WithMany().HasForeignKey(x => x.ActiveCompanyId)
+            .OnDelete(DeleteBehavior.SetNull);
+        builder.HasIndex(x => x.ActiveCompanyId).HasDatabaseName("ix_sessions_active_company_id");
     }
 }
 

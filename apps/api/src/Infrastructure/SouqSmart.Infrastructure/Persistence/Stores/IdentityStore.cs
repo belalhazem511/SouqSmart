@@ -132,6 +132,29 @@ public sealed class IdentityStore(SouqSmartDbContext db) : IIdentityStore
                     .SetProperty(token => token.UpdatedAt, now),
                 cancellationToken);
 
+    public async Task EnsureRoleAsync(
+        Guid userId,
+        string roleCode,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var roleId = RolesSeed.IdFor(roleCode);
+
+        if (roleId == Guid.Empty)
+        {
+            throw new ArgumentOutOfRangeException(nameof(roleCode), roleCode, "Unknown role code.");
+        }
+
+        var exists = await db.UserRoles.AnyAsync(
+            link => link.UserId == userId && link.RoleId == roleId,
+            cancellationToken);
+
+        if (!exists)
+        {
+            db.UserRoles.Add(UserRole.Assign(userId, roleId, now));
+        }
+    }
+
     public async Task ReplaceRecoveryCodesAsync(
         Guid userId,
         IReadOnlyCollection<string> codeHashes,

@@ -42,7 +42,7 @@ Phase 1 said "decrement on confirm". That wording is amended by **AM-01** in `01
 | S1 scope | the role row, the catalogue, and the `/auth/me` projection. Support actions that use the staff permissions arrive in S11/S13; the permissions exist from S1 so the frontend can gate UI. |
 | Tests | Staff cannot call an admin-only capability; Staff cannot read another user's profile; Staff cannot acquire a company context. |
 
-### A-6 — `Session.ActiveCompanyId` → **ACCEPTED, deferred to S2**
+### A-6 — `Session.ActiveCompanyId` → **ACCEPTED, implemented in S2**
 
 The column needs `Company`, which S2 creates. S1 ships `POST /account/switch-role` in **customer mode only**; vendor mode is enabled in S2 in the same change that adds the column.
 
@@ -142,11 +142,11 @@ Migration ownership does not change: every accepted route reads or writes tables
 | A-7 stock timing | **closed** (AM-01 written in `01-amendments.md`) |
 | A-8 expiry index | **closed** (S5 migration task) |
 | A-9 Staff role | **closed** (S1 implements the row, catalogue and projection) |
-| A-6 company context | closed as a plan; **implemented in S2** |
+| A-6 company context | closed as a plan; **implemented in S2** — `sessions.active_company_id` set only by `POST /account/switch-role` after a server-side membership check, re-validated on every request, foreign/missing company → `404`, invalid context → `401` |
 | G-01 fallback 404 envelope | **closed in S1** (aligned to `ErrorResponse`, `ROUTE_NOT_FOUND`); the existing test is updated |
 | G-05 warnings as errors | **closed in S1** (`TreatWarningsAsErrors=true`) |
 | G-10 unique violation → `409` | **closed in S1** (DbContext-level mapping for S1 constraints) |
-| PA-55…PA-57 | accepted, **scheduled to S2** |
+| PA-55…PA-57 | accepted, **implemented in S2** (fail closed with `503 STORAGE_NOT_CONFIGURED` until a provider is chosen, OD-25) |
 | Two-factor **enrolment** | **closed in Phase 5.1** — PA-08 (`2fa/setup`) and PA-09 (`2fa/enable`) are accepted and implemented in S1. A privileged account without a factor gets a setup-only session (no roles, no permissions); a code is accepted once per 30 s step |
 | Rate limiting (OD-39, ADR-13) | **closed in Phase 5.2** — token buckets per address and per account on every credential route, `429 RATE_LIMITED` + `Retry-After`, limits in configuration. Per-route quotas of `02-api-contract.md` §9 are unified into one pair; the divergence is recorded in the contract |
 | Two-factor **recovery** | **closed in Phase 5.2** — 10 single-use codes issued once at enrolment, stored as `SHA-256(userId + code)`, consumed by one conditional `UPDATE`, `POST /auth/recover-2fa` sign-in path that revokes every session. ADR-15 |
