@@ -377,7 +377,7 @@ public sealed record CatalogSeed(
     Guid HiddenRoot);
 
 /// <summary>The S2 host plus the in-memory catalogue and a seeding helper.</summary>
-public sealed class S3TestHost : S2TestHost
+public class S3TestHost : S2TestHost
 {
     public InMemoryCatalogStore Catalog { get; } = new();
 

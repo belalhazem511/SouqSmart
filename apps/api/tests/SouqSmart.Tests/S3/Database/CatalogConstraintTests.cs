@@ -48,9 +48,9 @@ public sealed class CatalogConstraintTests(PostgresFixture fixture)
             .SqlQuery<string>($"SELECT \"MigrationId\" AS \"Value\" FROM \"__EFMigrationsHistory\" ORDER BY \"MigrationId\"")
             .ToListAsync();
 
-        // One migration per slice: S1 (two), S2 (one), S3 (one).
-        applied.Should().HaveCount(4);
-        applied[^1].Should().EndWith("CatalogCore");
+        // One migration per slice: S1 (two), S2, S3, S4.
+        applied.Should().HaveCount(5);
+        applied[^1].Should().EndWith("CatalogGovernance");
     }
 
     [Fact]
