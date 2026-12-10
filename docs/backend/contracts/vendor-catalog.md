@@ -1,5 +1,7 @@
 # Contract — Vendor products, offers & inventory (11 routes)
 
+**S4 implementation note (2026-12-10).** Five of these routes are live (`GET/POST /vendor/products`, `PATCH /vendor/products/:id`, `import/preview`, `import/confirm`); offers and inventory are S5. Divergences: (1) price, compare-at price, min-order quantity and initial quantity in a create/update body answer `400 OFFERS_NOT_AVAILABLE` instead of writing an offer — there is no `SellerOffer` row to write; (2) `POST /vendor/products/import/preview` carries the parsed rows (`rows[]`) plus a `fileAssetId` the caller must own, because no storage provider exists (OD-25); the per-row limits come from `Catalog:Import:MaxRows` (default 500, larger input `413`) and the preview is capped at 500 reported errors with `truncated: true`; (3) `import/confirm` answers `202` with `{ jobId, status, appliedRows, failedRows }` and is idempotent per job; (4) `offerCount` is always `0` until S5.
+
 Owner modules: `01-domain-model-catalog.md`, `01-domain-model-sales.md`, `01-domain-model-approvals.md`, `01-domain-model-proposed-additions.md` (`ProductImportJob`, `InventoryReservation`).
 
 Entities: `Product`, `ProductVariant`, `SellerOffer`, `Inventory`, `InventoryTransaction`, `InventoryReservation`, `ProductReviewRequest`, `ProductImportJob`, `Brand`, `Category`, `Attribute`, `AttributeValue`, `ProductMedia`, `FileAsset`, `Company`.

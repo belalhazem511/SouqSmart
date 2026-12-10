@@ -6,6 +6,8 @@ Totals: **150 baseline routes** (documented exactly once in `contracts/`) + **62
 
 **Phase 5 update (2026-12-08):** 33 of the 62 proposals are now **accepted baseline routes** — see `05-decision-resolution.md` §5. Official route count: **150 + 36 = 186** (PA-08/PA-09 were accepted in Phase 5.1, and Phase 5.2 added the `recover-2fa` recovery route; all three are implemented in S1); 27 proposals remain non-baseline. The tables below keep the Phase 2 counts; the delta is listed in `05-decision-resolution.md` §6.
 
+**S4 implementation note (2026-12-10):** 17 routes are implemented and traced to the S4 tables — the 11 of `04-implementation-slices.md` §S4 plus PA-15…PA-20. Implemented totals are now **65 routes / 34 tables** (see `phase-6-s4-implementation.md`). Two rows above no longer match the shipped code and are read with the S4 handoff: `POST /vendor/products` and `PATCH /vendor/products/:id` do **not** write `SellerOffer`/`Inventory` (they are S5 tables; those fields answer `400 OFFERS_NOT_AVAILABLE`), and `POST /vendor/products/import/preview` takes the rows in the request body because no storage provider exists (OD-25). `POST /compatibility/check` reads `CompatibilityRule` only; `ProductCompatibility` is a projection that no route writes (INV-19).
+
 `implicit` = the entity is written or read only as a side effect of another route (no route of its own), which is intentional.
 
 ---

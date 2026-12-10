@@ -2,6 +2,8 @@
 
 **Implementation status: shipped in S2** (2026-12-08, migration `CompaniesAndMembership`, see `docs/handoff/phase-6-s2-implementation.md`). Divergences are listed under [Implemented notes](#implemented-notes-s2).
 
+**S4 note (2026-12-10).** `POST /vendor/brand-requests` and `POST /vendor/category-requests` are live and idempotent per open request: a repeat of the same name in the same company (and, for a category, the same parent) returns `200` with the existing pending request instead of `201`. A name that already exists as a brand/category is `409 DUPLICATE_BRAND`/`DUPLICATE_CATEGORY`; a category deeper than four levels is `400`. The request carries an optional `note` (and `iconFileAssetId` for a category). The deciding routes are PA-15…PA-20, documented in `admin.md`.
+
 Owner modules: `01-domain-model-companies.md`, `01-domain-model-approvals.md`, `01-domain-model-proposed-additions.md` (`CompanyMembership`, `FileAsset`, `CategoryRequest`).
 
 Entities: `Company`, `CompanyType`, `CompanyDocument`, `CompanyBadge`, `ServiceArea`, `CompanyMembership`, `CompanyApprovalReview`, `BrandRequest`, `CategoryRequest`, `Brand`, `Category`, `FileAsset`, `Review`, `Product`, `SellerOffer`.

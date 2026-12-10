@@ -1,5 +1,7 @@
 # Contract — Admin operations (19 routes)
 
+**S4 implementation note (2026-12-10).** Nine admin routes are live: `GET /admin/products`, `POST /admin/products/:id/approve`, `…/reject` (S4) and `GET /admin/brand-requests`, `…/approve`, `…/reject`, `GET /admin/category-requests`, `…/approve`, `…/reject` (PA-15…PA-20). Divergences: `approve` requires the body `reviewRequestId` (no default) and answers `409 CONFLICT` when the live shared fields no longer hash to the stored snapshot; `reject` requires `reasonCode` from a closed set plus both reason languages; the admin product list returns `changesSummary` as the field names the pending revision would change; `slaDueAt` is always `null` (no SLA policy in force, OD-01 family); Staff holds no catalog-admin permission (A-9).
+
 Owner modules: all. Admin routes are the **only** cross-tenant surface and are audited on every call (OD-22).
 
 Entities: `UserAccount`, `Role`, `UserRole`, `Session`, `Company`, `CompanyApprovalReview`, `CompanyDocument`, `CompanyBadge`, `Product`, `ProductReviewRequest`, `Order`, `VendorOrder`, `QuotationRequest`, `Payment`, `PaymentGroup`, `Settlement`, `FinancialTransaction`, `ReturnRequest`, `Refund`, `Invoice`, `AuditLog`, `SystemSetting`, `Notification`, `FileAsset`.
