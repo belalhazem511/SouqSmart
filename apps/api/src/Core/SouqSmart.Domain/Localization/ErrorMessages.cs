@@ -47,6 +47,13 @@ public static class ErrorMessages
             [ErrorCodes.StorageNotConfigured] = "File storage is not configured on this server.",
             [ErrorCodes.PayloadTooLarge] = "The file is larger than the limit for its purpose.",
             [ErrorCodes.UnsupportedMediaType] = "The file type is not allowed for its purpose.",
+            [ErrorCodes.ReviewRequired] = "This change needs an approved review before it can be published.",
+            [ErrorCodes.SkuAlreadyExists] = "This SKU already exists.",
+            [ErrorCodes.BarcodeAlreadyExists] = "This barcode already exists.",
+            [ErrorCodes.DuplicateBrand] = "A brand with this name already exists.",
+            [ErrorCodes.DuplicateCategory] = "A category with this name already exists.",
+            [ErrorCodes.ImportValidationFailed] = "The import file is not valid.",
+            [ErrorCodes.OffersNotAvailable] = "Prices and stock are set through offers, which are not available yet.",
         },
         [ArabicLocale] = new()
         {
@@ -86,6 +93,13 @@ public static class ErrorMessages
             [ErrorCodes.StorageNotConfigured] = "تخزين الملفات غير مهيأ على هذا الخادم.",
             [ErrorCodes.PayloadTooLarge] = "الملف أكبر من الحد المسموح لهذا الغرض.",
             [ErrorCodes.UnsupportedMediaType] = "نوع الملف غير مسموح لهذا الغرض.",
+            [ErrorCodes.ReviewRequired] = "يحتاج هذا التغيير إلى مراجعة معتمدة قبل النشر.",
+            [ErrorCodes.SkuAlreadyExists] = "رمز SKU هذا موجود بالفعل.",
+            [ErrorCodes.BarcodeAlreadyExists] = "الباركود هذا موجود بالفعل.",
+            [ErrorCodes.DuplicateBrand] = "توجد علامة تجارية بهذا الاسم.",
+            [ErrorCodes.DuplicateCategory] = "يوجد تصنيف بهذا الاسم.",
+            [ErrorCodes.ImportValidationFailed] = "ملف الاستيراد غير صالح.",
+            [ErrorCodes.OffersNotAvailable] = "تُحدَّد الأسعار والمخزون من خلال العروض، وهي غير متاحة بعد.",
         },
     };
 

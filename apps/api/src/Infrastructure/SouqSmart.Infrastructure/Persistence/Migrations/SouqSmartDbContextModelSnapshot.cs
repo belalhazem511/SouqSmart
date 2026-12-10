@@ -440,6 +440,93 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                     b.ToTable("brands", (string)null);
                 });
 
+            modelBuilder.Entity("SouqSmart.Domain.Entities.BrandRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedBrandId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_brand_id");
+
+                    b.Property<Guid?>("LogoFileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("logo_file_id");
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name_ar");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name_en");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("text")
+                        .HasColumnName("note");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("RequestedByCompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_company_id");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<Guid?>("ReviewedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewed_by");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("Website")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("website");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedBrandId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_brand_requests_created_brand")
+                        .HasFilter("created_brand_id IS NOT NULL");
+
+                    b.HasIndex("LogoFileId");
+
+                    b.HasIndex("RequestedByCompanyId")
+                        .HasDatabaseName("ix_brand_requests_company");
+
+                    b.HasIndex("ReviewedBy");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("ix_brand_requests_status_created");
+
+                    b.ToTable("brand_requests", (string)null);
+                });
+
             modelBuilder.Entity("SouqSmart.Domain.Entities.BusinessProfile", b =>
                 {
                     b.Property<Guid>("Id")
@@ -642,6 +729,102 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_category_attributes_category_attribute");
 
                     b.ToTable("category_attributes", (string)null);
+                });
+
+            modelBuilder.Entity("SouqSmart.Domain.Entities.CategoryRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("CreatedCategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_category_id");
+
+                    b.Property<string>("DescriptionAr")
+                        .HasColumnType("text")
+                        .HasColumnName("description_ar");
+
+                    b.Property<string>("DescriptionEn")
+                        .HasColumnType("text")
+                        .HasColumnName("description_en");
+
+                    b.Property<Guid?>("IconFileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("icon_file_id");
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name_ar");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name_en");
+
+                    b.Property<string>("Note")
+                        .HasColumnType("text")
+                        .HasColumnName("note");
+
+                    b.Property<Guid?>("ParentCategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_category_id");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid>("RequestedByCompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by_company_id");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<Guid?>("ReviewedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewed_by");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedCategoryId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_category_requests_created_category")
+                        .HasFilter("created_category_id IS NOT NULL");
+
+                    b.HasIndex("IconFileId");
+
+                    b.HasIndex("ParentCategoryId");
+
+                    b.HasIndex("RequestedByCompanyId")
+                        .HasDatabaseName("ix_category_requests_company");
+
+                    b.HasIndex("ReviewedBy");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("ix_category_requests_status_created");
+
+                    b.ToTable("category_requests", (string)null);
                 });
 
             modelBuilder.Entity("SouqSmart.Domain.Entities.Company", b =>
@@ -1205,6 +1388,110 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SouqSmart.Domain.Entities.CompatibilityRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ConditionTextAr")
+                        .HasColumnType("text")
+                        .HasColumnName("condition_text_ar");
+
+                    b.Property<string>("ConditionTextEn")
+                        .HasColumnType("text")
+                        .HasColumnName("condition_text_en");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("EffectiveFrom")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("effective_from");
+
+                    b.Property<DateTimeOffset?>("EffectiveTo")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("effective_to");
+
+                    b.Property<Guid?>("EvidenceFileId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("evidence_file_id");
+
+                    b.Property<string>("EvidenceReference")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("evidence_reference");
+
+                    b.Property<string>("EvidenceType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("evidence_type");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("result");
+
+                    b.Property<Guid>("SourceProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_product_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TargetProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_product_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateTimeOffset?>("VerifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("verified_at");
+
+                    b.Property<Guid?>("VerifiedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("verified_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EvidenceFileId");
+
+                    b.HasIndex("VerifiedBy");
+
+                    b.HasIndex("SourceProductId", "Status")
+                        .HasDatabaseName("ix_compatibility_rules_source_status");
+
+                    b.HasIndex("TargetProductId", "Status")
+                        .HasDatabaseName("ix_compatibility_rules_target_status");
+
+                    b.HasIndex("SourceProductId", "TargetProductId", "EffectiveFrom")
+                        .IsUnique()
+                        .HasDatabaseName("ix_compatibility_rules_pair_effective");
+
+                    b.ToTable("compatibility_rules", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_compatibility_rules_distinct", "source_product_id <> target_product_id");
+
+                            t.HasCheckConstraint("ck_compatibility_rules_published_evidence", "status <> 'Published' OR (verified_by IS NOT NULL AND verified_at IS NOT NULL AND evidence_type IS NOT NULL AND length(btrim(evidence_reference)) > 0 AND (result <> 'Conditional' OR (condition_text_ar IS NOT NULL AND condition_text_en IS NOT NULL)))");
+                        });
+                });
+
             modelBuilder.Entity("SouqSmart.Domain.Entities.CustomerProfile", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1545,6 +1832,174 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SouqSmart.Domain.Entities.ProductCompatibility", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("CompatibilityRuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("compatibility_rule_id");
+
+                    b.Property<Guid>("CompatibleWithProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("compatible_with_product_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("EvidenceSummaryAr")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("evidence_summary_ar");
+
+                    b.Property<string>("EvidenceSummaryEn")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("evidence_summary_en");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("result");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<DateTimeOffset?>("VerifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("verified_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompatibilityRuleId");
+
+                    b.HasIndex("CompatibleWithProductId");
+
+                    b.HasIndex("ProductId", "CompatibleWithProductId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_product_compatibility_pair");
+
+                    b.HasIndex("ProductId", "Result")
+                        .HasDatabaseName("ix_product_compatibility_product_result");
+
+                    b.ToTable("product_compatibility", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_product_compatibility_distinct", "product_id <> compatible_with_product_id");
+                        });
+                });
+
+            modelBuilder.Entity("SouqSmart.Domain.Entities.ProductImportJob", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("AppliedRows")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("applied_rows");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTimeOffset?>("ConfirmedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("confirmed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("ErrorRows")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("error_rows");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<int>("FailedRows")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("failed_rows");
+
+                    b.Property<Guid>("FileAssetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("file_asset_id");
+
+                    b.Property<string>("Format")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("format");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<int>("TotalRows")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("total_rows");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UploadedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("uploaded_by_user_id");
+
+                    b.Property<int>("ValidRows")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("valid_rows");
+
+                    b.Property<string>("ValidationSummary")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("validation_summary")
+                        .HasDefaultValueSql("'{}'::jsonb");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_product_import_jobs_expires_at");
+
+                    b.HasIndex("FileAssetId");
+
+                    b.HasIndex("UploadedByUserId");
+
+                    b.HasIndex("CompanyId", "Status")
+                        .HasDatabaseName("ix_product_import_jobs_company_status");
+
+                    b.ToTable("product_import_jobs", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_product_import_jobs_counts", "total_rows >= 0 AND valid_rows >= 0 AND error_rows >= 0 AND applied_rows >= 0 AND failed_rows >= 0");
+                        });
+                });
+
             modelBuilder.Entity("SouqSmart.Domain.Entities.ProductMedia", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1613,6 +2068,87 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_product_media_product_sort");
 
                     b.ToTable("product_media", (string)null);
+                });
+
+            modelBuilder.Entity("SouqSmart.Domain.Entities.ProductReviewRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<string>("ReviewNotes")
+                        .HasColumnType("text")
+                        .HasColumnName("review_notes");
+
+                    b.Property<DateTimeOffset?>("ReviewedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("reviewed_at");
+
+                    b.Property<Guid?>("ReviewedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewed_by");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("integer")
+                        .HasColumnName("revision");
+
+                    b.Property<string>("Snapshot")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("snapshot")
+                        .HasDefaultValueSql("'{}'::jsonb");
+
+                    b.Property<string>("SnapshotHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("snapshot_hash");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("SubmittedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("submitted_by_user_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReviewedBy");
+
+                    b.HasIndex("SubmittedByUserId");
+
+                    b.HasIndex("CompanyId", "Status")
+                        .HasDatabaseName("ix_product_review_requests_company_status");
+
+                    b.HasIndex("ProductId", "Revision")
+                        .IsUnique()
+                        .HasDatabaseName("ix_product_review_requests_product_revision");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("ix_product_review_requests_status_created");
+
+                    b.ToTable("product_review_requests", (string)null);
                 });
 
             modelBuilder.Entity("SouqSmart.Domain.Entities.ProductVariant", b =>
@@ -2291,6 +2827,30 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("SouqSmart.Domain.Entities.BrandRequest", b =>
+                {
+                    b.HasOne("SouqSmart.Domain.Entities.Brand", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBrandId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SouqSmart.Domain.Entities.FileAsset", null)
+                        .WithMany()
+                        .HasForeignKey("LogoFileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SouqSmart.Domain.Entities.Company", null)
+                        .WithMany()
+                        .HasForeignKey("RequestedByCompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SouqSmart.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("SouqSmart.Domain.Entities.BusinessProfile", b =>
                 {
                     b.HasOne("SouqSmart.Domain.Entities.CustomerProfile", null)
@@ -2326,6 +2886,35 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CategoryId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("SouqSmart.Domain.Entities.CategoryRequest", b =>
+                {
+                    b.HasOne("SouqSmart.Domain.Entities.Category", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SouqSmart.Domain.Entities.FileAsset", null)
+                        .WithMany()
+                        .HasForeignKey("IconFileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SouqSmart.Domain.Entities.Category", null)
+                        .WithMany()
+                        .HasForeignKey("ParentCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SouqSmart.Domain.Entities.Company", null)
+                        .WithMany()
+                        .HasForeignKey("RequestedByCompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SouqSmart.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("SouqSmart.Domain.Entities.Company", b =>
@@ -2419,6 +3008,31 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                     b.Navigation("Company");
                 });
 
+            modelBuilder.Entity("SouqSmart.Domain.Entities.CompatibilityRule", b =>
+                {
+                    b.HasOne("SouqSmart.Domain.Entities.FileAsset", null)
+                        .WithMany()
+                        .HasForeignKey("EvidenceFileId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SouqSmart.Domain.Entities.Product", null)
+                        .WithMany()
+                        .HasForeignKey("SourceProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SouqSmart.Domain.Entities.Product", null)
+                        .WithMany()
+                        .HasForeignKey("TargetProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SouqSmart.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("VerifiedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("SouqSmart.Domain.Entities.CustomerProfile", b =>
                 {
                     b.HasOne("SouqSmart.Domain.Entities.UserAccount", null)
@@ -2461,6 +3075,47 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("SouqSmart.Domain.Entities.ProductCompatibility", b =>
+                {
+                    b.HasOne("SouqSmart.Domain.Entities.CompatibilityRule", null)
+                        .WithMany()
+                        .HasForeignKey("CompatibilityRuleId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SouqSmart.Domain.Entities.Product", null)
+                        .WithMany()
+                        .HasForeignKey("CompatibleWithProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SouqSmart.Domain.Entities.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SouqSmart.Domain.Entities.ProductImportJob", b =>
+                {
+                    b.HasOne("SouqSmart.Domain.Entities.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SouqSmart.Domain.Entities.FileAsset", null)
+                        .WithMany()
+                        .HasForeignKey("FileAssetId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SouqSmart.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SouqSmart.Domain.Entities.ProductMedia", b =>
                 {
                     b.HasOne("SouqSmart.Domain.Entities.FileAsset", null)
@@ -2472,6 +3127,31 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                     b.HasOne("SouqSmart.Domain.Entities.Product", null)
                         .WithMany()
                         .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SouqSmart.Domain.Entities.ProductReviewRequest", b =>
+                {
+                    b.HasOne("SouqSmart.Domain.Entities.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SouqSmart.Domain.Entities.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SouqSmart.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SouqSmart.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("SubmittedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

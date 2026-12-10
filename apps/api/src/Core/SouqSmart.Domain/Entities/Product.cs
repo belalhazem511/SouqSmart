@@ -142,6 +142,49 @@ public sealed class Product : AuditableEntity
         return blockers;
     }
 
+    /// <summary>
+    /// Applies an approved revision. Only the shared fields move; variants, media, offers and
+    /// order snapshots are untouched (INV-32). Called by the approval handler alone.
+    /// </summary>
+    public void ApplySharedFields(
+        string nameAr,
+        string nameEn,
+        string? shortDescriptionAr,
+        string? shortDescriptionEn,
+        string? descriptionAr,
+        string? descriptionEn,
+        Guid? brandId,
+        Guid categoryId,
+        DateTimeOffset now)
+    {
+        NameAr = nameAr.Trim();
+        NameEn = nameEn.Trim();
+        ShortDescriptionAr = shortDescriptionAr;
+        ShortDescriptionEn = shortDescriptionEn;
+        DescriptionAr = descriptionAr;
+        DescriptionEn = descriptionEn;
+        BrandId = brandId;
+        CategoryId = categoryId;
+        SearchText = Catalog.SearchText.For(NameAr, NameEn);
+        MarkUpdated(now);
+    }
+
+    /// <summary>
+    /// `Draft | PendingReview | Published | Rejected → Archived` (OD-21: no delete). Archiving is
+    /// idempotent in effect but a second call is refused, so a caller cannot move the date.
+    /// </summary>
+    public void Archive(DateTimeOffset now)
+    {
+        if (ArchivedAt is not null)
+        {
+            throw new BusinessRuleException(ErrorCodes.IllegalStateTransition);
+        }
+
+        Status = ProductStatus.Archived;
+        ArchivedAt = now;
+        MarkUpdated(now);
+    }
+
     /// <summary>`Draft/PendingReview → Published`. Only a complete, bilingual product may pass.</summary>
     public void Publish(bool hasActiveVariant, bool hasPrimaryImage, DateTimeOffset now)
     {

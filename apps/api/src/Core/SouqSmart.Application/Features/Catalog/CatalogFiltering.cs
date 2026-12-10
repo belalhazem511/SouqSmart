@@ -26,8 +26,12 @@ public static class CatalogFiltering
 
     public const int DefaultLimit = 24;
 
+    /// <summary>
+    /// `price_asc`/`price_desc` are deliberately absent until offers exist (S5): an unsupported
+    /// sort is `400 INVALID_SORT`, never a silent id order that a client would read as price order.
+    /// </summary>
     public static readonly IReadOnlyList<string> Sorts =
-        ["relevance", "newest", "price_asc", "price_desc", "rating", "name"];
+        ["relevance", "newest", "rating", "name"];
 
     /// <summary>Default is `relevance` with a text query, otherwise `newest`.</summary>
     public static string NormalizeSort(string? sort, bool hasText)

@@ -38,6 +38,18 @@ public static class Permissions
     public const string VendorApplicationSubmit = "vendor.application.submit";
 
     /// <summary>S2: declare and read file assets the caller owns.</summary>
+    /// <summary>S4: read the caller's own product submissions (company context only).</summary>
+    public const string VendorCatalogRead = "vendor.catalog.read";
+
+    /// <summary>S4: submit and change products, import rows and brand/category requests.</summary>
+    public const string VendorCatalogWrite = "vendor.catalog.write";
+
+    /// <summary>S4: the admin product review queue and the approve/reject decisions.</summary>
+    public const string AdminProductsReview = "admin.products.review";
+
+    /// <summary>S4: the brand/category request queues and their decisions.</summary>
+    public const string AdminCatalogManage = "admin.catalog.manage";
+
     public const string FileUpload = "file.upload";
 
     public const string FileRead = "file.read";
@@ -62,6 +74,10 @@ public static class Permissions
         VendorProfileWrite,
         VendorDocumentSubmit,
         VendorApplicationSubmit,
+        VendorCatalogRead,
+        VendorCatalogWrite,
+        AdminProductsReview,
+        AdminCatalogManage,
         FileUpload,
         FileRead,
         StaffSupportQueue,
@@ -100,6 +116,8 @@ public static class Permissions
         VendorProfileWrite,
         VendorDocumentSubmit,
         VendorApplicationSubmit,
+        VendorCatalogRead,
+        VendorCatalogWrite,
     ];
 
     private static readonly string[] VendorPermissions =

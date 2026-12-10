@@ -44,4 +44,15 @@ public static class ErrorCodes
 
     // Catalog browse (S3).
     public const string InvalidCursor = "INVALID_CURSOR";
+
+    // Catalog governance (S4).
+    public const string ReviewRequired = "REVIEW_REQUIRED";
+    public const string SkuAlreadyExists = "SKU_ALREADY_EXISTS";
+    public const string BarcodeAlreadyExists = "BARCODE_ALREADY_EXISTS";
+    public const string DuplicateBrand = "DUPLICATE_BRAND";
+    public const string DuplicateCategory = "DUPLICATE_CATEGORY";
+    public const string ImportValidationFailed = "IMPORT_VALIDATION_FAILED";
+
+    /// <summary>Price and stock arrive with offers (S5); refusing them beats dropping them silently.</summary>
+    public const string OffersNotAvailable = "OFFERS_NOT_AVAILABLE";
 }

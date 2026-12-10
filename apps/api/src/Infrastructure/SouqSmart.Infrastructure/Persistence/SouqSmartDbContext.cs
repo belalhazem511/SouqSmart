@@ -63,6 +63,19 @@ public class SouqSmartDbContext(DbContextOptions<SouqSmartDbContext> options) : 
 
     public DbSet<AttributeValue> AttributeValues => Set<AttributeValue>();
 
+    // S4 — Catalog governance.
+    public DbSet<ProductReviewRequest> ProductReviewRequests => Set<ProductReviewRequest>();
+
+    public DbSet<BrandRequest> BrandRequests => Set<BrandRequest>();
+
+    public DbSet<CategoryRequest> CategoryRequests => Set<CategoryRequest>();
+
+    public DbSet<ProductImportJob> ProductImportJobs => Set<ProductImportJob>();
+
+    public DbSet<CompatibilityRule> CompatibilityRules => Set<CompatibilityRule>();
+
+    public DbSet<ProductCompatibility> ProductCompatibilities => Set<ProductCompatibility>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(SouqSmartDbContext).Assembly);

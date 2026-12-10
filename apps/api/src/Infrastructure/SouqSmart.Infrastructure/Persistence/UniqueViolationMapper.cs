@@ -42,6 +42,13 @@ public static class UniqueViolationMapper
         ["ix_product_variants_barcode"] = ErrorCodes.Conflict,
         ["ux_product_variants_default"] = ErrorCodes.Conflict,
         ["ux_product_media_primary"] = ErrorCodes.Conflict,
+        ["ix_product_review_requests_product_revision"] = ErrorCodes.Conflict,
+        ["ux_brand_requests_created_brand"] = ErrorCodes.Conflict,
+        ["ux_category_requests_created_category"] = ErrorCodes.Conflict,
+        ["ux_brand_requests_pending_name"] = ErrorCodes.DuplicateBrand,
+        ["ux_category_requests_pending_name"] = ErrorCodes.DuplicateCategory,
+        ["ix_compatibility_rules_pair_effective"] = ErrorCodes.Conflict,
+        ["ux_product_compatibility_pair"] = ErrorCodes.Conflict,
     };
 
     /// <summary>
