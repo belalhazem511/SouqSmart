@@ -77,3 +77,29 @@ Database tests added (`S5/Database/StockStoreTests`, S5 count 13 → 16, total 4
 Evidence: focused `StockStoreTests` **11/11**; Release build **0 warnings / 0 errors**; full suite **300/300** (52 database).
 
 Commit: `704b78a` `fix(stock): refuse a confirmation after the hold expired`.
+
+## Follow-up 4 (2026-12-10) — S5 HTTP security tests
+
+The 9 S5 routes now have HTTP-level coverage on the snapshot host. Before the tests could exist, `PATCH /vendor/inventory/{id}` was unreachable because no test host registered `IStockStore`, and the in-memory offers port did not model company status or the public projection.
+
+Test support (not production behaviour):
+
+- `S5/InMemoryStockStore.cs` — the snapshot `IStockStore`: a hold needs free stock, a confirm refuses an expired hold (mirrors RACE-02), a release settles once, and a correction below reserved returns `null` so the handler answers 409.
+- `S5/InMemoryOffersStore.cs` — company lookup, a real `FindPurchasableOfferAsync` (active offer + published product + active variant + approved/unpaused company + inventory), and a public list that hides unapproved/paused companies; the stock-alert lookup now matches the EF store's normalized e-mail.
+- `S3/S3TestHost.cs` registers `IStockStore` and constructs the offers store with the company lookup; `S4/S4TestHost.cs` is unsealed so the tight rate-limit host can derive from it.
+
+Production change, one rule, more specific code: `OffersSupport.RequireSellerAsync` now resolves the company through the read gate and then applies the write checks itself, so an approved but paused company receives `403 SELLING_PAUSED` (the code the offer contract documents) instead of the broader `403 COMPANY_NOT_ACTIVE`. Membership, approval and pause are all still enforced; no check was removed.
+
+Tests added (18):
+
+- `S5/VendorOfferHttpSecurityTests` (7) — foreign offer absent from the list and PATCH/archive 404 with a body identical to a missing id; anonymous 401 and customer 403; unapproved company reads but cannot write (`COMPANY_NOT_ACTIVE`); paused company reads but offer/stock writes are `SELLING_PAUSED`; duplicate variant 409; offer on a draft product 409 `PRODUCT_NOT_PUBLISHED`; the write bucket answers 429 `RATE_LIMITED` with `Retry-After`.
+- `S5/VendorInventoryHttpSecurityTests` (5) — foreign inventory absent and PATCH 404 with missing-row parity; unapproved/paused cannot write; a correction below reserved is 409 `STOCK_CORRECTION_BELOW_RESERVED` with no ledger row; a successful adjustment writes exactly one ledger row.
+- `S5/PublicOfferHttpTests` (6) — public list is cheapest first, `inStockOnly` filters, variant filter, paused company disappears from the public list while its vendor row remains; anonymous stock alert 201, duplicate 409 `STOCK_ALERT_EXISTS`, missing contact 400, in-stock 409 `CONFLICT`, cross-product 404.
+
+Evidence: focused S5 HTTP classes **18/18**; S5 non-database **23/23**; Release build **0 warnings / 0 errors**; full suite **318/318** (52 database).
+
+Remaining: protection-removal matrix, smoke run, final quality gate and honest S5 handoff. Next step: run the protection-removal matrix.
+
+Divergences: none. HTTP-level concurrent reservations remain database-test-only (no reservation route until S6), as planned.
+
+Commit: `7c0f6a9` `test(s5): cover the offers and stock routes over http`.
