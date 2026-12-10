@@ -9,9 +9,9 @@ using SouqSmart.Infrastructure.Persistence;
 namespace SouqSmart.Tests.S1;
 
 /// <summary>
-/// Proves the shipped shape without a database: the model has exactly the 34 planned tables
-/// (S1 + S2 + S3 + S4), the role seed carries `Staff`, and the host serves exactly the 65 routes
-/// of the four implemented slices — no route from a later slice has slipped in.
+/// Proves the shipped shape without a database: the model has exactly the 40 planned tables
+/// (S1 + S2 + S3 + S4 + S5), the role seed carries `Staff`, and the host serves exactly the 74
+/// routes of the five implemented slices — no route from a later slice has slipped in.
 /// </summary>
 public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
 {
@@ -51,6 +51,12 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
         "product_import_jobs",
         "compatibility_rules",
         "product_compatibility",
+        "seller_offers",
+        "inventories",
+        "inventory_transactions",
+        "inventory_reservations",
+        "stock_alerts",
+        "commission_rules",
     ];
 
     private static readonly string[] ExpectedRoutes =
@@ -127,7 +133,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
     public SchemaAndRoutesTests(S1TestHost host) => _host = host;
 
     [Fact]
-    public void Model_has_exactly_the_thirty_four_shipped_tables()
+    public void Model_has_exactly_the_forty_shipped_tables()
     {
         using var db = CreateContext();
         var tables = db.Model.GetEntityTypes().Select(type => type.GetTableName()).OfType<string>().ToArray();

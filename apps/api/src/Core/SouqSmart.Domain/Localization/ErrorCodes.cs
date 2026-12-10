@@ -55,4 +55,19 @@ public static class ErrorCodes
 
     /// <summary>Price and stock arrive with offers (S5); refusing them beats dropping them silently.</summary>
     public const string OffersNotAvailable = "OFFERS_NOT_AVAILABLE";
+
+    /// <summary>An offer may only target a published product (INV-15).</summary>
+    public const string ProductNotPublished = "PRODUCT_NOT_PUBLISHED";
+
+    /// <summary>The company flag `SellingPaused` blocks offer publishing and stock edits (A-2).</summary>
+    public const string SellingPaused = "SELLING_PAUSED";
+
+    /// <summary>A stock correction that would end below the reserved quantity (RACE-11).</summary>
+    public const string StockCorrectionBelowReserved = "STOCK_CORRECTION_BELOW_RESERVED";
+
+    /// <summary>Not enough free stock for the requested reservation or purchase.</summary>
+    public const string InsufficientStock = "INSUFFICIENT_STOCK";
+
+    /// <summary>The caller already watches this offer with the same contact.</summary>
+    public const string StockAlertExists = "STOCK_ALERT_EXISTS";
 }

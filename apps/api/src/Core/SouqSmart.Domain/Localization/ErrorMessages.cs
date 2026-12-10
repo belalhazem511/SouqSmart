@@ -54,6 +54,11 @@ public static class ErrorMessages
             [ErrorCodes.DuplicateCategory] = "A category with this name already exists.",
             [ErrorCodes.ImportValidationFailed] = "The import file is not valid.",
             [ErrorCodes.OffersNotAvailable] = "Prices and stock are set through offers, which are not available yet.",
+            [ErrorCodes.ProductNotPublished] = "This product is not published, so it cannot be offered.",
+            [ErrorCodes.SellingPaused] = "Selling is paused for this company.",
+            [ErrorCodes.StockCorrectionBelowReserved] = "The stock cannot go below the reserved quantity.",
+            [ErrorCodes.InsufficientStock] = "There is not enough stock for this request.",
+            [ErrorCodes.StockAlertExists] = "You already asked to be notified for this offer.",
         },
         [ArabicLocale] = new()
         {
@@ -100,6 +105,11 @@ public static class ErrorMessages
             [ErrorCodes.DuplicateCategory] = "يوجد تصنيف بهذا الاسم.",
             [ErrorCodes.ImportValidationFailed] = "ملف الاستيراد غير صالح.",
             [ErrorCodes.OffersNotAvailable] = "تُحدَّد الأسعار والمخزون من خلال العروض، وهي غير متاحة بعد.",
+            [ErrorCodes.ProductNotPublished] = "هذا المنتج غير منشور، لذلك لا يمكن عرضه.",
+            [ErrorCodes.SellingPaused] = "البيع متوقف لهذه الشركة.",
+            [ErrorCodes.StockCorrectionBelowReserved] = "لا يمكن أن يقل المخزون عن الكمية المحجوزة.",
+            [ErrorCodes.InsufficientStock] = "لا يوجد مخزون كافٍ لهذا الطلب.",
+            [ErrorCodes.StockAlertExists] = "سبق أن طلبت التنبيه لهذا العرض.",
         },
     };
 

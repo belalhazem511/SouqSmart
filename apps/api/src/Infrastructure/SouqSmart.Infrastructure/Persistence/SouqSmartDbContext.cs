@@ -76,6 +76,18 @@ public class SouqSmartDbContext(DbContextOptions<SouqSmartDbContext> options) : 
 
     public DbSet<ProductCompatibility> ProductCompatibilities => Set<ProductCompatibility>();
 
+    public DbSet<SellerOffer> SellerOffers => Set<SellerOffer>();
+
+    public DbSet<Inventory> Inventories => Set<Inventory>();
+
+    public DbSet<InventoryTransaction> InventoryTransactions => Set<InventoryTransaction>();
+
+    public DbSet<InventoryReservation> InventoryReservations => Set<InventoryReservation>();
+
+    public DbSet<StockAlert> StockAlerts => Set<StockAlert>();
+
+    public DbSet<CommissionRule> CommissionRules => Set<CommissionRule>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(SouqSmartDbContext).Assembly);

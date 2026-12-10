@@ -827,6 +827,73 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                     b.ToTable("category_requests", (string)null);
                 });
 
+            modelBuilder.Entity("SouqSmart.Domain.Entities.CommissionRule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("EffectiveFrom")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("effective_from");
+
+                    b.Property<DateTimeOffset?>("EffectiveTo")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("effective_to");
+
+                    b.Property<string>("NameAr")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name_ar");
+
+                    b.Property<string>("NameEn")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("name_en");
+
+                    b.Property<decimal>("Rate")
+                        .HasPrecision(5, 4)
+                        .HasColumnType("numeric(5,4)")
+                        .HasColumnName("rate");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ux_commission_rules_code");
+
+                    b.HasIndex("Status", "EffectiveFrom")
+                        .HasDatabaseName("ix_commission_rules_status");
+
+                    b.ToTable("commission_rules", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_commission_rules_rate", "rate >= 0 AND rate <= 1");
+                        });
+                });
+
             modelBuilder.Entity("SouqSmart.Domain.Entities.Company", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1607,6 +1674,216 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                     b.ToTable("file_assets", (string)null);
                 });
 
+            modelBuilder.Entity("SouqSmart.Domain.Entities.Inventory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("LastCountedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_counted_at");
+
+                    b.Property<int>("LowStockThreshold")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("low_stock_threshold");
+
+                    b.Property<Guid>("ProductVariantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_variant_id");
+
+                    b.Property<int>("QuantityOnHand")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("quantity_on_hand");
+
+                    b.Property<int>("QuantityReserved")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("quantity_reserved");
+
+                    b.Property<Guid>("SellerOfferId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("seller_offer_id");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CompanyId")
+                        .HasDatabaseName("ix_inventories_company");
+
+                    b.HasIndex("ProductVariantId");
+
+                    b.HasIndex("SellerOfferId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_inventories_offer");
+
+                    b.ToTable("inventories", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_inventories_quantities", "quantity_on_hand >= 0 AND quantity_reserved >= 0 AND quantity_reserved <= quantity_on_hand AND low_stock_threshold >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("SouqSmart.Domain.Entities.InventoryReservation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("idempotency_key");
+
+                    b.Property<Guid>("InventoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inventory_id");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity");
+
+                    b.Property<Guid>("SellerOfferId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("seller_offer_id");
+
+                    b.Property<DateTimeOffset?>("SettledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("settled_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt")
+                        .HasDatabaseName("ix_inventory_reservations_expires_active")
+                        .HasFilter("status = 'Active'");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_inventory_reservations_idempotency")
+                        .HasFilter("idempotency_key IS NOT NULL");
+
+                    b.HasIndex("SellerOfferId");
+
+                    b.HasIndex("InventoryId", "Status", "ExpiresAt")
+                        .HasDatabaseName("ix_inventory_reservations_inventory_status");
+
+                    b.ToTable("inventory_reservations", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_inventory_reservations_quantity", "quantity > 0");
+                        });
+                });
+
+            modelBuilder.Entity("SouqSmart.Domain.Entities.InventoryTransaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ActorUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("InventoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("inventory_id");
+
+                    b.Property<int>("QuantityAfter")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity_after");
+
+                    b.Property<int>("QuantityDelta")
+                        .HasColumnType("integer")
+                        .HasColumnName("quantity_delta");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid?>("ReferenceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reference_id");
+
+                    b.Property<string>("ReferenceType")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("reference_type");
+
+                    b.Property<Guid>("SellerOfferId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("seller_offer_id");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorUserId");
+
+                    b.HasIndex("InventoryId", "CreatedAt")
+                        .HasDatabaseName("ix_inventory_transactions_inventory");
+
+                    b.HasIndex("ReferenceType", "ReferenceId")
+                        .HasDatabaseName("ix_inventory_transactions_reference");
+
+                    b.HasIndex("SellerOfferId", "CreatedAt")
+                        .HasDatabaseName("ix_inventory_transactions_offer");
+
+                    b.ToTable("inventory_transactions", (string)null);
+                });
+
             modelBuilder.Entity("SouqSmart.Domain.Entities.Notification", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2369,6 +2646,112 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SouqSmart.Domain.Entities.SellerOffer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("archived_at");
+
+                    b.Property<Guid?>("CommissionRuleId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("commission_rule_id");
+
+                    b.Property<Guid>("CompanyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("company_id");
+
+                    b.Property<decimal?>("CompareAtPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("compare_at_price");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasDefaultValue("EGP")
+                        .HasColumnName("currency");
+
+                    b.Property<int>("LeadTimeDays")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0)
+                        .HasColumnName("lead_time_days");
+
+                    b.Property<int?>("LeadTimeMaxDays")
+                        .HasColumnType("integer")
+                        .HasColumnName("lead_time_max_days");
+
+                    b.Property<int?>("MaxOrderQuantity")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_order_quantity");
+
+                    b.Property<int>("MinOrderQuantity")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("min_order_quantity");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("price");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_id");
+
+                    b.Property<Guid>("ProductVariantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("product_variant_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CommissionRuleId");
+
+                    b.HasIndex("CompanyId", "Status")
+                        .HasDatabaseName("ix_seller_offers_company_status");
+
+                    b.HasIndex("ProductId", "Status")
+                        .HasDatabaseName("ix_seller_offers_product_status");
+
+                    b.HasIndex("ProductVariantId", "CompanyId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_seller_offers_variant_company")
+                        .HasFilter("archived_at IS NULL");
+
+                    b.HasIndex("ProductVariantId", "Status")
+                        .HasDatabaseName("ix_seller_offers_variant_status");
+
+                    b.HasIndex("Status", "Price")
+                        .HasDatabaseName("ix_seller_offers_status_price");
+
+                    b.ToTable("seller_offers", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_seller_offers_price", "price > 0 AND min_order_quantity >= 1 AND (compare_at_price IS NULL OR compare_at_price > price) AND (max_order_quantity IS NULL OR max_order_quantity >= min_order_quantity)");
+                        });
+                });
+
             modelBuilder.Entity("SouqSmart.Domain.Entities.ServiceArea", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2517,6 +2900,67 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_sessions_user_expires");
 
                     b.ToTable("sessions", (string)null);
+                });
+
+            modelBuilder.Entity("SouqSmart.Domain.Entities.StockAlert", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("email");
+
+                    b.Property<DateTimeOffset?>("NotifiedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("notified_at");
+
+                    b.Property<Guid>("SellerOfferId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("seller_offer_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UserAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_account_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserAccountId");
+
+                    b.HasIndex("SellerOfferId", "Email")
+                        .IsUnique()
+                        .HasDatabaseName("ux_stock_alerts_offer_email")
+                        .HasFilter("email IS NOT NULL");
+
+                    b.HasIndex("SellerOfferId", "Status")
+                        .HasDatabaseName("ix_stock_alerts_offer_status");
+
+                    b.HasIndex("SellerOfferId", "UserAccountId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_stock_alerts_offer_user")
+                        .HasFilter("user_account_id IS NOT NULL");
+
+                    b.ToTable("stock_alerts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_stock_alerts_one_contact", "(user_account_id IS NULL) <> (email IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("SouqSmart.Domain.Entities.SystemSetting", b =>
@@ -3042,6 +3486,62 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SouqSmart.Domain.Entities.Inventory", b =>
+                {
+                    b.HasOne("SouqSmart.Domain.Entities.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SouqSmart.Domain.Entities.ProductVariant", null)
+                        .WithMany()
+                        .HasForeignKey("ProductVariantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SouqSmart.Domain.Entities.SellerOffer", null)
+                        .WithMany()
+                        .HasForeignKey("SellerOfferId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SouqSmart.Domain.Entities.InventoryReservation", b =>
+                {
+                    b.HasOne("SouqSmart.Domain.Entities.Inventory", null)
+                        .WithMany()
+                        .HasForeignKey("InventoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SouqSmart.Domain.Entities.SellerOffer", null)
+                        .WithMany()
+                        .HasForeignKey("SellerOfferId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SouqSmart.Domain.Entities.InventoryTransaction", b =>
+                {
+                    b.HasOne("SouqSmart.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("ActorUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SouqSmart.Domain.Entities.Inventory", null)
+                        .WithMany()
+                        .HasForeignKey("InventoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SouqSmart.Domain.Entities.SellerOffer", null)
+                        .WithMany()
+                        .HasForeignKey("SellerOfferId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SouqSmart.Domain.Entities.Notification", b =>
                 {
                     b.HasOne("SouqSmart.Domain.Entities.UserAccount", null)
@@ -3165,6 +3665,32 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SouqSmart.Domain.Entities.SellerOffer", b =>
+                {
+                    b.HasOne("SouqSmart.Domain.Entities.CommissionRule", null)
+                        .WithMany()
+                        .HasForeignKey("CommissionRuleId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SouqSmart.Domain.Entities.Company", null)
+                        .WithMany()
+                        .HasForeignKey("CompanyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SouqSmart.Domain.Entities.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SouqSmart.Domain.Entities.ProductVariant", null)
+                        .WithMany()
+                        .HasForeignKey("ProductVariantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SouqSmart.Domain.Entities.ServiceArea", b =>
                 {
                     b.HasOne("SouqSmart.Domain.Entities.Company", null)
@@ -3188,6 +3714,20 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SouqSmart.Domain.Entities.StockAlert", b =>
+                {
+                    b.HasOne("SouqSmart.Domain.Entities.SellerOffer", null)
+                        .WithMany()
+                        .HasForeignKey("SellerOfferId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SouqSmart.Domain.Entities.UserAccount", null)
+                        .WithMany()
+                        .HasForeignKey("UserAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("SouqSmart.Domain.Entities.TwoFactorRecoveryCode", b =>
