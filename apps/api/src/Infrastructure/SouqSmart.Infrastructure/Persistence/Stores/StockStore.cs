@@ -118,12 +118,14 @@ public sealed class StockStore(SouqSmartDbContext db) : IStockStore
         }
 
         // One statement claims the hold and moves both counters; a second confirm finds no row.
+        // RACE-02: the expiry boundary is checked here too, so a payment that arrives after the TTL
+        // but before the sweep can never consume the stock.
         var confirmed = await db.Database.ExecuteSqlInterpolatedAsync(
             $"""
              WITH claimed AS (
                  UPDATE inventory_reservations
                  SET status = 'Confirmed', settled_at = {now}, updated_at = {now}
-                 WHERE id = {reservationId} AND status = 'Active'
+                 WHERE id = {reservationId} AND status = 'Active' AND expires_at > {now}
                  RETURNING inventory_id, quantity)
              UPDATE inventories i
              SET quantity_reserved = i.quantity_reserved - claimed.quantity,

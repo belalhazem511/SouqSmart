@@ -10,11 +10,13 @@ using SouqSmart.Tests.S1.Database;
 namespace SouqSmart.Tests.S5.Database;
 
 /// <summary>
-/// The stock guarantees, proved on a real PostgreSQL: the race (RACE-01), the reply-after-the-TTL
-/// race (RACE-11/A-8), the append-only ledger, and the tenant scope of the offer store.
+/// The stock guarantees, proved on a real PostgreSQL: the race (RACE-01), the expiry boundary
+/// (RACE-02), the idempotent retry (A-8), the append-only ledger, and the tenant scope of the
+/// offer store.
 ///
 /// Each test fails when its protection is removed: the conditional `WHERE` in the store, the
-/// `status = 'Active'` predicate on release and confirm, or the ledger trigger.
+/// `status = 'Active'` predicate on release, the `status = 'Active' AND expires_at > now()`
+/// claim on confirm, the idempotency lookup, or the ledger trigger.
 /// </summary>
 [Collection(PostgresCollection.Name)]
 [Trait("Category", "Database")]
@@ -43,7 +45,8 @@ public sealed class StockStoreTests(PostgresFixture fixture)
 
         inventory.QuantityOnHand.Should().Be(10, "a hold never changes the on-hand count");
         inventory.QuantityReserved.Should().Be(10);
-        (await check.InventoryReservations.CountAsync(row => row.Status == ReservationStatus.Active))
+        (await check.InventoryReservations.CountAsync(
+                row => row.InventoryId == seed.InventoryId && row.Status == ReservationStatus.Active))
             .Should().Be(10);
     }
 
@@ -91,6 +94,103 @@ public sealed class StockStoreTests(PostgresFixture fixture)
 
         inventory.QuantityOnHand.Should().Be(2, "an expired hold must never consume stock");
         inventory.QuantityReserved.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task An_idempotency_key_returns_the_same_hold_and_reserves_once()
+    {
+        var seed = await SeedAsync(quantity: 5);
+
+        var first = await ReserveAsync(seed, 2, idempotencyKey: "checkout-retry-1");
+        var second = await ReserveAsync(seed, 2, idempotencyKey: "checkout-retry-1");
+
+        first.Should().NotBeNull();
+        second!.Id.Should().Be(first!.Id, "a retried hold is the same hold, not a second one");
+
+        await using var check = fixture.CreateContext();
+        var inventory = await check.Inventories.SingleAsync(candidate => candidate.Id == seed.InventoryId);
+
+        inventory.QuantityReserved.Should().Be(2, "the retry must not reserve the units twice");
+        (await check.InventoryReservations.CountAsync(
+                row => row.SellerOfferId == seed.OfferId && row.IdempotencyKey == "checkout-retry-1"))
+            .Should().Be(1);
+    }
+
+    [Fact]
+    public async Task A_hold_past_its_ttl_is_refused_before_the_sweeper_runs()
+    {
+        var seed = await SeedAsync(quantity: 2);
+        var reservation = await ReserveAsync(seed, 2, TimeSpan.FromSeconds(30));
+        var afterTtl = Now.AddSeconds(31);
+
+        await using (var db = fixture.CreateContext())
+        {
+            var store = new StockStore(db);
+
+            // RACE-02: the sweep has not run yet, but the hold already expired. Payment loses.
+            (await store.ConfirmReservationAsync(reservation!.Id, afterTtl, default)).Should().BeFalse();
+
+            await using var check = fixture.CreateContext();
+            var pending = await check.InventoryReservations
+                .SingleAsync(candidate => candidate.Id == reservation.Id);
+            pending.Status.Should().Be(ReservationStatus.Active, "only the sweep settles an expired hold");
+        }
+
+        await using var unchanged = fixture.CreateContext();
+        var inventory = await unchanged.Inventories.SingleAsync(candidate => candidate.Id == seed.InventoryId);
+
+        inventory.QuantityOnHand.Should().Be(2);
+        inventory.QuantityReserved.Should().Be(2);
+
+        // The sweeper then releases the same hold once.
+        await using (var db = fixture.CreateContext())
+        {
+            (await new StockStore(db).ExpireDueReservationsAsync(afterTtl, 100, default)).Should().Be(1);
+        }
+    }
+
+    [Fact]
+    public async Task Confirm_and_expire_racing_have_exactly_one_winner()
+    {
+        var seed = await SeedAsync(quantity: 4);
+        var reservation = await ReserveAsync(seed, 2, TimeSpan.FromSeconds(30));
+        var beforeTtl = Now.AddSeconds(29);
+        var afterTtl = Now.AddSeconds(31);
+
+        await using (var confirmDb = fixture.CreateContext())
+        await using (var expireDb = fixture.CreateContext())
+        {
+            var confirmStore = new StockStore(confirmDb);
+            var expireStore = new StockStore(expireDb);
+
+            // RACE-02: the sweep and the payment meet at the boundary; the row predicate lets one win.
+            var claim = confirmStore.ConfirmReservationAsync(reservation!.Id, beforeTtl, default);
+            var sweep = expireStore.ExpireDueReservationsAsync(afterTtl, 100, default);
+
+            await Task.WhenAll((Task)claim, (Task)sweep);
+
+            var claimed = await claim;
+            var expired = await sweep;
+
+            ((claimed ? 1 : 0) + expired).Should().Be(1,
+                "exactly one of the payment and the sweep may settle the hold");
+        }
+
+        await using var check = fixture.CreateContext();
+        var inventory = await check.Inventories.SingleAsync(candidate => candidate.Id == seed.InventoryId);
+        var settled = await check.InventoryReservations.SingleAsync(candidate => candidate.Id == reservation!.Id);
+
+        inventory.QuantityReserved.Should().Be(0);
+        settled.Status.Should().BeOneOf(ReservationStatus.Confirmed, ReservationStatus.Expired);
+
+        if (settled.Status == ReservationStatus.Confirmed)
+        {
+            inventory.QuantityOnHand.Should().Be(2, "the paid hold consumes the units once");
+        }
+        else
+        {
+            inventory.QuantityOnHand.Should().Be(4, "an expired hold never consumes stock");
+        }
     }
 
     [Fact]
@@ -218,12 +318,16 @@ public sealed class StockStoreTests(PostgresFixture fixture)
         items.Should().BeEmpty();
     }
 
-    private async Task<InventoryReservation?> ReserveAsync(Seed seed, int quantity, TimeSpan? ttl = null)
+    private async Task<InventoryReservation?> ReserveAsync(
+        Seed seed,
+        int quantity,
+        TimeSpan? ttl = null,
+        string? idempotencyKey = null)
     {
         await using var db = fixture.CreateContext();
 
         return await new StockStore(db).CreateReservationAsync(
-            seed.OfferId, seed.InventoryId, quantity, ttl ?? TimeSpan.FromMinutes(15), null, Now, default);
+            seed.OfferId, seed.InventoryId, quantity, ttl ?? TimeSpan.FromMinutes(15), idempotencyKey, Now, default);
     }
 
     private sealed record Seed(Guid CompanyId, Guid OfferId, Guid InventoryId);
