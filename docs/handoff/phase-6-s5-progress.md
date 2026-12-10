@@ -1,67 +1,56 @@
 # Phase 6 — S5 progress log (resume point)
 
-Status: **IN PROGRESS** · Date: 2026-12-10 · Branch: `backend-implementation` (renamed from `backend-implemenation` in A1) · Base commit: `14df192`
+Status: **PART A COMPLETE · PART B IN PROGRESS** · Date: 2026-12-10 · Branch: `backend-implementation` (renamed from `backend-implemenation` in A1, local only, not pushed)
 
-Baseline confirmed before any change: build 0/0, **279 tests**, 65 routes, 34 tables, 5 migrations, clean tree (route/table/migration counts come from the guard tests).
+Baseline at start: build 0/0, 279 tests, 65 routes, 34 tables, 5 migrations, clean tree.
+Now: build 0/0, **286 tests** (247 http/domain + 39 database), **65 routes** (S5 routes not added yet), **40 tables**, **7 migrations**.
 
-## Decisions closed by the owner (record in the handoff)
+## Owner decisions recorded as CLOSED
 
-1. **No migration is applied to Supabase now.** `CatalogGovernance` and every earlier migration stay unapplied until the RLS migration (A3) and the extension check (A4) are done and the owner approves in a separate task. The agent never contacts the real database.
-2. **Offer fields on S4 create/update keep `400 OFFERS_NOT_AVAILABLE`** until S5 replaces them with the real write (done in Part B).
-3. **Import rows stay in the request body** until OD-25 (storage) closes.
-4. **Rate limits are built now (A5), not in S13.** Debt rule: no public deployment before RLS and rate limits are verified.
+1. **No migration is applied to Supabase now.** Blocked until the RLS migration (A3) and the extension check (A4) are done and the owner approves in a separate task. The agent never touched the real database.
+2. **Offer fields on S4 create/update keep `400 OFFERS_NOT_AVAILABLE`** until Part B replaces it with the real offer write. Part B has **not** replaced it yet.
+3. **Import rows stay in the request body** until OD-25 (storage) closes — accepted.
+4. **Rate limits are built now (A5), not S13.** Debt rule: no public deployment before RLS and rate limits are verified on Supabase.
 
-## Change plan — PART A (housekeeping and hardening)
+## PART A — DONE and verified
 
-Task: branch rename, CI review, RLS, Supabase extension check, minimal rate limiting.
-Feature / owner: Platform (database security, CI, HTTP edge), backend only.
-Requirement: the owner's instruction block of 2026-12-10, Part A (A1…A5).
+| Task | State | Evidence |
+|---|---|---|
+| A1 branch rename | done | `git branch -m backend-implementation`; the remote tracking branch keeps its old name until the owner pushes |
+| A2 CI review | reviewed **statically, not executed** | `.github/workflows/api.yml`: SDK from `apps/api/global.json` (matches the pin), PostgreSQL service present, database baseline gate enforced, filters match the local commands. One defect fixed: service image `postgres:17-alpine` → `postgres:16-alpine` (repo pins 16; local verification is 16.4) |
+| A3 RLS | done | migration `20261210133619_EnableRowLevelSecurity`: RLS on every public table incl. `__EFMigrationsHistory`, guarded `DO` block revoking `anon`/`authenticated` on tables, sequences, functions and default privileges; `RowLevelSecurityTests` (3 tests, one proves the guard detects an uncovered table); convention in `AGENTS.md` + `03-architecture-decisions.md`; pre-apply checklist in `supabase-connection.md` |
+| A4 extension/search_path | done, **verified** | reproduced the Supabase layout on PostgreSQL 16.4: `pg_trgm` in schema `extensions`, role `search_path = "$user", public, extensions`; all migrations applied from zero and **39/39 database tests passed**. Control run with `search_path = public` fails with `operator class "gin_trgm_ops" does not exist`. No code change was needed; the requirement is documented as a pre-apply step |
+| A5 rate limits | done | `PublicRateLimiting.cs` + config in `appsettings.json`: `catalog-search` (60/min burst 120, per address), `catalog-read` (300/600 per address), `authenticated-write` (120/240 per user), per-caller global fallback (600/1200), health exempt; same `429 RATE_LIMITED` envelope + `Retry-After`; 4 tests (third search 429, another caller unaffected, health exempt, writer over budget 429) |
 
-Files:
-- A1 — no file. `git branch -m backend-implementation` (local only, not pushed).
-- A2 — MODIFY `.github/workflows/api.yml` — service image to `postgres:16-alpine` so the CI database matches the pinned PostgreSQL 16 of the repo and the local verification; nothing else changes (SDK pin, database gate and filters already correct).
-- A3 — CREATE `apps/api/src/Infrastructure/SouqSmart.Infrastructure/Persistence/Migrations/<ts>_EnableRowLevelSecurity.cs` (+ designer, snapshot) — enable RLS on all 34 tables and `__EFMigrationsHistory`, no policies; guarded `DO` block revoking from `anon`/`authenticated` when those roles exist; revoke on sequences and functions. CREATE `apps/api/tests/SouqSmart.Tests/S5/Database/RowLevelSecurityTests.cs` — fails if any public table has `relrowsecurity = false`, plus a probe that proves the guard detects an uncovered table. MODIFY `AGENTS.md`, `docs/backend/architecture/03-architecture.md`, `docs/database/supabase-connection.md` — the per-migration RLS convention and the pre-apply checklist. MODIFY `apps/api/tests/SouqSmart.Tests/{S2,S3,S4}/Database/*.cs`, `database-test-baseline.txt` — migration count 5 → 6.
-- A4 — likely no production code change (verification + documentation); if the reproduction fails, CREATE one migration `HardenSearchPath` with schema-qualified operator class / function `SET search_path`. MODIFY `docs/database/supabase-connection.md`.
-- A5 — CREATE `apps/api/src/Presentation/SouqSmart.API/Security/RateLimiting/PublicRateLimiting.cs` — the catalog-read, catalog-search, authenticated-write and global-fallback policies, all from configuration. MODIFY `AuthRateLimiting.cs` (shared options/envelope reuse) if needed, `Extensions.cs`/`DependencyInjection.cs` (register, global limiter, health exemption), the controllers that carry a policy, `appsettings*.json`. CREATE `apps/api/tests/SouqSmart.Tests/S5/PublicRateLimitingTests.cs`. MODIFY the debt list docs.
+Part A commits: `b80e2d4` (ci), `e6550a2` (RLS + A4 docs), `5286ce3` (rate limits), plus `89b900b` (this plan).
 
-Verification: build 0/0 after each commit; full suite twice on the disposable PostgreSQL; `has-pending-model-changes` clean; RLS guard test green; the 429 tests green.
+## PART B — IN PROGRESS (resume here)
 
-Out of scope: any Supabase contact, RLS policies (deny-all by design), CI execution.
+Done and committed (`d07440f`):
+- 6 domain entities (`SellerOffer`, `Inventory`, `InventoryTransaction`, `InventoryReservation`, `StockAlert`, `CommissionRule`) and `OffersEnums.cs`.
+- EF configurations with INV-13/INV-14/INV-16 constraints, the A-8 `(expires_at) WHERE status='Active'` index and the idempotency-key partial unique.
+- Migration `20261210134712_OffersInventoryAndReservations`: 6 tables, the ledger **append-only trigger**, RLS on all 6 new tables in the same migration.
+- Error codes/messages (`PRODUCT_NOT_PUBLISHED`, `SELLING_PAUSED`, `STOCK_CORRECTION_BELOW_RESERVED`, `INSUFFICIENT_STOCK`, `STOCK_ALERT_EXISTS`) with status mapping; schema guard 40 tables; migration-count guards 7; RLS guard green.
 
-## Change plan — PART B (S5 offers, inventory, reservations)
+Written but **not wired** (compiles, 0 warnings):
+- `Application/Common/Abstractions/IOffersStore.cs` (offer/inventory read + write port, public offer projection).
+- `Application/Common/Abstractions/IStockStore.cs` (atomic reserve/release/confirm/expire/record-stock contract).
+- `Infrastructure/Persistence/Stores/OffersStore.cs` (EF port: vendor-scoped reads, public active-offer projection).
 
-Task: implement S5 only — 9 routes (65 → 74), 6 tables (34 → 40), one migration `OffersInventoryAndReservations`.
-Feature / owner: Sales + Stock + Finance (commission read), backend only.
-Requirement: `04-implementation-slices.md` §S5, `contracts/vendor-catalog.md` offers/inventory, `contracts/catalog.md` `GET /products/:id/offers` and stock alerts, INV-13…INV-17, RACE-01/RACE-11, A-8.
+Not started:
+- `OffersStore` registration in `DependencyInjection.cs`; `StockStore` (the conditional-SQL implementation of `IStockStore`, incl. `UPDATE … WHERE quantity_on_hand - quantity_reserved >= n`, the release/confirm/expire CTEs, and the ledger rows in one transaction).
+- Handlers: `Features/Catalog/Offers/{VendorOffers,VendorInventory,ProductOffers,StockAlerts,SellingStatus}.cs` + DTOs; the internal reservation use case S6 will call.
+- Controllers/routes (9): `VendorOffersController`, `VendorInventoryController`, `GET /products/{id}/offers`, `POST /products/{id}/stock-alerts`, `PATCH /vendor/selling-status`. Route guard 65 → 74.
+- Catalog carry-overs: `price_asc`/`price_desc` back in `CatalogFiltering.Sorts`; `priceFrom`/`priceTo`/`offerCount`/`inStock`/`availableQuantity` wired to offers+inventory (no N+1); `POST`/`PATCH /vendor/products` writing the offer + initial stock in one transaction (removing `400 OFFERS_NOT_AVAILABLE`).
+- Tests: `S5/{S5TestHost,VendorOfferTests,VendorInventoryTests,ProductOffersTests,ReservationRaceTests,SellingStatusTests}.cs`, `S5/Database/{OffersConstraintTests,...}` incl. the 50-concurrent-reservations-on-10 race; baseline update.
+- Smoke run (real API + curl/PowerShell) and `phase-6-s5-implementation.md`.
 
-Files:
-- CREATE `apps/api/src/Core/SouqSmart.Domain/Enums/OffersEnums.cs` — `OfferStatus`, `InventoryReason`, `ReservationStatus`, `StockAlertStatus`.
-- CREATE `apps/api/src/Core/SouqSmart.Domain/Entities/{SellerOffer,Inventory,InventoryTransaction,InventoryReservation,StockAlert,CommissionRule}.cs`.
-- MODIFY `Domain/Entities/Product.cs` (offer publish guard reads product status), `Domain/Localization/{ErrorCodes,ErrorMessages}.cs`, `Domain/Security/Permissions.cs`.
-- CREATE `apps/api/src/Core/SouqSmart.Application/Common/Abstractions/IOffersStore.cs` — port incl. conditional stock update and the reservation primitives.
-- CREATE `apps/api/src/Core/SouqSmart.Application/Features/Catalog/Offers/{OffersDtos,VendorOffers,VendorInventory,ProductOffers,StockAlerts,SellingStatus,ReservationService}.cs`.
-- MODIFY `Features/Catalog/{CatalogFiltering,CatalogProducts,CatalogStore port, CatalogMapping}.cs` — `price_asc`/`price_desc`, price/stock projection on catalog rows, offers count.
-- MODIFY `Features/Catalog/Governance/VendorProducts.cs` — accept price/quantity and write the offer + initial stock in the same transaction (replaces `400 OFFERS_NOT_AVAILABLE`).
-- CREATE `apps/api/src/Infrastructure/SouqSmart.Infrastructure/Persistence/Configurations/OffersConfigurations.cs` — 6 mappings, checks `price > 0`, `compare_at_price > price`, `min_order_quantity >= 1`, `quantity_reserved <= quantity_on_hand`, `>= 0`, row version, partial uniques, the A-8 expiry index.
-- CREATE `Persistence/Migrations/<ts>_OffersInventoryAndReservations.cs` (+ designer, snapshot) — RLS enabled on the 6 new tables in the same migration.
-- CREATE `Persistence/Stores/OffersStore.cs`; MODIFY `Persistence/Stores/CatalogStore.cs` (price join, no N+1), `DependencyInjection.cs`.
-- CREATE `Presentation/Controllers/{VendorOffers,VendorInventory}Controller.cs`; MODIFY `ProductsController.cs` (`GET /products/:id/offers`, `POST /products/:id/stock-alerts`), `VendorController.cs` (`PATCH /vendor/selling-status`).
-- CREATE tests `tests/SouqSmart.Tests/S5/{S5TestHost,VendorOfferTests,VendorInventoryTests,ProductOffersTests,ReservationConcurrencyTests,SellingStatusTests}.cs` and `S5/Database/{OffersConstraintTests,ReservationRaceTests}.cs`; MODIFY `S1/SchemaAndRoutesTests.cs` (40 tables, 74 routes, later-slice guard → S6), `database-test-baseline.txt`.
+Resume order: `StockStore` → register both stores → handlers → controllers → catalog wiring → tests → smoke → handoff.
 
-Existing code to reuse: `GovernanceSupport.RequireCompanyAsync`, `ICallerContextAccessor`, `IRequirePermission`/`IAnonymousRequest`, `AuditLog.Record`, `Notification.Create`, `CatalogFiltering`/`CatalogMapping`, `UniqueViolationMapper`, the rate-limit attributes from A5.
+## Quality gate at this pause
 
-Dependencies / API / DB / security impact: 6 new tables and their constraints/indexes; new routes under `/vendor/offers`, `/vendor/inventory`, `/vendor/selling-status`, `/products/:id/offers`, `/products/:id/stock-alerts`; price/stock columns join the public catalog response (no schema change to S3 tables); no commission or tax constant.
-
-Verification: build 0/0, full suite twice on the disposable PostgreSQL, RLS guard green, concurrency tests with real parallel requests, smoke run with the real API, `has-pending-model-changes` clean.
-
-Out of scope: cart, checkout, orders (S6); the reservation expiry worker (S7) — only the table, index and the internal release/confirm use case; coupon; commission editing; PA-51…PA-53.
-
-## Commits (planned)
-
-Part A: A1+A2 `ci:`/`chore:` → A3 `feat(backend): enable row level security` → A4 (only if a fix is needed) → A5 `feat(api): rate limit the public and vendor surfaces` → docs.
-Part B: domain+EF+migration → use cases+store → controllers/routes → tests → docs/handoff.
-
-## Progress
-
-- [x] Step 0 orientation; baseline confirmed (279 tests, build 0/0).
-- [x] A1 branch renamed to `backend-implementation` (local, not pushed).
+- `dotnet build apps/api/SouqSmart.slnx -c Release` → **0 warnings, 0 errors**.
+- Full suite on the disposable PostgreSQL → **286 passed, 0 failed**.
+- `dotnet ef migrations has-pending-model-changes` → clean (checked after the S5 migration was added).
+- `git status` clean after the pause commit.
+- CI **not executed**; nothing applied to Supabase.
