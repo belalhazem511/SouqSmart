@@ -1,10 +1,1 @@
-# Expected number of tests that carry [Trait("Category", "Database")].
-#
-# This file is the one source for the CI gate in .github/workflows/api.yml. A slice that adds or
-# removes a database test updates this number in the same commit, next to the tests themselves,
-# and only after the suite has actually run against PostgreSQL. Database tests live in a
-# *.Database.* namespace (S1/Database, S2/Database, ...) with their PostgresFixture; the gate
-# checks that every test in the report comes from such a class.
-#
-# Current: S1 = 15, S2 = 7, S3 = 7, S4 = 7, S5 RLS guard = 3.
-39
+47

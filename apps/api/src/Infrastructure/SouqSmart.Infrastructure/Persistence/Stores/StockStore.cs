@@ -70,9 +70,9 @@ public sealed class StockStore(SouqSmartDbContext db) : IStockStore
 
         var reservation = InventoryReservation.Create(inventoryId, offerId, quantity, timeToLive, key, now);
 
+        // A hold changes `reserved`, not the on-hand count, so it writes no ledger row. The ledger
+        // stays the exact history of on-hand changes (INV-17), and `sum(deltas) = on hand` holds.
         db.InventoryReservations.Add(reservation);
-        db.InventoryTransactions.Add(InventoryTransaction.ForHold(
-            inventoryId, offerId, InventoryTransactionType.Reservation, quantity, inventory.QuantityOnHand, reservation.Id, now));
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
