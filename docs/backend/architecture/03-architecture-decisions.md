@@ -340,6 +340,21 @@ Consequences for later slices: a deployment that configures a provider replaces 
 
 ---
 
+## Implementation note — row level security (added 2026-12-10, slice S5 hardening)
+
+Supabase exposes the `public` schema through PostgREST, so a table without RLS is reachable with the
+public `anon` key, past every check this API performs. Migration `EnableRowLevelSecurity` turns RLS
+on for every table in `public` (including `__EFMigrationsHistory`) with **no policies**, and revokes
+`anon`/`authenticated` privileges on the schema's tables, sequences and functions when those roles
+exist. The API connects with a role that bypasses RLS, so application access is unchanged.
+
+Convention: **the migration that creates a table enables RLS on it in the same migration.**
+`RowLevelSecurityTests` fails the build if any public table has `relrowsecurity = false`.
+Extensions live in `extensions` on Supabase, so that schema must be on the role's `search_path`
+before the first migration; the pre-apply checklist is in `docs/database/supabase-connection.md`.
+
+---
+
 ## Summary of what Phase 3 decided
 
 | Area | Decision |
