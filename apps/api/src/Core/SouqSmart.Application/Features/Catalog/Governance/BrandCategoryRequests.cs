@@ -153,7 +153,7 @@ public sealed class CreateCategoryRequestHandler(
             var categories = await catalog.ListCategoriesAsync(cancellationToken);
 
             if (categories.All(category => category.Id != parentId)
-                || Depth(categories, parentId) >= Category.MaximumDepth)
+                || Depth(categories, parentId) + 2 > Category.MaximumDepth)
             {
                 throw new BusinessRuleException(ErrorCodes.ValidationError);
             }
@@ -190,6 +190,7 @@ public sealed class CreateCategoryRequestHandler(
         return new CategoryRequestResult(ToDto(categoryRequest, company.DisplayNameEn), Created: true);
     }
 
+    /// <summary>Edges from the root to this node; the node itself is level `depth + 1`.</summary>
     internal static int Depth(IReadOnlyList<Category> categories, Guid categoryId)
     {
         var depth = 0;
@@ -437,7 +438,7 @@ public sealed class ApproveCategoryRequestHandler(
             var categories = await catalog.ListCategoriesAsync(cancellationToken);
 
             if (categories.All(category => category.Id != parentId)
-                || CreateCategoryRequestHandler.Depth(categories, parentId) >= Category.MaximumDepth)
+                || CreateCategoryRequestHandler.Depth(categories, parentId) + 2 > Category.MaximumDepth)
             {
                 throw new BusinessRuleException(ErrorCodes.ValidationError);
             }

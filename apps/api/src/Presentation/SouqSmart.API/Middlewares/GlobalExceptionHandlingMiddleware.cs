@@ -152,6 +152,7 @@ public class GlobalExceptionHandlingMiddleware(RequestDelegate next)
         [ErrorCodes.InvalidFilter] = StatusCodes.Status400BadRequest,
         [ErrorCodes.InvalidSort] = StatusCodes.Status400BadRequest,
         [ErrorCodes.InvalidCursor] = StatusCodes.Status400BadRequest,
+        [ErrorCodes.Conflict] = StatusCodes.Status409Conflict,
         [ErrorCodes.ReviewRequired] = StatusCodes.Status409Conflict,
         [ErrorCodes.SkuAlreadyExists] = StatusCodes.Status409Conflict,
         [ErrorCodes.BarcodeAlreadyExists] = StatusCodes.Status409Conflict,
