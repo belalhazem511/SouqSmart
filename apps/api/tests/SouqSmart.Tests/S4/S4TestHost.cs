@@ -403,7 +403,7 @@ public sealed class InMemoryGovernanceStore(InMemoryCatalogStore catalog) : ICat
 }
 
 /// <summary>The S3 host plus the governance ports and the vendor/admin seeding helpers S4 needs.</summary>
-public sealed class S4TestHost : S3TestHost
+public class S4TestHost : S3TestHost
 {
     public FixedCatalogSettings Settings { get; } = new();
 

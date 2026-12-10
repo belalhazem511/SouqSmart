@@ -9,7 +9,9 @@ namespace SouqSmart.Tests.S5;
 /// every read is scoped by the company id, and an offer is only "purchasable" when the company is
 /// approved and not paused. The atomic stock behaviour is proven on PostgreSQL, not here.
 /// </summary>
-public sealed class InMemoryOffersStore(SouqSmart.Tests.S3.InMemoryCatalogStore catalog) : IOffersStore
+public sealed class InMemoryOffersStore(
+    SouqSmart.Tests.S3.InMemoryCatalogStore catalog,
+    Func<Guid, Company?>? findCompany = null) : IOffersStore
 {
     public List<SellerOffer> Offers { get; } = [];
 
@@ -81,7 +83,7 @@ public sealed class InMemoryOffersStore(SouqSmart.Tests.S3.InMemoryCatalogStore 
             .ToDictionary(group => group.Key, group => group.Count()));
 
     public Task<Company?> FindCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
-        Task.FromResult<Company?>(null);
+        Task.FromResult(CompanyOf(companyId));
 
     public Task<Product?> FindProductWithVariantsAsync(Guid productId, CancellationToken cancellationToken) =>
         Task.FromResult(catalog.Products.FirstOrDefault(product => product.Id == productId));
@@ -108,10 +110,15 @@ public sealed class InMemoryOffersStore(SouqSmart.Tests.S3.InMemoryCatalogStore 
         Guid offerId,
         Guid? userId,
         string? email,
-        CancellationToken cancellationToken) =>
-        Task.FromResult(Alerts.FirstOrDefault(alert => alert.SellerOfferId == offerId
-                                                       && alert.Status == StockAlertStatus.Active
-                                                       && (userId is null || alert.UserAccountId == userId)));
+        CancellationToken cancellationToken)
+    {
+        var normalized = string.IsNullOrWhiteSpace(email) ? null : email.Trim().ToLowerInvariant();
+
+        return Task.FromResult(Alerts.FirstOrDefault(alert => alert.SellerOfferId == offerId
+                                                              && alert.Status == StockAlertStatus.Active
+                                                              && (userId is null || alert.UserAccountId == userId)
+                                                              && (normalized is null || alert.Email == normalized)));
+    }
 
     public Task AddStockAlertAsync(StockAlert alert, CancellationToken cancellationToken)
     {
@@ -174,18 +181,25 @@ public sealed class InMemoryOffersStore(SouqSmart.Tests.S3.InMemoryCatalogStore 
             .Where(offer => offer.ProductId == productId
                             && offer.Status == OfferStatus.Active
                             && offer.ArchivedAt is null)
-            .OrderBy(offer => offer.Price)
-            .ThenBy(offer => offer.Id)
             .Select(offer =>
             {
+                var company = CompanyOf(offer.CompanyId);
                 var variant = catalog.Variants.FirstOrDefault(candidate => candidate.Id == offer.ProductVariantId);
                 var inventory = Inventories.FirstOrDefault(candidate => candidate.SellerOfferId == offer.Id);
 
-                return variant is null || inventory is null
+                return company is null
+                       || company.Status != CompanyStatus.Approved
+                       || company.SellingPaused
+                       || variant is null
+                       || variant.ArchivedAt is not null
+                       || variant.Status != ProductVariantStatus.Active
+                       || inventory is null
                     ? null
-                    : new PublicOfferRow(offer, inventory, null!, variant);
+                    : new PublicOfferRow(offer, inventory, company, variant);
             })
             .OfType<PublicOfferRow>()
+            .OrderBy(row => row.Offer.Price)
+            .ThenBy(row => row.Offer.Id)
             .ToArray();
 
         return Task.FromResult<(IReadOnlyList<PublicOfferRow>, int)>((rows, rows.Length));
@@ -195,12 +209,43 @@ public sealed class InMemoryOffersStore(SouqSmart.Tests.S3.InMemoryCatalogStore 
         Task.FromResult(catalog.Products.FirstOrDefault(product => product.Id == productId
                                                                   && product.Status == ProductStatus.Published));
 
-    public Task<PublicOfferRow?> FindPurchasableOfferAsync(Guid offerId, CancellationToken cancellationToken) =>
-        Task.FromResult<PublicOfferRow?>(null);
+    public Task<PublicOfferRow?> FindPurchasableOfferAsync(Guid offerId, CancellationToken cancellationToken)
+    {
+        var offer = Offers.FirstOrDefault(candidate => candidate.Id == offerId
+                                                       && candidate.Status == OfferStatus.Active
+                                                       && candidate.ArchivedAt is null);
+
+        if (offer is null)
+        {
+            return Task.FromResult<PublicOfferRow?>(null);
+        }
+
+        var product = catalog.Products.FirstOrDefault(candidate => candidate.Id == offer.ProductId
+                                                                   && candidate.Status == ProductStatus.Published);
+        var variant = catalog.Variants.FirstOrDefault(candidate => candidate.Id == offer.ProductVariantId
+                                                                   && candidate.Status == ProductVariantStatus.Active
+                                                                   && candidate.ArchivedAt is null);
+        var company = CompanyOf(offer.CompanyId);
+        var inventory = Inventories.FirstOrDefault(candidate => candidate.SellerOfferId == offer.Id);
+
+        if (product is null
+            || variant is null
+            || company is null
+            || company.Status != CompanyStatus.Approved
+            || company.SellingPaused
+            || inventory is null)
+        {
+            return Task.FromResult<PublicOfferRow?>(null);
+        }
+
+        return Task.FromResult<PublicOfferRow?>(new PublicOfferRow(offer, inventory, company, variant));
+    }
 
     public void AddAudit(AuditLog entry) => Audits.Add(entry);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+
+    private Company? CompanyOf(Guid companyId) => findCompany?.Invoke(companyId);
 
     private OfferRow? Hydrate(SellerOffer offer)
     {

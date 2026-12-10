@@ -25,10 +25,31 @@ internal static class OffersSupport
         CancellationToken cancellationToken,
         bool forWriting)
     {
+        // Resolve the company without the generic governance write gate, so an approved but
+        // paused company receives the specific `SELLING_PAUSED` code the offer contract documents
+        // instead of the broader `COMPANY_NOT_ACTIVE`. The checks below are the same ones; only
+        // the pause case is separated so the caller can tell a pause from a status block.
         var company = await GovernanceSupport.RequireCompanyAsync(
-            callerAccessor, companies, cancellationToken, forWriting);
+            callerAccessor, companies, cancellationToken, false);
 
-        if (forWriting && company.SellingPaused)
+        if (!forWriting)
+        {
+            return company;
+        }
+
+        var caller = callerAccessor.Caller!;
+
+        if (caller.CompanyRole is not (CompanyMembershipRole.Owner or CompanyMembershipRole.Manager))
+        {
+            throw new ForbiddenException();
+        }
+
+        if (company.Status != CompanyStatus.Approved)
+        {
+            throw new BusinessRuleException(ErrorCodes.CompanyNotActive);
+        }
+
+        if (company.SellingPaused)
         {
             throw new BusinessRuleException(ErrorCodes.SellingPaused);
         }

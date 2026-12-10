@@ -474,7 +474,9 @@ public class S3TestHost : S2TestHost
         {
             if (_offers is null)
             {
-                _offers = new(Catalog);
+                _offers = new(
+                    Catalog,
+                    companyId => Companies.Companies.FirstOrDefault(company => company.Id == companyId));
 
                 // The public catalog reads the same offers the vendor routes write.
                 Catalog.OfferSource = _offers;
@@ -483,6 +485,10 @@ public class S3TestHost : S2TestHost
             return _offers;
         }
     }
+
+    private SouqSmart.Tests.S5.InMemoryStockStore? _stock;
+
+    public SouqSmart.Tests.S5.InMemoryStockStore Stock => _stock ??= new(Offers);
 
     public DateTimeOffset Now => Clock.UtcNow;
 
@@ -494,6 +500,7 @@ public class S3TestHost : S2TestHost
         {
             services.AddSingleton<ICatalogStore>(Catalog);
             services.AddSingleton<IOffersStore>(Offers);
+            services.AddSingleton<IStockStore>(Stock);
         });
     }
 
