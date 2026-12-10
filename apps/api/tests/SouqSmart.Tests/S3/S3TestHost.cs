@@ -19,16 +19,58 @@ namespace SouqSmart.Tests.S3;
 /// </summary>
 public sealed class InMemoryCatalogStore : ICatalogStore
 {
-    /// <summary>The snapshot host holds no offers, so the price surface stays empty and honest.</summary>
+    /// <summary>
+    /// The offers the snapshot host holds, so a price set through the API is visible to the public
+    /// catalog reads. A null source means no offer exists yet, and the price surface stays empty.
+    /// </summary>
+    internal SouqSmart.Tests.S5.InMemoryOffersStore? OfferSource { get; set; }
+
     public Task<IReadOnlyDictionary<Guid, OfferSummary>> ListOfferSummariesAsync(
         IReadOnlyCollection<Guid> productIds,
-        CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyDictionary<Guid, OfferSummary>>(new Dictionary<Guid, OfferSummary>());
+        CancellationToken cancellationToken)
+    {
+        var offers = Sellable(productIds).ToList();
+
+        var summaries = offers
+            .GroupBy(offer => offer.ProductId)
+            .ToDictionary(
+                group => group.Key,
+                group => new OfferSummary(
+                    group.Min(offer => offer.Price),
+                    group.Max(offer => offer.Price),
+                    group.Select(offer => offer.CompanyId).Distinct().Count(),
+                    group.Any(offer => FreeUnits(offer.Id) > 0)));
+
+        return Task.FromResult<IReadOnlyDictionary<Guid, OfferSummary>>(summaries);
+    }
 
     public Task<IReadOnlyDictionary<Guid, VariantOfferSummary>> ListVariantOfferSummariesAsync(
         IReadOnlyCollection<Guid> productIds,
-        CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyDictionary<Guid, VariantOfferSummary>>(new Dictionary<Guid, VariantOfferSummary>());
+        CancellationToken cancellationToken)
+    {
+        var summaries = Sellable(productIds)
+            .GroupBy(offer => offer.ProductVariantId)
+            .ToDictionary(
+                group => group.Key,
+                group => new VariantOfferSummary(
+                    group.Min(offer => offer.Price),
+                    group.Sum(offer => Math.Max(0, FreeUnits(offer.Id)))));
+
+        return Task.FromResult<IReadOnlyDictionary<Guid, VariantOfferSummary>>(summaries);
+    }
+
+    private IEnumerable<SellerOffer> Sellable(IReadOnlyCollection<Guid> productIds) =>
+        OfferSource?.Offers.Where(offer => productIds.Contains(offer.ProductId)
+                                           && offer.Status == OfferStatus.Active
+                                           && offer.ArchivedAt is null) ?? [];
+
+    private int FreeUnits(Guid offerId) =>
+        OfferSource?.Inventories.FirstOrDefault(inventory => inventory.SellerOfferId == offerId) is { } inventory
+            ? inventory.QuantityOnHand - inventory.QuantityReserved
+            : 0;
+
+    private decimal? PriceOf(Product product) =>
+        Sellable([product.Id]).Select(offer => (decimal?)offer.Price).Min();
 
     public List<Product> Products { get; } = [];
 
@@ -286,8 +328,17 @@ public sealed class InMemoryCatalogStore : ICatalogStore
         return products;
     }
 
-    private static IEnumerable<Product> Ordered(IEnumerable<Product> products, string sort) => sort switch
+    private IEnumerable<Product> Ordered(IEnumerable<Product> products, string sort) => sort switch
     {
+        // A product with no offer has no price and sorts last, as the EF store does.
+        "price_asc" => products
+            .OrderBy(product => PriceOf(product) == null ? 1 : 0)
+            .ThenBy(PriceOf)
+            .ThenBy(product => product.Id),
+        "price_desc" => products
+            .OrderBy(product => PriceOf(product) == null ? 1 : 0)
+            .ThenByDescending(PriceOf)
+            .ThenBy(product => product.Id),
         "newest" or "relevance" => products
             .OrderByDescending(product => product.PublishedAt)
             .ThenByDescending(product => product.Id),
@@ -300,10 +351,32 @@ public sealed class InMemoryCatalogStore : ICatalogStore
     };
 
     /// <summary>True when the product comes after the cursor in the same order <see cref="Ordered"/> uses.</summary>
-    private static bool After(Product product, CatalogCursorPosition cursor)
+    private bool After(Product product, CatalogCursorPosition cursor)
     {
         switch (cursor.Sort)
         {
+            case "price_asc":
+            case "price_desc":
+            {
+                var current = PriceOf(product);
+
+                if (cursor.SortKey == "none")
+                {
+                    return current is null && product.Id.CompareTo(cursor.Id) > 0;
+                }
+
+                var price = decimal.Parse(cursor.SortKey, NumberStyles.Number, CultureInfo.InvariantCulture);
+
+                if (current is null)
+                {
+                    return true;
+                }
+
+                return cursor.Sort == "price_desc"
+                    ? current < price || (current == price && product.Id.CompareTo(cursor.Id) > 0)
+                    : current > price || (current == price && product.Id.CompareTo(cursor.Id) > 0);
+            }
+
             case "newest":
             case "relevance":
             {
@@ -343,7 +416,8 @@ public sealed class InMemoryCatalogStore : ICatalogStore
                 Categories.Single(category => category.Id == product.CategoryId),
                 Media.FirstOrDefault(media => media.ProductId == product.Id
                                               && media.IsPrimary
-                                              && media.ArchivedAt is null)))
+                                              && media.ArchivedAt is null),
+                ListOfferSummariesAsync([product.Id], default).Result.GetValueOrDefault(product.Id)))
             .ToArray();
 
     /// <summary>INV-08: the node and every ancestor must be active and not archived.</summary>
@@ -394,7 +468,21 @@ public class S3TestHost : S2TestHost
 
     private SouqSmart.Tests.S5.InMemoryOffersStore? _offers;
 
-    public SouqSmart.Tests.S5.InMemoryOffersStore Offers => _offers ??= new(Catalog);
+    public SouqSmart.Tests.S5.InMemoryOffersStore Offers
+    {
+        get
+        {
+            if (_offers is null)
+            {
+                _offers = new(Catalog);
+
+                // The public catalog reads the same offers the vendor routes write.
+                Catalog.OfferSource = _offers;
+            }
+
+            return _offers;
+        }
+    }
 
     public DateTimeOffset Now => Clock.UtcNow;
 

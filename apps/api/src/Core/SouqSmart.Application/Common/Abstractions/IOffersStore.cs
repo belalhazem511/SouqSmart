@@ -62,6 +62,12 @@ public interface IOffersStore
     /// <summary>Active holds on an offer; archiving needs them released (or `force`).</summary>
     Task<int> CountActiveReservationsAsync(Guid offerId, CancellationToken cancellationToken);
 
+    /// <summary>This company's non-archived offers per product, for the vendor list's `offerCount`.</summary>
+    Task<IReadOnlyDictionary<Guid, int>> CountCompanyOffersAsync(
+        Guid companyId,
+        IReadOnlyCollection<Guid> productIds,
+        CancellationToken cancellationToken);
+
     Task<Company?> FindCompanyAsync(Guid companyId, CancellationToken cancellationToken);
 
     Task<Product?> FindProductWithVariantsAsync(Guid productId, CancellationToken cancellationToken);

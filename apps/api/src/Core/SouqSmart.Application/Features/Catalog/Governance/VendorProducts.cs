@@ -41,7 +41,7 @@ public sealed record VendorOfferWrite(
 
 internal static class VendorProductMapping
 {
-    public static VendorProductDto ToVendorDto(this GovernedProductRow row) => new(
+    public static VendorProductDto ToVendorDto(this GovernedProductRow row, int offerCount = 0) => new(
         row.Product.Id,
         row.Product.Slug,
         row.Product.Status.ToString(),
@@ -51,7 +51,7 @@ internal static class VendorProductMapping
         row.Brand?.ToRef(),
         row.Category.ToRef(),
         row.VariantCount,
-        OfferCount: 0,
+        offerCount,
         row.PrimaryImage?.ToDto(),
         row.Product.UpdatedAt ?? row.Product.CreatedAt,
         row.Product.PublishedAt,
@@ -118,6 +118,7 @@ public sealed class ListVendorProductsValidator : AbstractValidator<ListVendorPr
 
 public sealed class ListVendorProductsHandler(
     ICatalogGovernanceStore store,
+    IOffersStore offers,
     ICallerContextAccessor callerAccessor,
     ICompanyStore companies) : IRequestHandler<ListVendorProductsQuery, PaginatedResponse<VendorProductDto>>
 {
@@ -143,11 +144,15 @@ public sealed class ListVendorProductsHandler(
                 request.PageSize),
             cancellationToken);
 
+        // The count is this company's own offers, read in one query for the whole page.
+        var counts = await offers.CountCompanyOffersAsync(
+            company.Id, items.Select(row => row.Product.Id).ToArray(), cancellationToken);
+
         return new PaginatedResponse<VendorProductDto>(
             request.PageIndex,
             request.PageSize,
             total,
-            items.Select(row => row.ToVendorDto()).ToArray());
+            items.Select(row => row.ToVendorDto(counts.GetValueOrDefault(row.Product.Id))).ToArray());
     }
 }
 
@@ -292,7 +297,10 @@ public sealed class CreateVendorProductHandler(
         var created = await store.FindVendorProductAsync(company.Id, product.Id, cancellationToken)
             ?? throw new NotFoundException();
 
-        return created.ToVendorDto();
+        var createdCount = (await offers.CountCompanyOffersAsync(company.Id, [product.Id], cancellationToken))
+            .GetValueOrDefault(product.Id);
+
+        return created.ToVendorDto(createdCount);
     }
 
     internal static async Task<Category> RequireVisibleCategoryAsync(
@@ -479,7 +487,10 @@ public sealed class UpdateVendorProductHandler(
         var updated = await store.FindVendorProductAsync(company.Id, product.Id, cancellationToken)
             ?? throw new NotFoundException();
 
-        return updated.ToVendorDto();
+        var updatedCount = (await offers.CountCompanyOffersAsync(company.Id, [product.Id], cancellationToken))
+            .GetValueOrDefault(product.Id);
+
+        return updated.ToVendorDto(updatedCount);
     }
 }
 

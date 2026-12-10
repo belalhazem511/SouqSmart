@@ -63,6 +63,27 @@ public sealed class OffersStore(SouqSmartDbContext db) : IOffersStore
                                                            && reservation.Status == ReservationStatus.Active,
             cancellationToken);
 
+    public async Task<IReadOnlyDictionary<Guid, int>> CountCompanyOffersAsync(
+        Guid companyId,
+        IReadOnlyCollection<Guid> productIds,
+        CancellationToken cancellationToken)
+    {
+        if (productIds.Count == 0)
+        {
+            return new Dictionary<Guid, int>();
+        }
+
+        var counts = await db.SellerOffers.AsNoTracking()
+            .Where(offer => offer.CompanyId == companyId
+                            && offer.ArchivedAt == null
+                            && productIds.Contains(offer.ProductId))
+            .GroupBy(offer => offer.ProductId)
+            .Select(group => new { ProductId = group.Key, Count = group.Count() })
+            .ToListAsync(cancellationToken);
+
+        return counts.ToDictionary(row => row.ProductId, row => row.Count);
+    }
+
     public Task<Company?> FindCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
         db.Companies.FirstOrDefaultAsync(company => company.Id == companyId, cancellationToken);
 

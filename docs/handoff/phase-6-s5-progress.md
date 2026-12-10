@@ -58,3 +58,7 @@ Resume order: `StockStore` → register both stores → handlers → controllers
 ## Follow-up (2026-12-10, later session)
 
 Catalog wiring and the offer write are done: `priceFrom`/`priceTo`/`sellerCount`/`inStock`/`variants[].availableQuantity`, `price_asc`/`price_desc`, and `POST`/`PATCH /vendor/products` writing the offer plus opening stock in one save. `OFFERS_NOT_AVAILABLE` is removed everywhere. 296 tests pass (49 database). Still open: HTTP-level cross-tenant tests for the new routes, and the smoke run.
+
+## Follow-up 2 (2026-12-10)
+
+`offerCount` on the vendor product list now counts this company's non-archived offers (one query per page, and in the create/update responses). The snapshot catalog host reads the offers the vendor routes write, so `S5/ProductPriceHttpTests` drives the real API: create offers over HTTP, then read `/api/v1/products` for `priceFrom`, `priceTo`, `inStock`, `sellerCount` and both price sorts. 297 tests pass.

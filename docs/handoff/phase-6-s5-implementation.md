@@ -101,7 +101,8 @@ Still missing (see §9): HTTP-level cross-tenant, wrong-role, paused-company and
 ## 9. Not finished in this task
 
 - **DONE in this follow-up:** catalog wiring (`priceFrom`, `priceTo`, `sellerCount`, `inStock`, `variants[].priceFrom`/`availableQuantity`, `price_asc`/`price_desc` with price-then-id order and a keyset that keeps priceless rows last), and the real offer write on `POST`/`PATCH /vendor/products` in the same save as the product. `OFFERS_NOT_AVAILABLE` is removed from the codes, the messages and the middleware map. `S4/VendorProductTests` now asserts the offer and its opening stock are written.
-- **Still open:** HTTP-level tests for cross-tenant, wrong role, paused company and the write rate limit on the new offer/inventory routes (the snapshot host has an in-memory offers store, but no dedicated tests use it yet).
+- **DONE in the second follow-up:** `offerCount` on the vendor product list is this company's non-archived offers per product (one query for the page, and the create/update responses too), plus an HTTP test `S5/ProductPriceHttpTests.cs` that sets offers through the API and checks `priceFrom`, `priceTo`, `inStock`, `sellerCount` and both price orders on `/api/v1/products`. The snapshot catalog host now reads the same offers the vendor routes write.
+- **Still open:** HTTP-level tests for cross-tenant, wrong role, paused company and the write rate limit on the new offer/inventory routes.
 - **The smoke run was not performed. NOT VERIFIED.**
 - No index was checked with `EXPLAIN` on realistic data.
 

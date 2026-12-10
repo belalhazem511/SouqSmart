@@ -69,6 +69,17 @@ public sealed class InMemoryOffersStore(SouqSmart.Tests.S3.InMemoryCatalogStore 
         Task.FromResult(Reservations.Count(reservation => reservation.SellerOfferId == offerId
                                                           && reservation.Status == ReservationStatus.Active));
 
+    public Task<IReadOnlyDictionary<Guid, int>> CountCompanyOffersAsync(
+        Guid companyId,
+        IReadOnlyCollection<Guid> productIds,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, int>>(Offers
+            .Where(offer => offer.CompanyId == companyId
+                            && offer.ArchivedAt is null
+                            && productIds.Contains(offer.ProductId))
+            .GroupBy(offer => offer.ProductId)
+            .ToDictionary(group => group.Key, group => group.Count()));
+
     public Task<Company?> FindCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
         Task.FromResult<Company?>(null);
 
