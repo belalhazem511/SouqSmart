@@ -118,6 +118,27 @@ public sealed class Company : AuditableEntity
 
     public bool CanSell => Status == CompanyStatus.Approved && !SellingPaused;
 
+    /// <summary>
+    /// `PATCH /vendor/selling-status` (A-2/A-12): a vendor pauses or resumes sales. The flag is not
+    /// a status transition, and only an approved company may sell, so pausing is the whole set of
+    /// changes here. A paused company's offers stay visible to its own team but not to shoppers.
+    /// </summary>
+    public void SetSellingStatus(bool paused, DateTimeOffset now)
+    {
+        if (Status != CompanyStatus.Approved)
+        {
+            throw new BusinessRuleException(ErrorCodes.CompanyNotActive);
+        }
+
+        if (SellingPaused == paused)
+        {
+            return;
+        }
+
+        SellingPaused = paused;
+        MarkUpdated(now);
+    }
+
     /// <summary>Profile fields a manager may change, independent of the workflow state.</summary>
     public void UpdateProfile(
         string displayNameAr,

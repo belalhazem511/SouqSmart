@@ -1,4 +1,5 @@
 using SouqSmart.Domain.Entities;
+using SouqSmart.Domain.Enums;
 
 namespace SouqSmart.Application.Common.Abstractions;
 
@@ -35,7 +36,7 @@ public interface IStockStore
     Task<int?> TryRecordStockAsync(
         Inventory inventory,
         int delta,
-        string transactionType,
+        InventoryTransactionType transactionType,
         string? reason,
         Guid? actorUserId,
         string? referenceType,

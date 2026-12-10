@@ -1,6 +1,9 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using SouqSmart.API.Security.RateLimiting;
+using SouqSmart.Application.Features.Catalog.Offers;
 using SouqSmart.Application.Features.Companies;
 
 namespace SouqSmart.API.Controllers;
@@ -14,6 +17,15 @@ namespace SouqSmart.API.Controllers;
 [Route("api/v1/vendor")]
 public sealed class VendorController(IMediator mediator) : ControllerBase
 {
+    /// <summary>Pause or resume selling (A-2). A paused company keeps its rows but sells nothing.</summary>
+    [HttpPatch("selling-status")]
+    [EnableRateLimiting(RateLimitPolicies.AuthenticatedWrite)]
+    [ProducesResponseType(typeof(SellingStatusDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<SellingStatusDto>> SetSellingStatus(
+        SetSellingStatusRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(await mediator.Send(new SetSellingStatusCommand(request.SellingPaused), cancellationToken));
+
     [HttpGet("profile")]
     [ProducesResponseType(typeof(VendorCompanyDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<VendorCompanyDto>> GetProfile(CancellationToken cancellationToken) =>

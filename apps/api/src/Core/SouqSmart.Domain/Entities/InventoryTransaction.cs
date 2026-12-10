@@ -98,4 +98,40 @@ public sealed class InventoryTransaction : AuditableEntity
             CreatedAt = now,
         };
     }
+
+    /// <summary>
+    /// The row written by a stock operation. `QuantityAfter` is always the resulting on-hand, so the
+    /// reconciliation query (sum of deltas = on-hand) holds even for the hold and release rows.
+    /// </summary>
+    public static InventoryTransaction ForHold(
+        Guid inventoryId,
+        Guid sellerOfferId,
+        InventoryTransactionType type,
+        int quantity,
+        int quantityAfter,
+        Guid? referenceId,
+        DateTimeOffset now,
+        string? reason = null,
+        Guid? actorUserId = null,
+        string? referenceType = null) => new()
+    {
+        InventoryId = inventoryId,
+        SellerOfferId = sellerOfferId,
+        Type = type,
+        QuantityDelta = type switch
+        {
+            InventoryTransactionType.Reservation => -quantity,
+            InventoryTransactionType.Sale => -quantity,
+            _ => quantity,
+        },
+        QuantityAfter = quantityAfter,
+        ReferenceType = referenceType ?? (type is InventoryTransactionType.Reservation
+            or InventoryTransactionType.Release or InventoryTransactionType.Sale
+            ? "InventoryReservation"
+            : null),
+        ReferenceId = referenceId,
+        Reason = reason,
+        ActorUserId = actorUserId,
+        CreatedAt = now,
+    };
 }

@@ -59,6 +59,9 @@ public interface IOffersStore
 
     Task<bool> VariantBelongsToProductAsync(Guid productId, Guid variantId, CancellationToken cancellationToken);
 
+    /// <summary>Active holds on an offer; archiving needs them released (or `force`).</summary>
+    Task<int> CountActiveReservationsAsync(Guid offerId, CancellationToken cancellationToken);
+
     Task<Company?> FindCompanyAsync(Guid companyId, CancellationToken cancellationToken);
 
     Task<Product?> FindProductWithVariantsAsync(Guid productId, CancellationToken cancellationToken);
@@ -94,6 +97,12 @@ public interface IOffersStore
         CancellationToken cancellationToken);
 
     Task<Product?> FindPublishedProductAsync(Guid productId, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// One offer a shopper may buy right now: published product, active variant, approved and
+    /// unpaused company, active non-archived offer. Null in every other case.
+    /// </summary>
+    Task<PublicOfferRow?> FindPurchasableOfferAsync(Guid offerId, CancellationToken cancellationToken);
 
     void AddAudit(AuditLog entry);
 

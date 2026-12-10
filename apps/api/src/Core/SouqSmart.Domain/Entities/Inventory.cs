@@ -34,6 +34,9 @@ public sealed class Inventory : AuditableEntity
 
     public int Available => QuantityOnHand - QuantityReserved;
 
+    /// <summary>The low-stock warning level used when a vendor does not set one.</summary>
+    public const int DefaultLowStockThreshold = 5;
+
     public static Inventory Create(
         Guid sellerOfferId,
         Guid companyId,

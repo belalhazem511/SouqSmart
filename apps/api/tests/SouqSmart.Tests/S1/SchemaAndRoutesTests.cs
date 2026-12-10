@@ -112,6 +112,15 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
         "api/v1/vendor/products",
         "api/v1/vendor/products",
         "api/v1/vendor/products/{id:guid}",
+        "api/v1/vendor/products/{productId:guid}/offers",
+        "api/v1/vendor/offers",
+        "api/v1/vendor/offers/{offerId:guid}",
+        "api/v1/vendor/offers/{offerId:guid}/archive",
+        "api/v1/vendor/inventory",
+        "api/v1/vendor/inventory/{inventoryId:guid}",
+        "api/v1/vendor/selling-status",
+        "api/v1/products/{productId:guid}/offers",
+        "api/v1/products/{productId:guid}/stock-alerts",
         "api/v1/vendor/products/import/preview",
         "api/v1/vendor/products/import/confirm",
         "api/v1/vendor/brand-requests",
@@ -178,7 +187,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
     }
 
     [Fact]
-    public void Host_serves_exactly_the_sixty_five_shipped_routes()
+    public void Host_serves_exactly_the_seventy_four_shipped_routes()
     {
         var endpoints = _host.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()
@@ -201,6 +210,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
                             || route.StartsWith("api/v1/search", StringComparison.Ordinal))
             .ToArray();
 
+        endpoints.Should().HaveCount(74);
         endpoints.Should().BeEquivalentTo(ExpectedRoutes);
     }
 
@@ -213,16 +223,15 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
             .OfType<string>()
             .ToArray();
 
-        // S4 serves vendor/admin catalog governance; S5+'s offers, inventory and order routes must not appear.
-        routes.Should().NotContain(route => route.StartsWith("api/v1/offers", StringComparison.Ordinal));
+        // S5 serves offers, inventory and reservations; S6+'s order and checkout routes must not appear.
         routes.Should().NotContain(route => route.StartsWith("api/v1/orders", StringComparison.Ordinal));
+        routes.Should().NotContain(route => route.StartsWith("api/v1/checkout", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/cart", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/quotations", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/reviews", StringComparison.Ordinal));
-        routes.Should().NotContain(route => route.StartsWith("api/v1/offers", StringComparison.Ordinal));
-        routes.Should().NotContain(route => route.StartsWith("api/v1/vendor/offers", StringComparison.Ordinal));
-        routes.Should().NotContain(route => route.StartsWith("api/v1/vendor/inventory", StringComparison.Ordinal));
-        routes.Should().NotContain(route => route.StartsWith("api/v1/inventory", StringComparison.Ordinal));
+        routes.Should().NotContain(route => route.StartsWith("api/v1/payments", StringComparison.Ordinal));
+        routes.Should().NotContain(route => route.StartsWith("api/v1/webhooks", StringComparison.Ordinal));
+        routes.Should().NotContain(route => route.StartsWith("api/v1/payouts", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/admin/categories", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/admin/compatibility-rules", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.Contains("/publish", StringComparison.Ordinal));

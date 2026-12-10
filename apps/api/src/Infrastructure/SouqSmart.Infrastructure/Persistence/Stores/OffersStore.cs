@@ -58,6 +58,11 @@ public sealed class OffersStore(SouqSmartDbContext db) : IOffersStore
                                                && variant.ArchivedAt == null,
             cancellationToken);
 
+    public Task<int> CountActiveReservationsAsync(Guid offerId, CancellationToken cancellationToken) =>
+        db.InventoryReservations.CountAsync(reservation => reservation.SellerOfferId == offerId
+                                                           && reservation.Status == ReservationStatus.Active,
+            cancellationToken);
+
     public Task<Company?> FindCompanyAsync(Guid companyId, CancellationToken cancellationToken) =>
         db.Companies.FirstOrDefaultAsync(company => company.Id == companyId, cancellationToken);
 
@@ -223,6 +228,28 @@ public sealed class OffersStore(SouqSmartDbContext db) : IOffersStore
         db.Products.AsNoTracking()
             .FirstOrDefaultAsync(product => product.Id == productId && product.Status == ProductStatus.Published,
                 cancellationToken);
+
+    public async Task<PublicOfferRow?> FindPurchasableOfferAsync(Guid offerId, CancellationToken cancellationToken)
+    {
+        var row = await db.SellerOffers.AsNoTracking()
+            .Where(offer => offer.Id == offerId
+                            && offer.Status == OfferStatus.Active
+                            && offer.ArchivedAt == null
+                            && db.Products.Any(product => product.Id == offer.ProductId
+                                                          && product.Status == ProductStatus.Published)
+                            && db.ProductVariants.Any(variant => variant.Id == offer.ProductVariantId
+                                                                 && variant.Status == ProductVariantStatus.Active
+                                                                 && variant.ArchivedAt == null))
+            .Join(db.Companies, offer => offer.CompanyId, company => company.Id, (offer, company) => new { offer, company })
+            .Where(pair => pair.company.Status == CompanyStatus.Approved && !pair.company.SellingPaused)
+            .Join(db.Inventories, pair => pair.offer.Id, inventory => inventory.SellerOfferId,
+                (pair, inventory) => new { pair.offer, pair.company, inventory })
+            .Join(db.ProductVariants, pair => pair.offer.ProductVariantId, variant => variant.Id,
+                (pair, variant) => new { pair.offer, pair.company, pair.inventory, variant })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return row is null ? null : new PublicOfferRow(row.offer, row.inventory, row.company, row.variant);
+    }
 
     public void AddAudit(AuditLog entry) => db.AuditLogs.Add(entry);
 

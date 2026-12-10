@@ -55,6 +55,10 @@ public static class Extensions
                 .AllowCredentials();
         }));
 
+        services.Configure<HostedServices.ReservationExpiryOptions>(
+            configuration.GetSection(HostedServices.ReservationExpiryOptions.SectionName));
+        services.AddHostedService<HostedServices.ReservationExpiryService>();
+
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
 
