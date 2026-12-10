@@ -54,3 +54,7 @@ Resume order: `StockStore` → register both stores → handlers → controllers
 - `dotnet ef migrations has-pending-model-changes` → clean (checked after the S5 migration was added).
 - `git status` clean after the pause commit.
 - CI **not executed**; nothing applied to Supabase.
+
+## Follow-up (2026-12-10, later session)
+
+Catalog wiring and the offer write are done: `priceFrom`/`priceTo`/`sellerCount`/`inStock`/`variants[].availableQuantity`, `price_asc`/`price_desc`, and `POST`/`PATCH /vendor/products` writing the offer plus opening stock in one save. `OFFERS_NOT_AVAILABLE` is removed everywhere. 296 tests pass (49 database). Still open: HTTP-level cross-tenant tests for the new routes, and the smoke run.

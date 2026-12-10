@@ -392,13 +392,21 @@ public class S3TestHost : S2TestHost
 {
     public InMemoryCatalogStore Catalog { get; } = new();
 
+    private SouqSmart.Tests.S5.InMemoryOffersStore? _offers;
+
+    public SouqSmart.Tests.S5.InMemoryOffersStore Offers => _offers ??= new(Catalog);
+
     public DateTimeOffset Now => Clock.UtcNow;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
 
-        builder.ConfigureTestServices(services => services.AddSingleton<ICatalogStore>(Catalog));
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<ICatalogStore>(Catalog);
+            services.AddSingleton<IOffersStore>(Offers);
+        });
     }
 
     public Category SeedCategory(string slug, string nameEn, Guid? parentId = null, int sortOrder = 0)

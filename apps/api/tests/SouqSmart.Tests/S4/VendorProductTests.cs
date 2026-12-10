@@ -116,7 +116,7 @@ public sealed class VendorProductTests : IClassFixture<S4TestHost>
     }
 
     [Fact]
-    public async Task Create_rejects_price_and_stock_instead_of_dropping_them()
+    public async Task Create_writes_the_offer_and_its_opening_stock_with_the_product()
     {
         var (client, csrf, _, ownerId) = await S4TestSupport.VendorAsync(_host, "price-vendor@example.com");
 
@@ -147,8 +147,18 @@ public sealed class VendorProductTests : IClassFixture<S4TestHost>
 
         var response = await S4TestSupport.PostAsync(client, "/api/v1/vendor/products", body, csrf);
 
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        (await S4TestSupport.ErrorOf(response)).Code.Should().Be(ErrorCodes.OffersNotAvailable);
+        response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        // S5: the price and the opening stock are kept as an offer, not rejected or dropped.
+        var offer = _host.Offers.Offers.Should().ContainSingle().Subject;
+        offer.Price.Should().Be(100m);
+        offer.Status.Should().Be(SouqSmart.Domain.Enums.OfferStatus.Draft,
+            "a new product is not published yet, so its offer stays a draft");
+        offer.CompanyId.Should().NotBe(Guid.Empty);
+
+        var inventory = _host.Offers.Inventories.Single(row => row.SellerOfferId == offer.Id);
+        inventory.QuantityOnHand.Should().Be(5);
+        _host.Offers.Transactions.Should().ContainSingle(entry => entry.InventoryId == inventory.Id);
     }
 
     [Fact]

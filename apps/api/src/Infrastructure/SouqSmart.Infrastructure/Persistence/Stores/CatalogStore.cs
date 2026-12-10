@@ -26,19 +26,45 @@ public sealed class CatalogStore(SouqSmartDbContext db) : ICatalogStore
 
         if (CatalogFiltering.IsPriceSort(query.Sort))
         {
-            var priced = Priced(filtered);
+            // An anonymous projection keeps the whole shape translatable to one SQL statement.
+            var cheapest = EligibleOffers()
+                .GroupBy(offer => offer.ProductId)
+                .Select(group => new { ProductId = group.Key, Price = group.Min(offer => offer.Price) });
+
+            var priced = from product in filtered
+                         join price in cheapest on product.Id equals price.ProductId into joined
+                         from price in joined.DefaultIfEmpty()
+                         select new { Product = product, Price = price == null ? null : (decimal?)price.Price };
+
 
             if (query.Cursor is { } cursor)
             {
-                priced = ApplyPriceKeyset(priced, cursor);
+                if (cursor.SortKey == "none")
+                {
+                    // Everything left is priceless, so only the id tie-break can advance.
+                    priced = priced.Where(row => row.Price == null
+                                                 && CatalogFunctions.UuidAfter(cursor.Id, row.Product.Id));
+                }
+                else
+                {
+                    var price = decimal.Parse(cursor.SortKey, NumberStyles.Number, CultureInfo.InvariantCulture);
+
+                    priced = query.Sort == "price_desc"
+                        ? priced.Where(row => row.Price == null
+                                              || row.Price < price
+                                              || (row.Price == price && CatalogFunctions.UuidAfter(cursor.Id, row.Product.Id)))
+                        : priced.Where(row => row.Price == null
+                                              || row.Price > price
+                                              || (row.Price == price && CatalogFunctions.UuidAfter(cursor.Id, row.Product.Id)));
+                }
             }
 
             // A product with no eligible offer has no price and sorts last, in both directions.
             var ordered = query.Sort == "price_asc"
-                ? priced.OrderBy(row => row.Price == null).ThenBy(row => row.Price).ThenBy(row => row.Product.Id)
-                : priced.OrderBy(row => row.Price == null).ThenByDescending(row => row.Price).ThenBy(row => row.Product.Id);
+                ? priced.OrderBy(row => row.Price == null ? 1 : 0).ThenBy(row => row.Price).ThenBy(row => row.Product.Id)
+                : priced.OrderBy(row => row.Price == null ? 1 : 0).ThenByDescending(row => row.Price).ThenBy(row => row.Product.Id);
 
-            var pricedRows = await ordered.Take(query.Limit + 1).ToListAsync(cancellationToken);
+            var pricedRows = await ordered.Take(query.Limit + 1).Select(row => row.Product).ToListAsync(cancellationToken);
             var more = pricedRows.Count > query.Limit;
 
             if (more)
@@ -46,7 +72,7 @@ public sealed class CatalogStore(SouqSmartDbContext db) : ICatalogStore
                 pricedRows.RemoveAt(pricedRows.Count - 1);
             }
 
-            return (await HydrateAsync(pricedRows.Select(row => row.Product).ToArray(), cancellationToken), more);
+            return (await HydrateAsync(pricedRows, cancellationToken), more);
         }
 
         var products = await Ordered(filtered, query.Sort)
@@ -63,46 +89,6 @@ public sealed class CatalogStore(SouqSmartDbContext db) : ICatalogStore
         return (await HydrateAsync(products, cancellationToken), hasMore);
     }
 
-    /// <summary>
-    /// The cheapest active offer price per product, from approved, unpaused companies. It is one
-    /// joined query, so the price sort and the card price cannot disagree, and no per-row query runs.
-    /// </summary>
-    private IQueryable<PricedProduct> Priced(IQueryable<Product> query)
-    {
-        var cheapest = EligibleOffers()
-            .GroupBy(offer => offer.ProductId)
-            .Select(group => new { ProductId = group.Key, Price = group.Min(offer => offer.Price) });
-
-        return from product in query
-               join price in cheapest on product.Id equals price.ProductId into joined
-               from price in joined.DefaultIfEmpty()
-               select new PricedProduct(product, price == null ? null : (decimal?)price.Price);
-    }
-
-    /// <summary>The keyset of the price sorts; its direction must match the ordering above.</summary>
-    private static IQueryable<PricedProduct> ApplyPriceKeyset(
-        IQueryable<PricedProduct> query,
-        CatalogCursorPosition cursor)
-    {
-        if (cursor.SortKey == "none")
-        {
-            // Everything left is priceless, so only the id tie-break can advance.
-            return query.Where(row => row.Price == null
-                                      && CatalogFunctions.UuidAfter(cursor.Id, row.Product.Id));
-        }
-
-        var price = decimal.Parse(cursor.SortKey, NumberStyles.Number, CultureInfo.InvariantCulture);
-
-        return cursor.Sort == "price_desc"
-            ? query.Where(row => row.Price == null
-                                 || row.Price < price
-                                 || (row.Price == price && CatalogFunctions.UuidAfter(cursor.Id, row.Product.Id)))
-            : query.Where(row => row.Price == null
-                                 || row.Price > price
-                                 || (row.Price == price && CatalogFunctions.UuidAfter(cursor.Id, row.Product.Id)));
-    }
-
-    private sealed record PricedProduct(Product Product, decimal? Price);
 
     /// <summary>Offers a shopper may buy: active, not archived, approved company, buyable variant.</summary>
     private IQueryable<SellerOffer> EligibleOffers() =>

@@ -54,7 +54,6 @@ public static class ErrorCodes
     public const string ImportValidationFailed = "IMPORT_VALIDATION_FAILED";
 
     /// <summary>Price and stock arrive with offers (S5); refusing them beats dropping them silently.</summary>
-    public const string OffersNotAvailable = "OFFERS_NOT_AVAILABLE";
 
     /// <summary>An offer may only target a published product (INV-15).</summary>
     public const string ProductNotPublished = "PRODUCT_NOT_PUBLISHED";

@@ -100,9 +100,8 @@ Still missing (see §9): HTTP-level cross-tenant, wrong-role, paused-company and
 
 ## 9. Not finished in this task
 
-- **Catalog wiring is not done.** `priceFrom`, `priceTo`, `offerCount`, `inStock` and `variants[].availableQuantity` are still `null`/`0`/`false`, and `price_asc`/`price_desc` still answer `400 INVALID_SORT` (`CatalogFiltering.Sorts`, `CatalogMapping.ToCard`, `CatalogMapping.ToDto(variant)`).
-- **`400 OFFERS_NOT_AVAILABLE` is still served** by `POST` and `PATCH /vendor/products` (`VendorProducts.cs` lines ~212 and ~338), and `S4/VendorProductTests.cs` still asserts it.
-- **No in-memory `IOffersStore`/`IStockStore`**, so the HTTP snapshot hosts do not serve the new routes; HTTP-level tests for cross-tenant, wrong role, paused company and the write rate limit are therefore missing.
+- **DONE in this follow-up:** catalog wiring (`priceFrom`, `priceTo`, `sellerCount`, `inStock`, `variants[].priceFrom`/`availableQuantity`, `price_asc`/`price_desc` with price-then-id order and a keyset that keeps priceless rows last), and the real offer write on `POST`/`PATCH /vendor/products` in the same save as the product. `OFFERS_NOT_AVAILABLE` is removed from the codes, the messages and the middleware map. `S4/VendorProductTests` now asserts the offer and its opening stock are written.
+- **Still open:** HTTP-level tests for cross-tenant, wrong role, paused company and the write rate limit on the new offer/inventory routes (the snapshot host has an in-memory offers store, but no dedicated tests use it yet).
 - **The smoke run was not performed. NOT VERIFIED.**
 - No index was checked with `EXPLAIN` on realistic data.
 

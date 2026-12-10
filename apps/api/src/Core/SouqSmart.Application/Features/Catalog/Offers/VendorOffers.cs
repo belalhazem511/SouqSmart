@@ -186,14 +186,18 @@ public sealed class CreateVendorOfferHandler(
 
         if (inventory.QuantityOnHand > 0)
         {
+            // The row already carries the opening quantity, so the ledger records it, nothing is added.
             await offers.AddTransactionAsync(
-                inventory.RecordStock(
-                    inventory.QuantityOnHand,
+                InventoryTransaction.ForHold(
+                    inventory.Id,
+                    offer.Id,
                     InventoryTransactionType.StockIn,
-                    InventoryReason.Received,
+                    inventory.QuantityOnHand,
+                    inventory.QuantityOnHand,
+                    null,
+                    now,
                     "Opening stock",
-                    callerAccessor.Caller?.UserId,
-                    now),
+                    callerAccessor.Caller?.UserId),
                 cancellationToken);
         }
 

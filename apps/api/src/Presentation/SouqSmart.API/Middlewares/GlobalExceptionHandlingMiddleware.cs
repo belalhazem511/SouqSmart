@@ -159,7 +159,6 @@ public class GlobalExceptionHandlingMiddleware(RequestDelegate next)
         [ErrorCodes.DuplicateBrand] = StatusCodes.Status409Conflict,
         [ErrorCodes.DuplicateCategory] = StatusCodes.Status409Conflict,
         [ErrorCodes.ImportValidationFailed] = StatusCodes.Status422UnprocessableEntity,
-        [ErrorCodes.OffersNotAvailable] = StatusCodes.Status400BadRequest,
         [ErrorCodes.ProductNotPublished] = StatusCodes.Status409Conflict,
         [ErrorCodes.SellingPaused] = StatusCodes.Status403Forbidden,
         [ErrorCodes.StockCorrectionBelowReserved] = StatusCodes.Status409Conflict,

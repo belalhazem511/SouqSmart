@@ -10,6 +10,7 @@ using SouqSmart.Domain.Enums;
 using SouqSmart.Domain.Exceptions;
 using SouqSmart.Domain.Localization;
 using SouqSmart.Domain.Security;
+using SouqSmart.Application.Features.Catalog.Offers;
 
 namespace SouqSmart.Application.Features.Catalog.Governance;
 
@@ -26,6 +27,17 @@ public sealed record VendorVariantInput(
     int? InitialQuantity);
 
 public sealed record VendorMediaInput(Guid FileAssetId, string? AltAr, string? AltEn, bool IsPrimary);
+
+/// <summary>
+/// An offer the vendor sets together with the product. The variant is known at create time from
+/// the variant row, and at update time from the body; `null` means the default variant.
+/// </summary>
+public sealed record VendorOfferWrite(
+    Guid? VariantId,
+    decimal? Price,
+    decimal? CompareAtPrice,
+    int? MinOrderQuantity,
+    int? InitialQuantity);
 
 internal static class VendorProductMapping
 {
@@ -141,8 +153,8 @@ public sealed class ListVendorProductsHandler(
 
 /// <summary>
 /// `POST /vendor/products`. The product is always created `Draft`; only a review can publish it.
-/// Price and stock belong to offers (S5), so sending them is `400 OFFERS_NOT_AVAILABLE` rather
-/// than a silent drop.
+/// A variant that carries a price also writes its offer and opening stock in the same transaction
+/// (S5), so the price is never dropped and never lands without its stock.
 /// </summary>
 public sealed record CreateVendorProductCommand(
     string NameAr,
@@ -190,6 +202,7 @@ public sealed class CreateVendorProductValidator : AbstractValidator<CreateVendo
 public sealed class CreateVendorProductHandler(
     ICatalogGovernanceStore store,
     ICatalogStore catalog,
+    IOffersStore offers,
     ICompanyStore companies,
     IFileAssetStore files,
     ICallerContextAccessor callerAccessor,
@@ -203,14 +216,6 @@ public sealed class CreateVendorProductHandler(
         var company = await GovernanceSupport.RequireCompanyAsync(
             callerAccessor, companies, cancellationToken, forWriting: true);
         var now = clock.UtcNow;
-
-        if (request.Variants.Any(variant => variant.Price is not null
-                                           || variant.CompareAtPrice is not null
-                                           || variant.MinOrderQuantity is not null
-                                           || variant.InitialQuantity is not null))
-        {
-            throw new BusinessRuleException(ErrorCodes.OffersNotAvailable);
-        }
 
         var category = await RequireVisibleCategoryAsync(catalog, request.CategoryId, cancellationToken);
 
@@ -241,8 +246,30 @@ public sealed class CreateVendorProductHandler(
 
         await store.AddProductAsync(product, cancellationToken);
 
-        await VendorProductRules.AddVariantsAsync(store, product.Id, request.Variants, now, cancellationToken);
+        var written = await VendorProductRules.AddVariantsAsync(
+            store, product.Id, request.Variants, now, cancellationToken);
         await VendorProductRules.AddMediaAsync(store, product.Id, request.Media, now, cancellationToken);
+
+        // The offer and its opening stock are part of the same SaveChanges as the product, so a
+        // failure leaves no half-written product behind. A new product is not published yet, so its
+        // offers start as drafts.
+        await VendorProductRules.WriteOffersAsync(
+            offers,
+            product.Id,
+            company.Id,
+            written
+                .Where(pair => pair.Input.Price is not null)
+                .Select(pair => new VendorOfferWrite(
+                    pair.Variant.Id,
+                    pair.Input.Price,
+                    pair.Input.CompareAtPrice,
+                    pair.Input.MinOrderQuantity,
+                    pair.Input.InitialQuantity))
+                .ToArray(),
+            publish: false,
+            actorUserId: caller.UserId,
+            now,
+            cancellationToken);
 
         if (request.SubmitForReview)
         {
@@ -300,7 +327,7 @@ public sealed record UpdateVendorProductCommand(
     Guid? BrandId,
     Guid? CategoryId,
     bool SubmitForReview,
-    bool TouchesOffers) : IRequirePermission, IRequest<VendorProductDto>
+    IReadOnlyList<VendorOfferWrite>? Offers = null) : IRequirePermission, IRequest<VendorProductDto>
 {
     public string Permission => Permissions.VendorCatalogWrite;
 }
@@ -320,6 +347,7 @@ public sealed class UpdateVendorProductValidator : AbstractValidator<UpdateVendo
 public sealed class UpdateVendorProductHandler(
     ICatalogGovernanceStore store,
     ICatalogStore catalog,
+    IOffersStore offers,
     ICompanyStore companies,
     ICallerContextAccessor callerAccessor,
     IClock clock) : IRequestHandler<UpdateVendorProductCommand, VendorProductDto>
@@ -332,11 +360,6 @@ public sealed class UpdateVendorProductHandler(
         var company = await GovernanceSupport.RequireCompanyAsync(
             callerAccessor, companies, cancellationToken, forWriting: true);
         var now = clock.UtcNow;
-
-        if (request.TouchesOffers)
-        {
-            throw new BusinessRuleException(ErrorCodes.OffersNotAvailable);
-        }
 
         var row = await store.FindVendorProductAsync(company.Id, request.ProductId, cancellationToken)
             ?? throw new NotFoundException();
@@ -426,6 +449,29 @@ public sealed class UpdateVendorProductHandler(
                 now);
 
             store.AddAudit(AuditLog.Record("VendorProductUpdated", nameof(Product), product.Id.ToString(), now, caller.UserId));
+        }
+
+        if (request.Offers is { Count: > 0 } writes)
+        {
+            // A top-level price belongs to the default variant.
+            var variants = await catalog.ListVariantsAsync(product.Id, includeInactive: false, cancellationToken);
+            var fallback = variants.FirstOrDefault(variant => variant.IsDefault) ?? variants.FirstOrDefault();
+
+            var resolved = writes
+                .Select(write => write.VariantId is null && fallback is not null
+                    ? write with { VariantId = fallback.Id }
+                    : write)
+                .ToArray();
+
+            await VendorProductRules.WriteOffersAsync(
+                offers,
+                product.Id,
+                company.Id,
+                resolved,
+                publish: false,
+                actorUserId: caller.UserId,
+                now,
+                cancellationToken);
         }
 
         await store.SaveChangesAsync(cancellationToken);
@@ -538,17 +584,112 @@ internal static class VendorProductRules
         }
     }
 
-    public static async Task AddVariantsAsync(
+    /// <summary>The offers and their stock for one save. Price is required; stock defaults to zero.</summary>
+    public static async Task WriteOffersAsync(
+        IOffersStore offers,
+        Guid productId,
+        Guid companyId,
+        IReadOnlyList<VendorOfferWrite> writes,
+        bool publish,
+        Guid? actorUserId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        foreach (var write in writes)
+        {
+            if (write.VariantId is not { } variantId || write.Price is not { } price)
+            {
+                continue;
+            }
+
+            var existing = await offers.FindCompanyOfferForVariantAsync(companyId, variantId, cancellationToken);
+
+            if (existing is not null)
+            {
+                existing.Update(
+                    price,
+                    write.CompareAtPrice,
+                    write.MinOrderQuantity,
+                    null,
+                    null,
+                    null,
+                    null,
+                    now);
+
+                if (write.InitialQuantity is > 0
+                    && await offers.FindInventoryByOfferAsync(existing.Id, cancellationToken) is { } inventory)
+                {
+                    // A later quantity is a receipt of more units, never a silent reset.
+                    await offers.AddTransactionAsync(
+                        inventory.RecordStock(
+                            write.InitialQuantity.Value,
+                            InventoryTransactionType.StockIn,
+                            InventoryReason.Received,
+                            "Vendor stock adjustment",
+                            actorUserId,
+                            now),
+                        cancellationToken);
+                }
+
+                continue;
+            }
+
+            var offer = SellerOffer.Create(
+                productId,
+                variantId,
+                companyId,
+                price,
+                write.CompareAtPrice,
+                write.MinOrderQuantity ?? 1,
+                null,
+                null,
+                null,
+                publish,
+                now);
+
+            await offers.AddOfferAsync(offer, cancellationToken);
+
+            var stock = Inventory.Create(
+                offer.Id,
+                companyId,
+                variantId,
+                write.InitialQuantity ?? 0,
+                Inventory.DefaultLowStockThreshold,
+                now);
+
+            await offers.AddInventoryAsync(stock, cancellationToken);
+
+            if (stock.QuantityOnHand > 0)
+            {
+                // The opening stock is already on the row: the ledger records it, it is not added twice.
+                await offers.AddTransactionAsync(
+                    InventoryTransaction.ForHold(
+                        stock.Id,
+                        offer.Id,
+                        InventoryTransactionType.StockIn,
+                        stock.QuantityOnHand,
+                        stock.QuantityOnHand,
+                        null,
+                        now,
+                        "Opening stock",
+                        actorUserId),
+                    cancellationToken);
+            }
+        }
+    }
+
+    public static async Task<IReadOnlyList<(VendorVariantInput Input, ProductVariant Variant)>> AddVariantsAsync(
         ICatalogGovernanceStore store,
         Guid productId,
         IReadOnlyList<VendorVariantInput> variants,
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
+        var written = new List<(VendorVariantInput Input, ProductVariant Variant)>();
+
         foreach (var variant in variants)
         {
-            await store.AddVariantAsync(
-                ProductVariant.Create(
+            var row = ProductVariant.Create(
                     productId,
                     variant.Sku,
                     variant.NameAr ?? variant.NameEn ?? variant.Sku,
@@ -560,9 +701,13 @@ internal static class VendorProductRules
                     null,
                     null,
                     variant.IsDefault,
-                    now),
-                cancellationToken);
+                    now);
+
+            await store.AddVariantAsync(row, cancellationToken);
+            written.Add((variant, row));
         }
+
+        return written;
     }
 
     public static async Task AddMediaAsync(

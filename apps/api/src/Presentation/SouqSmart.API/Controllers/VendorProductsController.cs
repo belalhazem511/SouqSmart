@@ -99,14 +99,39 @@ public sealed class VendorProductsController(IMediator mediator) : ControllerBas
                 request.BrandId,
                 request.CategoryId,
                 request.SubmitForReview ?? false,
-                request.Price is not null
-                || request.CompareAtPrice is not null
-                || request.InitialQuantity is not null
-                || request.Variants?.Any(variant => variant.Price is not null
-                                                   || variant.CompareAtPrice is not null
-                                                   || variant.MinOrderQuantity is not null
-                                                   || variant.InitialQuantity is not null) == true),
+                OfferWrites(request)),
             cancellationToken));
+
+    /// <summary>
+    /// The offer fields of the body, one write per variant. A top-level price applies to the
+    /// default variant; a variant entry with an id applies to that variant.
+    /// </summary>
+    private static IReadOnlyList<VendorOfferWrite>? OfferWrites(UpdateVendorProductRequest request)
+    {
+        var writes = new List<VendorOfferWrite>();
+
+        if (request.Price is not null)
+        {
+            writes.Add(new VendorOfferWrite(
+                null, request.Price, request.CompareAtPrice, null, request.InitialQuantity));
+        }
+
+        foreach (var variant in request.Variants ?? [])
+        {
+            if (variant.Price is null
+                && variant.CompareAtPrice is null
+                && variant.MinOrderQuantity is null
+                && variant.InitialQuantity is null)
+            {
+                continue;
+            }
+
+            writes.Add(new VendorOfferWrite(
+                variant.Id, variant.Price, variant.CompareAtPrice, variant.MinOrderQuantity, variant.InitialQuantity));
+        }
+
+        return writes.Count == 0 ? null : writes;
+    }
 
     [HttpPost("import/preview")]
     [ProducesResponseType(typeof(ImportPreviewDto), StatusCodes.Status200OK)]
