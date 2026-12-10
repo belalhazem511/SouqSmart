@@ -19,6 +19,17 @@ namespace SouqSmart.Tests.S3;
 /// </summary>
 public sealed class InMemoryCatalogStore : ICatalogStore
 {
+    /// <summary>The snapshot host holds no offers, so the price surface stays empty and honest.</summary>
+    public Task<IReadOnlyDictionary<Guid, OfferSummary>> ListOfferSummariesAsync(
+        IReadOnlyCollection<Guid> productIds,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, OfferSummary>>(new Dictionary<Guid, OfferSummary>());
+
+    public Task<IReadOnlyDictionary<Guid, VariantOfferSummary>> ListVariantOfferSummariesAsync(
+        IReadOnlyCollection<Guid> productIds,
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, VariantOfferSummary>>(new Dictionary<Guid, VariantOfferSummary>());
+
     public List<Product> Products { get; } = [];
 
     public List<ProductVariant> Variants { get; } = [];

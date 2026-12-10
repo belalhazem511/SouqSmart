@@ -44,12 +44,23 @@ public sealed record CatalogQuery(
     CatalogCursorPosition? Cursor,
     int Limit);
 
+/// <summary>
+/// The offer side of a product: the cheapest and dearest active price, how many sellers offer it,
+/// and whether any offer can ship right now (a positive free quantity). Null when no eligible
+/// offer exists, so a card with no offer keeps `priceFrom` empty instead of inventing a price.
+/// </summary>
+public sealed record OfferSummary(decimal PriceFrom, decimal PriceTo, int SellerCount, bool InStock);
+
+/// <summary>The offer side of one variant: its cheapest active price and its free stock.</summary>
+public sealed record VariantOfferSummary(decimal PriceFrom, int AvailableQuantity);
+
 /// <summary>A product with the rows a card needs, loaded in one query.</summary>
 public sealed record CatalogProductRow(
     Product Product,
     Brand? Brand,
     Category Category,
-    ProductMedia? PrimaryImage);
+    ProductMedia? PrimaryImage,
+    OfferSummary? Offers = null);
 
 public sealed record BrandListFilter(
     string? Query,
@@ -86,6 +97,19 @@ public interface ICatalogStore
         CancellationToken cancellationToken);
 
     Task<IReadOnlyList<ProductMedia>> ListMediaAsync(
+        IReadOnlyCollection<Guid> productIds,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Active offers per product from approved, unpaused companies. A product with no eligible
+    /// offer is absent from the result, never present with invented numbers.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, OfferSummary>> ListOfferSummariesAsync(
+        IReadOnlyCollection<Guid> productIds,
+        CancellationToken cancellationToken);
+
+    /// <summary>Cheapest active price and free stock per variant of the given products.</summary>
+    Task<IReadOnlyDictionary<Guid, VariantOfferSummary>> ListVariantOfferSummariesAsync(
         IReadOnlyCollection<Guid> productIds,
         CancellationToken cancellationToken);
 

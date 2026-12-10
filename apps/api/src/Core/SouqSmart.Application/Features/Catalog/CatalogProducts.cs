@@ -87,7 +87,7 @@ public static class CatalogProductSearch
         var nextCursor = hasMore && rows.Count > 0
             ? CatalogFiltering.EncodeCursor(
                 sort,
-                CatalogMapping.SortKeyOf(rows[^1].Product, sort),
+                CatalogMapping.SortKeyOf(rows[^1], sort),
                 rows[^1].Product.Id,
                 filterHash)
             : null;

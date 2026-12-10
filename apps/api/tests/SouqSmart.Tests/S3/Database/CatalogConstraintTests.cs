@@ -227,7 +227,7 @@ public sealed class CatalogConstraintTests(PostgresFixture fixture)
             categoryIds: [category.Id],
             cursor: new CatalogCursorPosition(
                 "newest",
-                SouqSmart.Application.Features.Catalog.CatalogMapping.SortKeyOf(page.Items[0].Product, "newest"),
+                SouqSmart.Application.Features.Catalog.CatalogMapping.SortKeyOf(page.Items[0], "newest"),
                 page.Items[0].Product.Id)), default);
 
         next.Items.Single().Product.Slug.Should().Be("store-first");

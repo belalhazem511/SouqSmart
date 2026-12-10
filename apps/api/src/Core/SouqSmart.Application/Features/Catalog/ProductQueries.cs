@@ -52,8 +52,13 @@ public sealed class GetProductHandler(ICatalogStore store)
             .ToArray();
 
         var mediaDtos = media.Select(item => item.ToDto()).ToArray();
+        var variantOffers = await store.ListVariantOfferSummariesAsync([row.Product.Id], cancellationToken);
         var variantDtos = variants
-            .Select(variant => variant.ToDto(definitions, labels, []))
+            .Select(variant => variant.ToDto(
+                definitions,
+                labels,
+                [],
+                variantOffers.TryGetValue(variant.Id, out var summary) ? summary : null))
             .ToArray();
 
         return new ProductDetailDto(
@@ -163,19 +168,18 @@ public sealed class ListProductVariantsHandler(ICatalogStore store)
                 .ToArray();
         }
 
-        // No inventory exists before S5, so `inStock=true` is honestly empty rather than a stub.
-        if (request.InStock == true)
-        {
-            return [];
-        }
-
         var links = await store.ListCategoryAttributesAsync(row.Category.Id, cancellationToken);
         var attributeIds = links.Select(link => link.Attribute.Id).Distinct().ToArray();
         var attributeValues = await store.ListAttributeValuesAsync(attributeIds, cancellationToken);
         var definitions = links.ToDictionary(link => link.Attribute.Code, link => link.Attribute, StringComparer.Ordinal);
         var labels = GetProductHandler.BuildLabels(links.Select(link => link.Attribute).ToArray(), attributeValues);
+        var offers = await store.ListVariantOfferSummariesAsync([row.Product.Id], cancellationToken);
 
-        return variants.Select(variant => variant.ToDto(definitions, labels, [])).ToArray();
+        return variants
+            .Select(variant => (variant, offer: offers.TryGetValue(variant.Id, out var summary) ? summary : null))
+            .Where(pair => request.InStock != true || pair.offer?.AvailableQuantity > 0)
+            .Select(pair => pair.variant.ToDto(definitions, labels, [], pair.offer))
+            .ToArray();
     }
 }
 

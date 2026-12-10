@@ -48,31 +48,36 @@ public static class CatalogMapping
         row.Brand?.ToRef(),
         row.Category.ToRef(),
         row.PrimaryImage?.ToDto(),
-        // No offer exists before S5: the price surface is present but empty, never invented.
-        PriceFrom: null,
-        PriceTo: null,
+        // An empty price means no eligible offer exists: nothing is invented, nothing is cached.
+        PriceFrom: row.Offers is { } from ? new MoneyDto(from.PriceFrom, Currency) : null,
+        PriceTo: row.Offers is { } to ? new MoneyDto(to.PriceTo, Currency) : null,
         Currency,
-        InStock: false,
+        InStock: row.Offers?.InStock ?? false,
         new RatingDto(row.Product.RatingAverage, row.Product.RatingCount),
         [],
-        SellerCount: 0);
+        SellerCount: row.Offers?.SellerCount ?? 0);
 
     /// <summary>The cursor key of a row for the given sort. Must match the store's ordering.</summary>
-    public static string SortKeyOf(Product product, string sort) => sort switch
+    public static string SortKeyOf(CatalogProductRow row, string sort) => sort switch
     {
         // Round-trip format: truncating to milliseconds could skip a row that shares the second.
-        "newest" or "relevance" => product.PublishedAt?.UtcDateTime.ToString(
+        "newest" or "relevance" => row.Product.PublishedAt?.UtcDateTime.ToString(
             "O", System.Globalization.CultureInfo.InvariantCulture) ?? "0",
-        "rating" => $"{product.RatingAverage.ToString(System.Globalization.CultureInfo.InvariantCulture)}|{product.RatingCount}",
-        "name" => product.NameEn,
-        _ => product.Id.ToString("N"),
+        "rating" => $"{row.Product.RatingAverage.ToString(System.Globalization.CultureInfo.InvariantCulture)}|{row.Product.RatingCount}",
+        "name" => row.Product.NameEn,
+        // The price key, or "none" for a product whose offers vanished; such rows sort last.
+        "price_asc" or "price_desc" => row.Offers is { } offers
+            ? offers.PriceFrom.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
+            : "none",
+        _ => row.Product.Id.ToString("N"),
     };
 
     public static VariantDto ToDto(
         this ProductVariant variant,
         IReadOnlyDictionary<string, Attribute> attributes,
         IReadOnlyDictionary<string, (string Ar, string En)> labels,
-        IReadOnlyList<MediaDto> media)
+        IReadOnlyList<MediaDto> media,
+        VariantOfferSummary? offers = null)
     {
         var values = VariantAttributes.Parse(variant.Attributes);
 
@@ -98,8 +103,8 @@ public static class CatalogMapping
             variant.NameAr,
             variant.NameEn,
             projected,
-            PriceFrom: null,
-            AvailableQuantity: 0,
+            PriceFrom: offers is { } priced ? new MoneyDto(priced.PriceFrom, Currency) : null,
+            AvailableQuantity: offers?.AvailableQuantity ?? 0,
             variant.IsDefault,
             media.ToArray());
     }

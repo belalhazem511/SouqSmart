@@ -4,6 +4,7 @@ using System.Linq.Expressions;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SouqSmart.Application.Common.Abstractions;
+using SouqSmart.Application.Features.Catalog;
 using SouqSmart.Domain.Catalog;
 using SouqSmart.Domain.Entities;
 using SouqSmart.Domain.Enums;
@@ -23,19 +24,97 @@ public sealed class CatalogStore(SouqSmartDbContext db) : ICatalogStore
     {
         var filtered = await FilterAsync(query, cancellationToken);
 
-        var rows = await Ordered(filtered, query.Sort)
+        if (CatalogFiltering.IsPriceSort(query.Sort))
+        {
+            var priced = Priced(filtered);
+
+            if (query.Cursor is { } cursor)
+            {
+                priced = ApplyPriceKeyset(priced, cursor);
+            }
+
+            // A product with no eligible offer has no price and sorts last, in both directions.
+            var ordered = query.Sort == "price_asc"
+                ? priced.OrderBy(row => row.Price == null).ThenBy(row => row.Price).ThenBy(row => row.Product.Id)
+                : priced.OrderBy(row => row.Price == null).ThenByDescending(row => row.Price).ThenBy(row => row.Product.Id);
+
+            var pricedRows = await ordered.Take(query.Limit + 1).ToListAsync(cancellationToken);
+            var more = pricedRows.Count > query.Limit;
+
+            if (more)
+            {
+                pricedRows.RemoveAt(pricedRows.Count - 1);
+            }
+
+            return (await HydrateAsync(pricedRows.Select(row => row.Product).ToArray(), cancellationToken), more);
+        }
+
+        var products = await Ordered(filtered, query.Sort)
             .Take(query.Limit + 1)
             .ToListAsync(cancellationToken);
 
-        var hasMore = rows.Count > query.Limit;
+        var hasMore = products.Count > query.Limit;
 
         if (hasMore)
         {
-            rows.RemoveAt(rows.Count - 1);
+            products.RemoveAt(products.Count - 1);
         }
 
-        return (await HydrateAsync(rows, cancellationToken), hasMore);
+        return (await HydrateAsync(products, cancellationToken), hasMore);
     }
+
+    /// <summary>
+    /// The cheapest active offer price per product, from approved, unpaused companies. It is one
+    /// joined query, so the price sort and the card price cannot disagree, and no per-row query runs.
+    /// </summary>
+    private IQueryable<PricedProduct> Priced(IQueryable<Product> query)
+    {
+        var cheapest = EligibleOffers()
+            .GroupBy(offer => offer.ProductId)
+            .Select(group => new { ProductId = group.Key, Price = group.Min(offer => offer.Price) });
+
+        return from product in query
+               join price in cheapest on product.Id equals price.ProductId into joined
+               from price in joined.DefaultIfEmpty()
+               select new PricedProduct(product, price == null ? null : (decimal?)price.Price);
+    }
+
+    /// <summary>The keyset of the price sorts; its direction must match the ordering above.</summary>
+    private static IQueryable<PricedProduct> ApplyPriceKeyset(
+        IQueryable<PricedProduct> query,
+        CatalogCursorPosition cursor)
+    {
+        if (cursor.SortKey == "none")
+        {
+            // Everything left is priceless, so only the id tie-break can advance.
+            return query.Where(row => row.Price == null
+                                      && CatalogFunctions.UuidAfter(cursor.Id, row.Product.Id));
+        }
+
+        var price = decimal.Parse(cursor.SortKey, NumberStyles.Number, CultureInfo.InvariantCulture);
+
+        return cursor.Sort == "price_desc"
+            ? query.Where(row => row.Price == null
+                                 || row.Price < price
+                                 || (row.Price == price && CatalogFunctions.UuidAfter(cursor.Id, row.Product.Id)))
+            : query.Where(row => row.Price == null
+                                 || row.Price > price
+                                 || (row.Price == price && CatalogFunctions.UuidAfter(cursor.Id, row.Product.Id)));
+    }
+
+    private sealed record PricedProduct(Product Product, decimal? Price);
+
+    /// <summary>Offers a shopper may buy: active, not archived, approved company, buyable variant.</summary>
+    private IQueryable<SellerOffer> EligibleOffers() =>
+        db.SellerOffers.AsNoTracking()
+            .Where(offer => offer.Status == OfferStatus.Active
+                            && offer.ArchivedAt == null
+                            && db.Companies.Any(company => company.Id == offer.CompanyId
+                                                          && company.Status == CompanyStatus.Approved
+                                                          && !company.SellingPaused)
+                            && db.ProductVariants.Any(variant => variant.Id == offer.ProductVariantId
+                                                                 && variant.Status == ProductVariantStatus.Active
+                                                                 && variant.ArchivedAt == null));
 
     public async Task<int> CountProductsAsync(CatalogQuery query, CancellationToken cancellationToken) =>
         await (await FilterAsync(query, cancellationToken)).CountAsync(cancellationToken);
@@ -299,7 +378,7 @@ public sealed class CatalogStore(SouqSmartDbContext db) : ICatalogStore
             filtered = filtered.Where(product => matching.Contains(product.Id));
         }
 
-        if (query.Cursor is { } cursor)
+        if (query.Cursor is { } cursor && !CatalogFiltering.IsPriceSort(query.Sort))
         {
             filtered = ApplyKeyset(filtered, cursor);
         }
@@ -477,12 +556,90 @@ public sealed class CatalogStore(SouqSmartDbContext db) : ICatalogStore
             .Where(media => ids.Contains(media.ProductId) && media.IsPrimary && media.ArchivedAt == null)
             .ToDictionaryAsync(media => media.ProductId, cancellationToken);
 
+        var offers = await ListOfferSummariesAsync(ids, cancellationToken);
+
         return products.Select(product => new CatalogProductRow(
                 product,
                 product.BrandId is { } brandId && brands.TryGetValue(brandId, out var brand) ? brand : null,
                 categories[product.CategoryId],
-                primaryImages.TryGetValue(product.Id, out var image) ? image : null))
+                primaryImages.TryGetValue(product.Id, out var image) ? image : null,
+                offers.TryGetValue(product.Id, out var summary) ? summary : null))
             .ToArray();
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, OfferSummary>> ListOfferSummariesAsync(
+        IReadOnlyCollection<Guid> productIds,
+        CancellationToken cancellationToken)
+    {
+        if (productIds.Count == 0)
+        {
+            return new Dictionary<Guid, OfferSummary>();
+        }
+
+        var offers = await EligibleOffers()
+            .Where(offer => productIds.Contains(offer.ProductId))
+            .Select(offer => new { offer.Id, offer.ProductId, offer.CompanyId, offer.Price })
+            .ToListAsync(cancellationToken);
+
+        if (offers.Count == 0)
+        {
+            return new Dictionary<Guid, OfferSummary>();
+        }
+
+        var offerIds = offers.Select(offer => offer.Id).ToArray();
+        var stock = await db.Inventories.AsNoTracking()
+            .Where(inventory => offerIds.Contains(inventory.SellerOfferId))
+            .Select(inventory => new { inventory.SellerOfferId, inventory.QuantityOnHand, inventory.QuantityReserved })
+            .ToDictionaryAsync(row => row.SellerOfferId, cancellationToken);
+
+        return offers
+            .GroupBy(offer => offer.ProductId)
+            .ToDictionary(
+                group => group.Key,
+                group => new OfferSummary(
+                    group.Min(offer => offer.Price),
+                    group.Max(offer => offer.Price),
+                    group.Select(offer => offer.CompanyId).Distinct().Count(),
+                    group.Any(offer => stock.TryGetValue(offer.Id, out var row)
+                                       && row.QuantityOnHand - row.QuantityReserved > 0)));
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, VariantOfferSummary>> ListVariantOfferSummariesAsync(
+        IReadOnlyCollection<Guid> productIds,
+        CancellationToken cancellationToken)
+    {
+        if (productIds.Count == 0)
+        {
+            return new Dictionary<Guid, VariantOfferSummary>();
+        }
+
+        var offers = await EligibleOffers()
+            .Where(offer => productIds.Contains(offer.ProductId))
+            .Select(offer => new { offer.Id, offer.ProductVariantId, offer.Price })
+            .ToListAsync(cancellationToken);
+
+        if (offers.Count == 0)
+        {
+            return new Dictionary<Guid, VariantOfferSummary>();
+        }
+
+        var offerIds = offers.Select(offer => offer.Id).ToArray();
+        var stock = await db.Inventories.AsNoTracking()
+            .Where(inventory => offerIds.Contains(inventory.SellerOfferId))
+            .Select(inventory => new
+            {
+                inventory.SellerOfferId,
+                Free = inventory.QuantityOnHand - inventory.QuantityReserved,
+            })
+            .ToDictionaryAsync(row => row.SellerOfferId, cancellationToken);
+
+        return offers
+            .GroupBy(offer => offer.ProductVariantId)
+            .ToDictionary(
+                group => group.Key,
+                group => new VariantOfferSummary(
+                    group.Min(offer => offer.Price),
+                    group.Sum(offer => stock.TryGetValue(offer.Id, out var row) ? Math.Max(0, row.Free) : 0)));
     }
 
     /// <summary>The canonical single-pair `jsonb` document used by the containment operators.</summary>
