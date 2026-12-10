@@ -103,3 +103,20 @@ Remaining: protection-removal matrix, smoke run, final quality gate and honest S
 Divergences: none. HTTP-level concurrent reservations remain database-test-only (no reservation route until S6), as planned.
 
 Commit: `7c0f6a9` `test(s5): cover the offers and stock routes over http`.
+
+## Follow-up 5 (2026-12-10) — protection-removal matrix
+
+Each protection was removed on its own, the proving test was run against a fresh disposable database (or the snapshot host for the rate limit), and then the protection was restored and the same test was run again. Every removal produced the expected failure; every restore produced a pass. `git status` was clean after the matrix, so no protection is left removed.
+
+| Protection | Where it was removed | Test run | Result removed → restored |
+|---|---|---|---|
+| Conditional reserve (`quantity_on_hand - quantity_reserved >= n`) | `StockStore.CreateReservationAsync` | `Fifty_concurrent_reservations_on_ten_units_succeed_exactly_ten_times` | failed → passed |
+| Idempotency pre-check | `StockStore.CreateReservationAsync` | `An_idempotency_key_returns_the_same_hold_and_reserves_once` | failed (retry hit the unique key) → passed |
+| Conditional decrement (`>= reserved`, `>= 0`) | `StockStore.TryRecordStockAsync` | `Concurrent_decrements_never_go_below_zero` | failed → passed |
+| Confirm boundary `expires_at > now` (RACE-02) | `StockStore.ConfirmReservationAsync` | `A_hold_past_its_ttl_is_refused_before_the_sweeper_runs` | failed (`True` instead of `False`) → passed |
+| Release claim `status = 'Active'` | `StockStore.ReleaseSql` | `A_release_is_idempotent_and_frees_the_stock_once` | failed → passed |
+| Ledger append-only trigger | migration `OffersInventoryAndReservations` | `The_ledger_is_append_only_and_reconciles_with_the_on_hand_count` | failed (no exception on UPDATE) → passed |
+| Company scope on vendor offer read | `OffersStore.FindVendorOfferAsync` | `Another_company_cannot_read_or_find_the_offer_or_its_stock` | failed (foreign row returned) → passed |
+| Write rate limit | `[EnableRateLimiting]` on `VendorOffersController` | `The_offer_write_budget_is_enforced_with_the_shared_envelope` | failed (200 instead of 429) → passed |
+
+Evidence after restore: S5 database suite **16/16**; working tree clean. Next step: smoke run on the disposable cluster.
