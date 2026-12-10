@@ -38,6 +38,7 @@ public static class Extensions
         services.AddAuthorization();
 
         services.AddAuthRateLimiting(configuration);
+        services.AddPublicRateLimiting();
 
         services.AddCors(options => options.AddPolicy("web", policy =>
         {

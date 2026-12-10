@@ -10,6 +10,7 @@ namespace SouqSmart.API.Controllers;
 /// <summary>`GET /companies` and `GET /companies/:id`. Anonymous, approved companies only.</summary>
 [ApiController]
 [AllowAnonymous]
+[Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(SouqSmart.API.Security.RateLimiting.RateLimitPolicies.CatalogRead)]
 [Route("api/v1/companies")]
 public sealed class CompaniesController(IMediator mediator) : ControllerBase
 {

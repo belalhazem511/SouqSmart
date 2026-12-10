@@ -9,7 +9,7 @@ using SouqSmart.Domain.Localization;
 
 namespace SouqSmart.API.Security.RateLimiting;
 
-public static class RateLimitPolicies
+public static partial class RateLimitPolicies
 {
     /// <summary>Sliding window per authenticated user, per e-mail in the body, else per address.</summary>
     public const string Account = "auth-account";
@@ -39,6 +39,18 @@ public sealed class RateLimitOptions
     public BucketLimits Ip { get; set; } = new();
 
     public BucketLimits Account { get; set; } = new();
+
+    /// <summary>Anonymous catalog reads: browse, detail, variants, categories, brands.</summary>
+    public BucketLimits CatalogRead { get; set; } = new() { TokensPerMinute = 300, Burst = 600 };
+
+    /// <summary>The two routes that cost the most: `/search` and `/products/compare`.</summary>
+    public BucketLimits CatalogSearch { get; set; } = new() { TokensPerMinute = 60, Burst = 120 };
+
+    /// <summary>Authenticated writes, per user (vendor catalog writes and imports included).</summary>
+    public BucketLimits Writes { get; set; } = new() { TokensPerMinute = 120, Burst = 240 };
+
+    /// <summary>The catch-all bucket, looser than every named policy.</summary>
+    public BucketLimits Fallback { get; set; } = new() { TokensPerMinute = 600, Burst = 1200 };
 }
 
 /// <summary>

@@ -1,6 +1,8 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using SouqSmart.API.Security.RateLimiting;
 using SouqSmart.Application.Features.Catalog;
 
 namespace SouqSmart.API.Controllers;
@@ -8,6 +10,7 @@ namespace SouqSmart.API.Controllers;
 /// <summary>`GET /search` — products, brands and categories for one normalized query.</summary>
 [ApiController]
 [AllowAnonymous]
+[EnableRateLimiting(RateLimitPolicies.CatalogSearch)]
 [Route("api/v1/search")]
 public sealed class SearchController(IMediator mediator) : ControllerBase
 {

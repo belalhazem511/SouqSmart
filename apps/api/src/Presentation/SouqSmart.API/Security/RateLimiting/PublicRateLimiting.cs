@@ -1,0 +1,107 @@
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
+
+namespace SouqSmart.API.Security.RateLimiting;
+
+/// <summary>
+/// The policies beyond the credential routes: catalog reads, the two expensive catalog routes,
+/// authenticated writes and a global fallback. Every limit comes from `RateLimits:<group>` in
+/// configuration, and a rejection uses the same envelope and `Retry-After` as the auth limiter.
+/// </summary>
+public static partial class RateLimitPolicies
+{
+    public const string CatalogRead = "catalog-read";
+
+    public const string CatalogSearch = "catalog-search";
+
+    public const string AuthenticatedWrite = "authenticated-write";
+}
+
+public static class PublicRateLimiting
+{
+    /// <summary>Health checks must answer even when a client is throttled.</summary>
+    private static readonly PathString HealthPrefix = new("/api/v1/health");
+
+    public static IServiceCollection AddPublicRateLimiting(this IServiceCollection services)
+    {
+        services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+            options.AddPolicy<string>(RateLimitPolicies.CatalogRead, context =>
+            {
+                var limits = Limits(context);
+
+                return RateLimitPartition.GetTokenBucketLimiter(
+                    AuthRateLimiting.PartitionKeyForAddress(context, limits.TrustForwardedFor),
+                    _ => AuthRateLimiting.Bucket(limits.Enabled, limits.CatalogRead));
+            });
+
+            options.AddPolicy<string>(RateLimitPolicies.CatalogSearch, context =>
+            {
+                var limits = Limits(context);
+
+                return RateLimitPartition.GetTokenBucketLimiter(
+                    "search:" + AuthRateLimiting.PartitionKeyForAddress(context, limits.TrustForwardedFor),
+                    _ => AuthRateLimiting.Bucket(limits.Enabled, limits.CatalogSearch));
+            });
+
+            options.AddPolicy<string>(RateLimitPolicies.AuthenticatedWrite, context =>
+            {
+                var limits = Limits(context);
+
+                return RateLimitPartition.GetTokenBucketLimiter(
+                    PartitionKeyForCaller(context, limits.TrustForwardedFor),
+                    _ => AuthRateLimiting.Bucket(limits.Enabled, limits.Writes));
+            });
+
+            // The fallback is per caller, not global, so one busy client cannot throttle everyone.
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+            {
+                if (context.Request.Path.StartsWithSegments(HealthPrefix))
+                {
+                    return RateLimitPartition.GetNoLimiter("health");
+                }
+
+                var limits = Limits(context);
+
+                return RateLimitPartition.GetTokenBucketLimiter(
+                    "global:" + PartitionKeyForCaller(context, limits.TrustForwardedFor),
+                    _ => AuthRateLimiting.Bucket(limits.Enabled, limits.Fallback));
+            });
+
+            options.OnRejected = async (context, cancellationToken) =>
+            {
+                var retryAfterSeconds = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter)
+                    ? Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds))
+                    : 60;
+
+                await AuthRateLimiting.WriteRejectionAsync(context.HttpContext, retryAfterSeconds, cancellationToken);
+            };
+        });
+
+        return services;
+    }
+
+    private static RateLimitOptions Limits(HttpContext context) =>
+        context.RequestServices.GetRequiredService<IOptions<RateLimitOptions>>().Value;
+
+    /// <summary>A signed-in caller is bucketed by user id; an anonymous one by address.</summary>
+    private static string PartitionKeyForCaller(HttpContext context, bool trustForwardedFor)
+    {
+        if (context.User.Identity?.IsAuthenticated == true)
+        {
+            var userId = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                ?? context.User.FindFirst("sub")?.Value
+                ?? context.User.FindFirst("user_id")?.Value;
+
+            if (!string.IsNullOrWhiteSpace(userId))
+            {
+                return "user:" + userId;
+            }
+        }
+
+        return AuthRateLimiting.PartitionKeyForAddress(context, trustForwardedFor);
+    }
+}

@@ -1,6 +1,8 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using SouqSmart.API.Security.RateLimiting;
 using SouqSmart.Application.Common.Models;
 using SouqSmart.Application.Features.Catalog;
 
@@ -12,6 +14,7 @@ namespace SouqSmart.API.Controllers;
 /// </summary>
 [ApiController]
 [AllowAnonymous]
+[EnableRateLimiting(RateLimitPolicies.CatalogRead)]
 [Route("api/v1/products")]
 public sealed class ProductsController(IMediator mediator) : ControllerBase
 {
@@ -55,6 +58,7 @@ public sealed class ProductsController(IMediator mediator) : ControllerBase
 
     /// <summary>A read that carries its id list in the body, because 2–4 ids do not fit a query string well.</summary>
     [HttpPost("compare")]
+    [EnableRateLimiting(RateLimitPolicies.CatalogSearch)]
     [ProducesResponseType(typeof(CompareResultDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<CompareResultDto>> Compare(
         [FromBody] CompareRequest request,

@@ -9,6 +9,7 @@ namespace SouqSmart.API.Controllers;
 /// <summary>`GET /brands` (offset paged, OD-20) and `GET /brands/:id/products` (cursor paged).</summary>
 [ApiController]
 [AllowAnonymous]
+[Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(SouqSmart.API.Security.RateLimiting.RateLimitPolicies.CatalogRead)]
 [Route("api/v1/brands")]
 public sealed class BrandsController(IMediator mediator) : ControllerBase
 {

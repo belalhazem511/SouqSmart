@@ -1,6 +1,8 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using SouqSmart.API.Security.RateLimiting;
 using SouqSmart.Application.Features.Catalog.Governance;
 
 namespace SouqSmart.API.Controllers;
@@ -8,6 +10,7 @@ namespace SouqSmart.API.Controllers;
 /// <summary>The two vendor request routes. A request never creates the brand or category itself.</summary>
 [ApiController]
 [Authorize]
+[EnableRateLimiting(RateLimitPolicies.AuthenticatedWrite)]
 [Route("api/v1/vendor")]
 public sealed class VendorRequestsController(IMediator mediator) : ControllerBase
 {

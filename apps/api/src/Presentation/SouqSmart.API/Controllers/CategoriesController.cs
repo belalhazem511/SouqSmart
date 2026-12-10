@@ -8,6 +8,7 @@ namespace SouqSmart.API.Controllers;
 /// <summary>`GET /categories` and `GET /categories/:id/attributes` — the public browse metadata.</summary>
 [ApiController]
 [AllowAnonymous]
+[Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(SouqSmart.API.Security.RateLimiting.RateLimitPolicies.CatalogRead)]
 [Route("api/v1/categories")]
 public sealed class CategoriesController(IMediator mediator) : ControllerBase
 {

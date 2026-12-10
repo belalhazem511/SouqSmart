@@ -1,6 +1,8 @@
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using SouqSmart.API.Security.RateLimiting;
 using SouqSmart.Application.Common.Models;
 using SouqSmart.Application.Features.Catalog.Governance;
 
@@ -12,6 +14,7 @@ namespace SouqSmart.API.Controllers;
 /// </summary>
 [ApiController]
 [Authorize]
+[EnableRateLimiting(RateLimitPolicies.AuthenticatedWrite)]
 [Route("api/v1/vendor/products")]
 public sealed class VendorProductsController(IMediator mediator) : ControllerBase
 {

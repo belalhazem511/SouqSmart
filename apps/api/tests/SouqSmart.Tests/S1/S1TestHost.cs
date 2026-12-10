@@ -345,6 +345,10 @@ public class S1TestHost : WebApplicationFactory<Program>
                 // The functional suite must never trip the limiter; dedicated tests lower these.
                 ["RateLimits:Ip:Burst"] = "100000",
                 ["RateLimits:Account:Burst"] = "100000",
+                ["RateLimits:CatalogRead:Burst"] = "100000",
+                ["RateLimits:CatalogSearch:Burst"] = "100000",
+                ["RateLimits:Writes:Burst"] = "100000",
+                ["RateLimits:Fallback:Burst"] = "100000",
             });
         });
 

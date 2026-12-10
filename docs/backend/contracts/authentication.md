@@ -354,6 +354,8 @@ Two token buckets guard the credential routes: `register`, `login`, `google`, `v
 | Address | SHA-256 of `Connection.RemoteIpAddress` | 5 per minute, burst 10 | `AuthIpRateLimitMiddleware` |
 | Account | session user id when authenticated, otherwise the `email` in the body, **per endpoint** | 5 per minute, burst 10 | endpoint metadata `auth-account` |
 
+The policies below cover the rest of the API; the credential buckets above stay the strictest.
+
 - Rejection: `429` with `{ statusCode: 429, code: "RATE_LIMITED", errorMessage }` in the caller's
   locale, a `Retry-After` header in seconds, and `Cache-Control: no-store`. The body is identical
   whether or not the account exists.
@@ -364,6 +366,27 @@ Two token buckets guard the credential routes: `register`, `login`, `google`, `v
   `RateLimits:Account:{Burst,TokensPerMinute}`.
 - `GET /auth/me` and `POST /auth/logout` are not limited.
 - Counters are in memory, so a limit is per instance (ADR-13). A shared counter is future work.
+
+### The non-credential policies (added in S5 hardening)
+
+Every other route is covered too, so a public deployment cannot be flooded through the catalog.
+The same envelope and `Retry-After` apply.
+
+| Policy | Routes | Partition | Default |
+|---|---|---|---|
+| `catalog-search` | `GET /search`, `POST /products/compare` | address | 60 per minute, burst 120 |
+| `catalog-read` | public catalog reads: products, categories, brands, companies, `POST /compatibility/check` | address | 300 per minute, burst 600 |
+| `authenticated-write` | vendor catalog writes and imports, brand/category requests | session user id, else address | 120 per minute, burst 240 |
+| global fallback | every route without a named policy | session user id, else address | 600 per minute, burst 1200 |
+
+`RateLimits:CatalogRead`, `:CatalogSearch`, `:Writes` and `:Fallback` take `{Burst, TokensPerMinute}`.
+`GET /api/v1/health` and `/api/v1/health/ready` are exempt from the fallback, so a throttled client
+can never make the platform look unhealthy. The fallback is partitioned per caller: one busy client
+cannot throttle everyone else.
+
+**Debt for S6:** payment webhooks must get their own policy (per provider, high ceiling, never
+block a verified event — queue instead), and the limiter counters are still in memory, so a
+multi-instance deployment needs a shared store.
 - **Known divergence:** `02-api-contract.md` §9 fixes per-route quotas (for example "3 per 15 min"
   for `resend-code`). One pair of buckets now covers all of them at 5/min with a burst of 10, and
   the numbers are configuration. Route-specific quotas are deferred; the number above is the one
