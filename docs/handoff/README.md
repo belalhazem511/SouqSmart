@@ -39,3 +39,4 @@ New entries are appended at the **bottom**, never reordered or deleted.
 - Never write real credentials, project refs, hosts, passwords or connection strings. Use `<redacted>`.
 - Keep the newest handoff at the bottom of the index; the "latest" is always the last row.
 - If a phase is abandoned, add a row with status `ABANDONED` and a link to the reason — do not delete history.
+| 6.4 | [`phase-6-s5-implementation.md`](phase-6-s5-implementation.md) | PARTIAL | 2026-12-10 | **Part A complete** (RLS migration + guard, Supabase extension check verified on 16.4, rate limits with 429, CI reviewed statically only). **S5 part B partly delivered**: 6 tables + migration with RLS and the append-only ledger trigger, atomic stock store, 9 routes (74 total, 40 tables), 8 PostgreSQL race tests — 294/294 pass. **Not done: catalog price wiring, the `OFFERS_NOT_AVAILABLE` replacement, HTTP-level cross-tenant tests, smoke run (NOT VERIFIED).** |
