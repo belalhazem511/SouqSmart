@@ -41,4 +41,7 @@ public static class ErrorCodes
     public const string StorageNotConfigured = "STORAGE_NOT_CONFIGURED";
     public const string PayloadTooLarge = "PAYLOAD_TOO_LARGE";
     public const string UnsupportedMediaType = "UNSUPPORTED_MEDIA_TYPE";
+
+    // Catalog browse (S3).
+    public const string InvalidCursor = "INVALID_CURSOR";
 }

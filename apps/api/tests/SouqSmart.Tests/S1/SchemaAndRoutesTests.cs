@@ -9,9 +9,9 @@ using SouqSmart.Infrastructure.Persistence;
 namespace SouqSmart.Tests.S1;
 
 /// <summary>
-/// Proves the shipped shape without a database: the model has exactly the 20 planned tables
-/// (S1 + S2), the role seed carries `Staff`, and the host serves exactly the 38 routes of the
-/// two implemented slices — no route from a later slice has slipped in.
+/// Proves the shipped shape without a database: the model has exactly the 28 planned tables
+/// (S1 + S2 + S3), the role seed carries `Staff`, and the host serves exactly the 48 routes of
+/// the three implemented slices — no route from a later slice has slipped in.
 /// </summary>
 public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
 {
@@ -37,6 +37,14 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
         "company_badges",
         "service_areas",
         "company_approval_reviews",
+        "products",
+        "product_variants",
+        "product_media",
+        "brands",
+        "categories",
+        "attributes",
+        "attribute_values",
+        "category_attributes",
     ];
 
     private static readonly string[] ExpectedRoutes =
@@ -79,6 +87,16 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
         "api/v1/files/uploads",
         "api/v1/files/uploads/{id:guid}/complete",
         "api/v1/files/{id:guid}",
+        "api/v1/products",
+        "api/v1/products/{id}",
+        "api/v1/products/{id}/variants",
+        "api/v1/products/compare",
+        "api/v1/categories",
+        "api/v1/categories/{id}/attributes",
+        "api/v1/brands",
+        "api/v1/brands/{id}/products",
+        "api/v1/search",
+        "api/v1/companies/{id}/products",
     ];
 
     private readonly S1TestHost _host;
@@ -86,7 +104,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
     public SchemaAndRoutesTests(S1TestHost host) => _host = host;
 
     [Fact]
-    public void Model_has_exactly_the_twenty_shipped_tables()
+    public void Model_has_exactly_the_twenty_eight_shipped_tables()
     {
         using var db = CreateContext();
         var tables = db.Model.GetEntityTypes().Select(type => type.GetTableName()).OfType<string>().ToArray();
@@ -131,7 +149,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
     }
 
     [Fact]
-    public void Host_serves_exactly_the_thirty_eight_shipped_routes()
+    public void Host_serves_exactly_the_forty_eight_shipped_routes()
     {
         var endpoints = _host.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()
@@ -143,7 +161,11 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
                             || route.StartsWith("api/v1/companies", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/vendor", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/admin/companies", StringComparison.Ordinal)
-                            || route.StartsWith("api/v1/files", StringComparison.Ordinal))
+                            || route.StartsWith("api/v1/files", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/products", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/categories", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/brands", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/search", StringComparison.Ordinal))
             .ToArray();
 
         endpoints.Should().BeEquivalentTo(ExpectedRoutes);
@@ -158,13 +180,16 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
             .OfType<string>()
             .ToArray();
 
-        // S2 serves `/companies`, `/vendor`, `/admin/companies` and `/files`; S3 and later must not appear.
-        routes.Should().NotContain(route => route.StartsWith("api/v1/products", StringComparison.Ordinal));
+        // S3 serves the public catalog; S4's vendor/admin writes and S5+'s routes must not appear.
+        routes.Should().NotContain(route => route.StartsWith("api/v1/offers", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/orders", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/cart", StringComparison.Ordinal));
-        routes.Should().NotContain(route => route.StartsWith("api/v1/brands", StringComparison.Ordinal));
-        routes.Should().NotContain(route => route.StartsWith("api/v1/categories", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/quotations", StringComparison.Ordinal));
+        routes.Should().NotContain(route => route.StartsWith("api/v1/reviews", StringComparison.Ordinal));
+        routes.Should().NotContain(route => route.StartsWith("api/v1/vendor/products", StringComparison.Ordinal));
+        routes.Should().NotContain(route => route.StartsWith("api/v1/admin/products", StringComparison.Ordinal));
+        routes.Should().NotContain(route => route.StartsWith("api/v1/admin/categories", StringComparison.Ordinal));
+        routes.Should().NotContain(route => route.Contains("/publish", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddScoped<IIdentityStore, IdentityStore>();
         services.AddScoped<IAccountStore, AccountStore>();
         services.AddScoped<ICompanyStore, CompanyStore>();
+        services.AddScoped<ICatalogStore, CatalogStore>();
         services.AddScoped<IFileAssetStore, FileAssetStore>();
 
         // No storage provider is chosen yet (OD-25): the routes fail closed while this is registered.

@@ -237,7 +237,7 @@ public sealed class InMemoryFileAssetStore : IFileAssetStore
 }
 
 /// <summary>The S1 host plus the S2 ports and a few seeding helpers.</summary>
-public sealed class S2TestHost : S1TestHost
+public class S2TestHost : S1TestHost
 {
     public InMemoryCompanyStore Companies { get; } = new();
 

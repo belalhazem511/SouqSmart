@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SouqSmart.Application.Common.Models;
+using SouqSmart.Application.Features.Catalog;
 using SouqSmart.Application.Features.Companies;
 
 namespace SouqSmart.API.Controllers;
@@ -30,4 +31,26 @@ public sealed class CompaniesController(IMediator mediator) : ControllerBase
     [ProducesResponseType(typeof(CompanyDetailDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<CompanyDetailDto>> Get(string id, CancellationToken cancellationToken) =>
         Ok(await mediator.Send(new GetPublicCompanyQuery(id), cancellationToken));
+
+    /// <summary>The published products a publicly visible company submitted (S3's cross-slice read).</summary>
+    [HttpGet("{id}/products")]
+    [ProducesResponseType(typeof(CursorPage<ProductCardDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<CursorPage<ProductCardDto>>> Products(
+        string id,
+        [FromQuery] string? q,
+        [FromQuery] Guid? categoryId,
+        [FromQuery] string? sort,
+        [FromQuery] string? cursor,
+        [FromQuery] int limit = CatalogFiltering.DefaultLimit,
+        CancellationToken cancellationToken = default) =>
+        Ok(await mediator.Send(
+            new ListCompanyProductsQuery(
+                id,
+                q,
+                categoryId,
+                sort,
+                cursor,
+                limit,
+                TrackedQuery.Parameters(Request)),
+            cancellationToken));
 }

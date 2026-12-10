@@ -32,6 +32,16 @@ public static class UniqueViolationMapper
         ["ix_service_areas_unique"] = ErrorCodes.Conflict,
         ["ix_company_badges_unique"] = ErrorCodes.Conflict,
         ["ix_company_approval_reviews_company_revision"] = ErrorCodes.Conflict,
+        ["ix_products_slug"] = ErrorCodes.Conflict,
+        ["ix_brands_slug"] = ErrorCodes.Conflict,
+        ["ix_categories_slug"] = ErrorCodes.Conflict,
+        ["ix_attributes_code"] = ErrorCodes.Conflict,
+        ["ix_attribute_values_attribute_code"] = ErrorCodes.Conflict,
+        ["ix_category_attributes_category_attribute"] = ErrorCodes.Conflict,
+        ["ix_product_variants_sku"] = ErrorCodes.Conflict,
+        ["ix_product_variants_barcode"] = ErrorCodes.Conflict,
+        ["ux_product_variants_default"] = ErrorCodes.Conflict,
+        ["ux_product_media_primary"] = ErrorCodes.Conflict,
     };
 
     /// <summary>

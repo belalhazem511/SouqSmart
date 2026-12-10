@@ -50,9 +50,10 @@ public sealed class CompanyConstraintTests(PostgresFixture fixture)
             .SqlQuery<string>($"SELECT \"MigrationId\" AS \"Value\" FROM \"__EFMigrationsHistory\" ORDER BY \"MigrationId\"")
             .ToListAsync();
 
-        // One migration per slice: S1 (two, both assigned to S1) and S2 (one).
-        applied.Should().HaveCount(3);
-        applied[^1].Should().EndWith("CompaniesAndMembership");
+        // One migration per slice: S1 (two, both assigned to S1), S2 (one) and S3 (one).
+        applied.Should().HaveCount(4);
+        applied.Should().Contain(migration => migration.EndsWith("CompaniesAndMembership", StringComparison.Ordinal));
+        applied[^1].Should().EndWith("CatalogCore");
     }
 
     [Fact]

@@ -120,6 +120,8 @@ Phase 3 documents used slice labels as hints ("Slice: S4 Cart, checkout & orders
 
 ## S3 — Catalog core & public browse
 
+**Status: implemented 2026-12-10** — one migration `CatalogCore`, 10 routes, 235 tests (29 database). Proof: `docs/handoff/phase-6-s3-implementation.md`.
+
 **Goal.** The public catalog exists and is browsable: products, variants, categories, attributes, brands, search and comparison. No selling yet.
 
 **Owning modules.** Catalog, Specifications.

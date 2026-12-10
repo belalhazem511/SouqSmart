@@ -151,6 +151,7 @@ public class GlobalExceptionHandlingMiddleware(RequestDelegate next)
         [ErrorCodes.ValidationError] = StatusCodes.Status400BadRequest,
         [ErrorCodes.InvalidFilter] = StatusCodes.Status400BadRequest,
         [ErrorCodes.InvalidSort] = StatusCodes.Status400BadRequest,
+        [ErrorCodes.InvalidCursor] = StatusCodes.Status400BadRequest,
         [ErrorCodes.PayloadTooLarge] = StatusCodes.Status413PayloadTooLarge,
         [ErrorCodes.UnsupportedMediaType] = StatusCodes.Status415UnsupportedMediaType,
         [ErrorCodes.StorageNotConfigured] = StatusCodes.Status503ServiceUnavailable,

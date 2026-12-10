@@ -318,6 +318,7 @@ code now implements, and where the proof lives.
 |---|---|---|---|
 | S1 Identity & platform | 23 | 13 (+`two_factor_recovery_codes` in the second S1 migration) | `S1/SchemaAndRoutesTests`, `S1/Database/PersistenceConstraintTests`, `docs/handoff/phase-5-s1-final-hardening.md` |
 | S2 Companies & vendor onboarding | 15 (11 contract + PA-03 + PA-55…PA-57) | 7 + `sessions.active_company_id` | `S1/SchemaAndRoutesTests` (38 routes, 20 tables), `S2/*`, `S2/Database/CompanyConstraintTests`, `docs/handoff/phase-6-s2-implementation.md` |
+| S3 Catalog core & public browse | 10 (4 products/compare, 2 categories, 2 brands, search, company products) | 8 | `S1/SchemaAndRoutesTests` (48 routes, 28 tables), `S3/*`, `S3/Database/CatalogConstraintTests`, `docs/handoff/phase-6-s3-implementation.md` |
 
-S1 23 + S2 15 = **38** routes served. The official total stays **186** because PA-55…PA-57 were
+S1 23 + S2 15 + S3 10 = **48** routes served. The official total stays **186** because PA-55…PA-57 were
 already counted in it. Later slices add rows here; the spec tables above are not rewritten.

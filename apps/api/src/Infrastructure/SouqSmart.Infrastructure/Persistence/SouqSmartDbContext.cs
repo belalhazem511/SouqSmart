@@ -1,3 +1,4 @@
+using Attribute = SouqSmart.Domain.Entities.Attribute;
 using Microsoft.EntityFrameworkCore;
 using SouqSmart.Domain.Entities;
 
@@ -45,9 +46,45 @@ public class SouqSmartDbContext(DbContextOptions<SouqSmartDbContext> options) : 
 
     public DbSet<CompanyApprovalReview> CompanyApprovalReviews => Set<CompanyApprovalReview>();
 
+    // S3 — Catalog core.
+    public DbSet<Product> Products => Set<Product>();
+
+    public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
+
+    public DbSet<ProductMedia> ProductMedia => Set<ProductMedia>();
+
+    public DbSet<Brand> Brands => Set<Brand>();
+
+    public DbSet<Category> Categories => Set<Category>();
+
+    public DbSet<Attribute> Attributes => Set<Attribute>();
+
+    public DbSet<CategoryAttribute> CategoryAttributes => Set<CategoryAttribute>();
+
+    public DbSet<AttributeValue> AttributeValues => Set<AttributeValue>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(SouqSmartDbContext).Assembly);
+
+        // SQL functions owned by the CatalogCore migration: attribute filters compare numbers as
+        // numbers (never text), and the keyset tiebreak uses the database's own uuid order.
+        modelBuilder.HasDbFunction(typeof(CatalogFunctions).GetMethod(nameof(CatalogFunctions.AttributeNumber))!)
+            .HasName("catalog_attribute_numeric")
+            .IsBuiltIn(false);
+
+        modelBuilder.HasDbFunction(typeof(CatalogFunctions).GetMethod(nameof(CatalogFunctions.AttributeText))!)
+            .HasName("catalog_attribute_text")
+            .IsBuiltIn(false);
+
+        modelBuilder.HasDbFunction(typeof(CatalogFunctions).GetMethod(nameof(CatalogFunctions.CategoryVisible))!)
+            .HasName("catalog_category_visible")
+            .IsBuiltIn(false);
+
+        modelBuilder.HasDbFunction(typeof(CatalogFunctions).GetMethod(nameof(CatalogFunctions.UuidAfter))!)
+            .HasName("catalog_uuid_after")
+            .IsBuiltIn(false);
+
         base.OnModelCreating(modelBuilder);
     }
 
@@ -74,3 +111,4 @@ public class SouqSmartDbContext(DbContextOptions<SouqSmartDbContext> options) : 
         }
     }
 }
+
