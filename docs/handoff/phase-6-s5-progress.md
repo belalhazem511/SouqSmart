@@ -62,3 +62,18 @@ Catalog wiring and the offer write are done: `priceFrom`/`priceTo`/`sellerCount`
 ## Follow-up 2 (2026-12-10)
 
 `offerCount` on the vendor product list now counts this company's non-archived offers (one query per page, and in the create/update responses). The snapshot catalog host reads the offers the vendor routes write, so `S5/ProductPriceHttpTests` drives the real API: create offers over HTTP, then read `/api/v1/products` for `priceFrom`, `priceTo`, `inStock`, `sellerCount` and both price sorts. 297 tests pass.
+
+## Follow-up 3 (2026-12-10) — RACE-02 confirm boundary
+
+Found during the S5 resume audit: `StockStore.ConfirmReservationAsync` claimed an `Active` hold without checking `expires_at > now`, so a payment arriving after the TTL but before the 30-second sweeper could still consume stock. The design (RACE-02) requires both predicates. The claim is now `WHERE id = … AND status = 'Active' AND expires_at > {now}`.
+
+Database tests added (`S5/Database/StockStoreTests`, S5 count 13 → 16, total 49 → 52):
+
+- `An_idempotency_key_returns_the_same_hold_and_reserves_once` — a retried hold is the same hold and the units are reserved once.
+- `A_hold_past_its_ttl_is_refused_before_the_sweeper_runs` — confirm after the TTL fails while the row is still `Active`; the sweep releases it afterwards.
+- `Confirm_and_expire_racing_have_exactly_one_winner` — payment and sweep run concurrently at the boundary; exactly one settles the hold and the stock stays consistent.
+- `Fifty_concurrent_reservations_on_ten_units_succeed_exactly_ten_times` now counts only its own inventory, because the shared fixture also holds the idempotency test's live reservation.
+
+Evidence: focused `StockStoreTests` **11/11**; Release build **0 warnings / 0 errors**; full suite **300/300** (52 database).
+
+Commit: `704b78a` `fix(stock): refuse a confirmation after the hold expired`.
