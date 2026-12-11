@@ -43,6 +43,9 @@ deployments should inject `DATABASE_URL` directly and omit the file.
 
 ## Migrations flow
 
+> **Before the first apply to a hosted database:** read *Row Level Security*, *Extensions schema
+> and search_path*, and the *Pre-apply checklist* below. The order there is mandatory.
+
 ```bash
 cd apps/api
 dotnet tool restore
@@ -103,9 +106,61 @@ by the parser but encoding them is still recommended.
 
 ## Row Level Security
 
-The API connects directly as `postgres` and bypasses RLS. RLS still matters if the Supabase Data
-API (REST/GraphQL) is ever exposed to a browser: keep it disabled for tables the frontend must not
-reach, or write policies. The frontend talks to this API, not to Supabase.
+**Every table in `public` has row level security enabled and no policies** (migration
+`EnableRowLevelSecurity`, 2026-12-10). Supabase exposes that schema through the Data API
+(PostgREST), so without RLS anyone holding the public `anon` key could read or write the table
+directly and bypass every check this API performs. With RLS on and no policy, `anon` and
+`authenticated` see nothing and write nothing. The same migration revokes their privileges on the
+schema's tables, sequences and functions when those roles exist (guarded, so a plain PostgreSQL
+applies it too).
+
+The API connects with a role that **bypasses** RLS: the table owner bypasses it by default, and on
+Supabase the `postgres` role does. That is what makes the API the only way in — and it is a
+pre-condition, not an assumption: verify it before applying (see the checklist below). If the API
+role ever stops bypassing RLS, every query returns zero rows.
+
+`RowLevelSecurityTests` fails when any table in `public` has `relrowsecurity = false`, so a new
+slice cannot forget the rule.
+
+**Convention for every new migration:** the migration that creates a table also enables RLS on it
+(`ALTER TABLE … ENABLE ROW LEVEL SECURITY`) and grants nothing to `anon`/`authenticated`.
+
+## Extensions schema and search_path
+
+The catalog depends on `pg_trgm` (trigram indexes, fuzzy search). On Supabase extensions usually
+live in a schema named `extensions`, not in `public`, so `gin_trgm_ops` and the SQL functions
+resolve only when that schema is on the role's `search_path`.
+
+Verified on 2026-12-10 against a local PostgreSQL 16.4 laid out like Supabase: `pg_trgm` installed
+into `extensions`, role `search_path = "$user", public, extensions`. All six migrations applied
+from zero and the full database suite (39 tests, including the catalog search tests) passed. The
+control run with `search_path = public` fails with `operator class "gin_trgm_ops" does not exist`,
+which is the failure this check exists to catch.
+
+So the order matters: the extension and the `search_path` must be right **before** the first
+migration. The migrations are written to accept an existing extension (`CREATE EXTENSION IF NOT
+EXISTS`), but they do not move it between schemas.
+
+## Pre-apply checklist (Supabase, owner-approved task only)
+
+Never run these steps without the owner's explicit approval. The API has never applied a migration
+to the hosted database from this repository's automated work.
+
+1. **RLS bypass for the application role.** Confirm the role in `DATABASE_URL` bypasses RLS: it is
+the table owner, or `BYPASSRLS` is set (on Supabase, `postgres`). Check with
+   `SELECT rolbypassrls, rolsuper FROM pg_roles WHERE rolname = current_user;` and
+   `SELECT pg_get_userbyid(relowner) FROM pg_class WHERE relname = 'products';`.
+2. **Extensions schema.** Confirm `pg_trgm` is installed and on the role's `search_path`:
+   `SHOW search_path;` and `SELECT extnamespace::regnamespace FROM pg_extension WHERE extname = 'pg_trgm';`.
+   If it is in `extensions`, that schema must be in the path (`ALTER ROLE … SET search_path = "$user", public, extensions`).
+3. **Roles.** Confirm `anon` and `authenticated` exist and hold no table privileges after the
+   migration (`\dp public.*`).
+4. **Backup.** Take a database backup (Supabase dashboard or `pg_dump`) and record the restore point.
+5. **Rollback plan.** Each migration has a working `Down`. Record the previous migration id, so a
+   rollback is `dotnet ef database update <previous>` — forward-only in production otherwise.
+6. **Apply** from a machine that can reach the session pooler, with `DIRECT_URL` set, and then check
+   `/api/v1/health/ready` and the RLS guard test against a copy, not against production.
+7. **Post-apply:** `SELECT relname FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND NOT relrowsecurity;` must return no rows.
 
 ## Troubleshooting
 

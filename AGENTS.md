@@ -95,6 +95,7 @@ Create subdirectories only when necessary. Never place entire features in route 
 - Multi-vendor cart → parent order + vendor sub-orders; prices, inventory, tax, coupons and commission validated by backend; financial snapshots preserved.
 - One accepted quotation offer per request; version offers and protect their privacy. Order conversion must be idempotent.
 - Use fixed-precision money; transactional inventory reservations and state transitions; verified payment callbacks, duplicate prevention, audit records and reconciliation. Do not store card data.
+- **Row level security is mandatory.** Supabase exposes the `public` schema through its Data API, so every migration that creates a table also runs `ALTER TABLE … ENABLE ROW LEVEL SECURITY` on it, with no policies (deny-all for `anon`/`authenticated`). The API connects with a role that bypasses RLS and stays the only way in. `RowLevelSecurityTests` fails when a public table has RLS off. See `docs/database/supabase-connection.md` (pre-apply checklist: RLS bypass role, `extensions` schema on `search_path`, backup, rollback).
 - Subscription pricing, actual commissions, provider settlement arrangements, taxes, returns, privacy and guardian-consent policies require approval before launch. Never assume an external provider supports a required payment flow.
 
 ## 6. Definition of done

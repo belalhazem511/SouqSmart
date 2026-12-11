@@ -164,8 +164,10 @@ public sealed class GlobalExceptionHandlingMiddlewareTests
     // ------------------------------------------------------------------ Route-not-found fallback
 
     [Fact]
-    public async Task Unknown_route_returns_404_with_express_style_body()
+    public async Task Unknown_route_returns_404_with_the_shared_envelope()
     {
+        // G-01: the fallback now uses ErrorResponse with ROUTE_NOT_FOUND, not the
+        // earlier Express-style {message,error,statusCode} body.
         var factory = new ThrowingFactory(null);
         var client = factory.CreateClient();
 
@@ -174,10 +176,9 @@ public sealed class GlobalExceptionHandlingMiddlewareTests
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
         response.Content.Headers.ContentType?.MediaType.Should().Be("application/json");
 
-        var json = await response.Content.ReadFromJsonAsync<Dictionary<string, object>>();
-        json.Should().ContainKey("statusCode");
-        json.Should().ContainKey("error");
-        json.Should().ContainKey("message");
+        var body = await ReadErrorAsync(response);
+        body!.Code.Should().Be(ErrorCodes.RouteNotFound);
+        body.StatusCode.Should().Be(404);
     }
 
     // ------------------------------------------------------------------ factory

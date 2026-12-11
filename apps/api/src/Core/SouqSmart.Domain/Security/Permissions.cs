@@ -1,0 +1,190 @@
+namespace SouqSmart.Domain.Security;
+
+/// <summary>
+/// The closed permission catalogue for the current contract. A permission is a
+/// capability token returned by `GET /auth/me` for UI gating; every route still
+/// re-checks it server-side (ADR-09).
+/// </summary>
+public static class Permissions
+{
+    public const string ProfileRead = "profile.read";
+    public const string ProfileWrite = "profile.write";
+    public const string AddressRead = "address.read";
+    public const string AddressWrite = "address.write";
+    public const string NotificationRead = "notification.read";
+    public const string AccountDeactivate = "account.deactivate";
+    public const string AccountSwitchCustomer = "account.switch.customer";
+    public const string AccountSwitchVendor = "account.switch.vendor";
+
+    // S6 — the buyer cart and wishlist. A guest cart is reached by its cookie, not by a permission.
+    public const string CartRead = "cart.read";
+    public const string CartWrite = "cart.write";
+    public const string WishlistRead = "wishlist.read";
+    public const string WishlistWrite = "wishlist.write";
+
+    /// <summary>Declared for S2 (`GET /admin/companies`); no S1 route requires it.</summary>
+    public const string AdminCompaniesReview = "admin.companies.review";
+
+    /// <summary>S2: create a company on a vendor's behalf (never approve it).</summary>
+    public const string AdminCompaniesWrite = "admin.companies.write";
+
+    /// <summary>S2: suspend, reinstate or archive a company.</summary>
+    public const string AdminCompaniesManage = "admin.companies.manage";
+
+    /// <summary>S2: read the caller's own company application and documents (vendor mode).</summary>
+    public const string VendorProfileRead = "vendor.profile.read";
+
+    /// <summary>S2: change the caller's own company profile (owner or manager).</summary>
+    public const string VendorProfileWrite = "vendor.profile.write";
+
+    /// <summary>S2: upload company documents (owner or manager).</summary>
+    public const string VendorDocumentSubmit = "vendor.document.submit";
+
+    /// <summary>S2: submit or reopen the company application (owner only).</summary>
+    public const string VendorApplicationSubmit = "vendor.application.submit";
+
+    /// <summary>S2: declare and read file assets the caller owns.</summary>
+    /// <summary>S4: read the caller's own product submissions (company context only).</summary>
+    public const string VendorCatalogRead = "vendor.catalog.read";
+
+    /// <summary>S4: submit and change products, import rows and brand/category requests.</summary>
+    public const string VendorCatalogWrite = "vendor.catalog.write";
+
+    /// <summary>S4: the admin product review queue and the approve/reject decisions.</summary>
+    public const string AdminProductsReview = "admin.products.review";
+
+    /// <summary>S4: the brand/category request queues and their decisions.</summary>
+    public const string AdminCatalogManage = "admin.catalog.manage";
+
+    public const string FileUpload = "file.upload";
+
+    public const string FileRead = "file.read";
+
+    /// <summary>Declared for S11 (support queue); no S1 route requires it.</summary>
+    public const string StaffSupportQueue = "staff.support.queue";
+
+    public static readonly IReadOnlyList<string> All =
+    [
+        ProfileRead,
+        ProfileWrite,
+        AddressRead,
+        AddressWrite,
+        NotificationRead,
+        AccountDeactivate,
+        AccountSwitchCustomer,
+        AccountSwitchVendor,
+        CartRead,
+        CartWrite,
+        WishlistRead,
+        WishlistWrite,
+        AdminCompaniesReview,
+        AdminCompaniesWrite,
+        AdminCompaniesManage,
+        VendorProfileRead,
+        VendorProfileWrite,
+        VendorDocumentSubmit,
+        VendorApplicationSubmit,
+        VendorCatalogRead,
+        VendorCatalogWrite,
+        AdminProductsReview,
+        AdminCatalogManage,
+        FileUpload,
+        FileRead,
+        StaffSupportQueue,
+    ];
+
+    private static readonly string[] CustomerPermissions =
+    [
+        ProfileRead,
+        ProfileWrite,
+        AddressRead,
+        AddressWrite,
+        NotificationRead,
+        AccountDeactivate,
+        AccountSwitchCustomer,
+        CartRead,
+        CartWrite,
+        WishlistRead,
+        WishlistWrite,
+    ];
+
+    private static readonly string[] StaffPermissions =
+    [
+        ProfileRead,
+        ProfileWrite,
+        AddressRead,
+        AddressWrite,
+        NotificationRead,
+        FileUpload,
+        FileRead,
+        StaffSupportQueue,
+    ];
+
+    /// <summary>
+    /// Added on top of <see cref="VendorPermissions"/> only while the session holds a valid
+    /// company context, so a vendor id in a body can never supply it.
+    /// </summary>
+    private static readonly string[] CompanyContextPermissions =
+    [
+        VendorProfileRead,
+        VendorProfileWrite,
+        VendorDocumentSubmit,
+        VendorApplicationSubmit,
+        VendorCatalogRead,
+        VendorCatalogWrite,
+    ];
+
+    private static readonly string[] VendorPermissions =
+    [
+        .. CustomerPermissions,
+        AccountSwitchVendor,
+        FileUpload,
+        FileRead,
+    ];
+
+    private static readonly string[] CustomerOnlyExtras =
+    [
+        FileUpload,
+        FileRead,
+    ];
+
+    /// <summary>Capabilities that exist only inside a validated company context.</summary>
+    public static IReadOnlyCollection<string> ForCompanyContext() => CompanyContextPermissions;
+
+    /// <summary>
+    /// Effective permissions for a set of role codes. Unknown codes contribute nothing.
+    /// Admin and Super Admin hold the whole catalogue; Staff holds only its own subset
+    /// and never inherits admin capabilities (A-9).
+    /// </summary>
+    public static IReadOnlyCollection<string> ForRoles(IEnumerable<string> roleCodes)
+    {
+        var result = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var code in roleCodes)
+        {
+            switch (code)
+            {
+                case RoleCodes.Customer:
+                case RoleCodes.BusinessBuyer:
+                case RoleCodes.ServiceProvider:
+                    result.UnionWith(CustomerPermissions);
+                    result.UnionWith(CustomerOnlyExtras);
+                    break;
+                case RoleCodes.Vendor:
+                    result.UnionWith(VendorPermissions);
+                    break;
+                case RoleCodes.Staff:
+                    result.UnionWith(StaffPermissions);
+                    break;
+                case RoleCodes.Admin:
+                case RoleCodes.SuperAdmin:
+                    result.UnionWith(All);
+                    break;
+                default:
+                    break;
+            }
+        }
+
+        return result.OrderBy(permission => permission, StringComparer.Ordinal).ToArray();
+    }
+}

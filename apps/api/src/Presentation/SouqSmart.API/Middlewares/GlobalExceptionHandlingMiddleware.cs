@@ -71,7 +71,9 @@ public class GlobalExceptionHandlingMiddleware(RequestDelegate next)
 
             case AppException appException:
             {
-                var status = MapStatus(appException);
+                var status = StatusByCode.TryGetValue(appException.Code, out var mapped)
+                    ? mapped
+                    : MapStatus(appException);
                 var code = status == StatusCodes.Status500InternalServerError
                     ? ErrorCodes.ServerError
                     : appException.Code;
@@ -119,6 +121,64 @@ public class GlobalExceptionHandlingMiddleware(RequestDelegate next)
             }
         }
     }
+
+    /// <summary>
+    /// A documented business code decides its status (Phase 2 contract), so the same
+    /// exception type can answer `409` on a duplicate and `400` on an expired code.
+    /// </summary>
+    private static readonly Dictionary<string, int> StatusByCode = new(StringComparer.Ordinal)
+    {
+        [ErrorCodes.EmailAlreadyRegistered] = StatusCodes.Status409Conflict,
+        [ErrorCodes.PhoneAlreadyRegistered] = StatusCodes.Status409Conflict,
+        [ErrorCodes.CodeInvalidOrExpired] = StatusCodes.Status400BadRequest,
+        [ErrorCodes.InvalidCredentials] = StatusCodes.Status401Unauthorized,
+        [ErrorCodes.EmailNotVerified] = StatusCodes.Status401Unauthorized,
+        [ErrorCodes.AccountSuspended] = StatusCodes.Status403Forbidden,
+        [ErrorCodes.AccountLocked] = StatusCodes.Status423Locked,
+        [ErrorCodes.TwoFactorRequired] = StatusCodes.Status403Forbidden,
+        [ErrorCodes.TwoFactorInvalid] = StatusCodes.Status401Unauthorized,
+        [ErrorCodes.TwoFactorAlreadyEnabled] = StatusCodes.Status409Conflict,
+        [ErrorCodes.RoleSwitchNotPermitted] = StatusCodes.Status403Forbidden,
+        [ErrorCodes.OAuthNotConfigured] = StatusCodes.Status400BadRequest,
+        [ErrorCodes.MembershipRequired] = StatusCodes.Status403Forbidden,
+        [ErrorCodes.CompanyNotActive] = StatusCodes.Status403Forbidden,
+        [ErrorCodes.DocumentRequired] = StatusCodes.Status409Conflict,
+        [ErrorCodes.IllegalStateTransition] = StatusCodes.Status409Conflict,
+        [ErrorCodes.ApplicationAlreadySubmitted] = StatusCodes.Status409Conflict,
+        [ErrorCodes.ConcurrencyConflict] = StatusCodes.Status409Conflict,
+        [ErrorCodes.OwnerAlreadyExists] = StatusCodes.Status409Conflict,
+        [ErrorCodes.PreconditionRequired] = StatusCodes.Status428PreconditionRequired,
+        [ErrorCodes.ValidationError] = StatusCodes.Status400BadRequest,
+        [ErrorCodes.InvalidFilter] = StatusCodes.Status400BadRequest,
+        [ErrorCodes.InvalidSort] = StatusCodes.Status400BadRequest,
+        [ErrorCodes.InvalidCursor] = StatusCodes.Status400BadRequest,
+        [ErrorCodes.Conflict] = StatusCodes.Status409Conflict,
+        [ErrorCodes.ReviewRequired] = StatusCodes.Status409Conflict,
+        [ErrorCodes.SkuAlreadyExists] = StatusCodes.Status409Conflict,
+        [ErrorCodes.BarcodeAlreadyExists] = StatusCodes.Status409Conflict,
+        [ErrorCodes.DuplicateBrand] = StatusCodes.Status409Conflict,
+        [ErrorCodes.DuplicateCategory] = StatusCodes.Status409Conflict,
+        [ErrorCodes.ImportValidationFailed] = StatusCodes.Status422UnprocessableEntity,
+        [ErrorCodes.ProductNotPublished] = StatusCodes.Status409Conflict,
+        [ErrorCodes.SellingPaused] = StatusCodes.Status403Forbidden,
+        [ErrorCodes.StockCorrectionBelowReserved] = StatusCodes.Status409Conflict,
+        [ErrorCodes.InsufficientStock] = StatusCodes.Status409Conflict,
+        [ErrorCodes.StockAlertExists] = StatusCodes.Status409Conflict,
+        [ErrorCodes.PayloadTooLarge] = StatusCodes.Status413PayloadTooLarge,
+        [ErrorCodes.UnsupportedMediaType] = StatusCodes.Status415UnsupportedMediaType,
+        [ErrorCodes.StorageNotConfigured] = StatusCodes.Status503ServiceUnavailable,
+        [ErrorCodes.CartEmpty] = StatusCodes.Status409Conflict,
+        [ErrorCodes.CartItemUnavailable] = StatusCodes.Status409Conflict,
+        [ErrorCodes.MinQuantityNotMet] = StatusCodes.Status409Conflict,
+        [ErrorCodes.MaxQuantityExceeded] = StatusCodes.Status409Conflict,
+        [ErrorCodes.CouponInvalid] = StatusCodes.Status409Conflict,
+        [ErrorCodes.CouponExpired] = StatusCodes.Status409Conflict,
+        [ErrorCodes.CouponExhausted] = StatusCodes.Status409Conflict,
+        [ErrorCodes.CouponNotStackable] = StatusCodes.Status409Conflict,
+        [ErrorCodes.OfferNotActive] = StatusCodes.Status409Conflict,
+        [ErrorCodes.OutOfStock] = StatusCodes.Status409Conflict,
+        [ErrorCodes.PriceChanged] = StatusCodes.Status409Conflict,
+    };
 
     private static int MapStatus(AppException exception) => exception switch
     {

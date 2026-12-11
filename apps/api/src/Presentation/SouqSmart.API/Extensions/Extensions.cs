@@ -1,10 +1,14 @@
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Scalar.AspNetCore;
 using SouqSmart.API.HealthChecks;
 using SouqSmart.API.Middlewares;
 using SouqSmart.API.Routing;
+using SouqSmart.API.Security;
+using SouqSmart.API.Security.RateLimiting;
 using SouqSmart.Application;
+using SouqSmart.Application.Common.Abstractions;
 using SouqSmart.Infrastructure;
 
 namespace SouqSmart.API.Extensions;
@@ -13,7 +17,8 @@ public static class Extensions
 {
     public static IServiceCollection RegisterAllServices(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IHostEnvironment environment)
     {
         services.AddControllers(options => options.Conventions.Add(new LowercaseRouteConvention()))
             .AddJsonOptions(options =>
@@ -21,7 +26,50 @@ public static class Extensions
 
         services.AddOpenApi();
         services.AddApplicationServices();
+
+        // A verification code written to a log is a usable credential. Development may opt in;
+        // production must not start with the flag on, so a copied development configuration fails
+        // at startup instead of leaking every sign-in code.
+        if (environment.IsProduction()
+            && configuration.GetValue<bool>("Auth:LogVerificationCodes"))
+        {
+            throw new InvalidOperationException(
+                "Auth:LogVerificationCodes must not be enabled in Production.");
+        }
+
         services.AddInfrastructureServices(configuration);
+
+        services.AddHttpContextAccessor();
+        services.AddScoped<HttpCallerContextAccessor>();
+        services.AddScoped<ICallerContextAccessor>(provider => provider.GetRequiredService<HttpCallerContextAccessor>());
+
+        services.AddAuthentication(SessionAuthenticationHandler.SchemeName)
+            .AddScheme<AuthenticationSchemeOptions, SessionAuthenticationHandler>(
+                SessionAuthenticationHandler.SchemeName, _ => { });
+
+        services.AddAuthorization();
+
+        services.AddAuthRateLimiting(configuration);
+        services.AddPublicRateLimiting();
+
+        services.AddCors(options => options.AddPolicy("web", policy =>
+        {
+            var origins = configuration.GetSection("Web:AllowedOrigins").Get<string[]>() ?? [];
+
+            if (origins.Length == 0)
+            {
+                return;
+            }
+
+            policy.WithOrigins(origins)
+                .AllowAnyHeader()
+                .AllowAnyMethod()
+                .AllowCredentials();
+        }));
+
+        services.Configure<HostedServices.ReservationExpiryOptions>(
+            configuration.GetSection(HostedServices.ReservationExpiryOptions.SectionName));
+        services.AddHostedService<HostedServices.ReservationExpiryService>();
 
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
@@ -33,6 +81,23 @@ public static class Extensions
     {
         app.UseMiddleware<RequestLoggingMiddleware>();
         app.UseMiddleware<GlobalExceptionHandlingMiddleware>();
+
+        // No server header, and a strict baseline for every response.
+        app.Use(async (context, next) =>
+        {
+            context.Response.Headers.XContentTypeOptions = "nosniff";
+            context.Response.Headers.XFrameOptions = "DENY";
+            context.Response.Headers["Referrer-Policy"] = "no-referrer";
+            await next();
+        });
+
+        app.UseCors("web");
+        app.UseAuthentication();
+        app.UseMiddleware<AuthPartitionMiddleware>();
+        app.UseMiddleware<AuthIpRateLimitMiddleware>();
+        app.UseRateLimiter();
+        app.UseMiddleware<CsrfMiddleware>();
+        app.UseAuthorization();
 
         app.MapOpenApi("/openapi/{documentName}.json");
         app.MapScalarApiReference("/api/docs", options =>

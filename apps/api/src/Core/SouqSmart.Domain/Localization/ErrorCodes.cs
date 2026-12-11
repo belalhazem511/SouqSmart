@@ -10,4 +10,76 @@ public static class ErrorCodes
     public const string Conflict = "CONFLICT";
     public const string Unauthorized = "UNAUTHORIZED";
     public const string Forbidden = "FORBIDDEN";
+
+    // Authentication and account (S1). Codes enter this list only with the slice that raises them.
+    public const string CodeInvalidOrExpired = "CODE_INVALID_OR_EXPIRED";
+    public const string InvalidCredentials = "INVALID_CREDENTIALS";
+    public const string EmailAlreadyRegistered = "EMAIL_ALREADY_REGISTERED";
+    public const string PhoneAlreadyRegistered = "PHONE_ALREADY_REGISTERED";
+    public const string EmailNotVerified = "EMAIL_NOT_VERIFIED";
+    public const string AccountSuspended = "ACCOUNT_SUSPENDED";
+    public const string AccountLocked = "ACCOUNT_LOCKED";
+    public const string TwoFactorRequired = "TWO_FACTOR_REQUIRED";
+    public const string TwoFactorInvalid = "TWO_FACTOR_INVALID";
+    public const string TwoFactorAlreadyEnabled = "TWO_FACTOR_ALREADY_ENABLED";
+    public const string RoleSwitchNotPermitted = "ROLE_SWITCH_NOT_PERMITTED";
+    public const string CsrfFailed = "CSRF_FAILED";
+    public const string OAuthNotConfigured = "OAUTH_NOT_CONFIGURED";
+    public const string RateLimited = "RATE_LIMITED";
+
+    // Companies and vendor onboarding (S2). Codes enter this list only with the slice that raises them.
+    public const string MembershipRequired = "MEMBERSHIP_REQUIRED";
+    public const string CompanyNotActive = "COMPANY_NOT_ACTIVE";
+    public const string DocumentRequired = "DOCUMENT_REQUIRED";
+    public const string IllegalStateTransition = "ILLEGAL_STATE_TRANSITION";
+    public const string ApplicationAlreadySubmitted = "APPLICATION_ALREADY_SUBMITTED";
+    public const string ConcurrencyConflict = "CONCURRENCY_CONFLICT";
+    public const string PreconditionRequired = "PRECONDITION_REQUIRED";
+    public const string OwnerAlreadyExists = "OWNER_ALREADY_EXISTS";
+    public const string InvalidFilter = "INVALID_FILTER";
+    public const string InvalidSort = "INVALID_SORT";
+    public const string StorageNotConfigured = "STORAGE_NOT_CONFIGURED";
+    public const string PayloadTooLarge = "PAYLOAD_TOO_LARGE";
+    public const string UnsupportedMediaType = "UNSUPPORTED_MEDIA_TYPE";
+
+    // Catalog browse (S3).
+    public const string InvalidCursor = "INVALID_CURSOR";
+
+    // Catalog governance (S4).
+    public const string ReviewRequired = "REVIEW_REQUIRED";
+    public const string SkuAlreadyExists = "SKU_ALREADY_EXISTS";
+    public const string BarcodeAlreadyExists = "BARCODE_ALREADY_EXISTS";
+    public const string DuplicateBrand = "DUPLICATE_BRAND";
+    public const string DuplicateCategory = "DUPLICATE_CATEGORY";
+    public const string ImportValidationFailed = "IMPORT_VALIDATION_FAILED";
+
+    /// <summary>Price and stock arrive with offers (S5); refusing them beats dropping them silently.</summary>
+
+    /// <summary>An offer may only target a published product (INV-15).</summary>
+    public const string ProductNotPublished = "PRODUCT_NOT_PUBLISHED";
+
+    /// <summary>The company flag `SellingPaused` blocks offer publishing and stock edits (A-2).</summary>
+    public const string SellingPaused = "SELLING_PAUSED";
+
+    /// <summary>A stock correction that would end below the reserved quantity (RACE-11).</summary>
+    public const string StockCorrectionBelowReserved = "STOCK_CORRECTION_BELOW_RESERVED";
+
+    /// <summary>Not enough free stock for the requested reservation or purchase.</summary>
+    public const string InsufficientStock = "INSUFFICIENT_STOCK";
+
+    /// <summary>The caller already watches this offer with the same contact.</summary>
+    public const string StockAlertExists = "STOCK_ALERT_EXISTS";
+
+    // Shopping (S6): cart, wishlist and coupon application. Redemption caps are enforced at checkout.
+    public const string CartEmpty = "CART_EMPTY";
+    public const string CartItemUnavailable = "CART_ITEM_UNAVAILABLE";
+    public const string MinQuantityNotMet = "MIN_QUANTITY_NOT_MET";
+    public const string MaxQuantityExceeded = "MAX_QUANTITY_EXCEEDED";
+    public const string CouponInvalid = "COUPON_INVALID";
+    public const string CouponExpired = "COUPON_EXPIRED";
+    public const string CouponExhausted = "COUPON_EXHAUSTED";
+    public const string CouponNotStackable = "COUPON_NOT_STACKABLE";
+    public const string OfferNotActive = "OFFER_NOT_ACTIVE";
+    public const string PriceChanged = "PRICE_CHANGED";
+    public const string OutOfStock = "OUT_OF_STOCK";
 }
