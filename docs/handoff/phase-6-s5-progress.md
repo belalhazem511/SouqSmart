@@ -156,3 +156,11 @@ Missing layer added (`S5/Database/ReservationExpiryServiceTests`, 4, real Postgr
 Proof against the old behaviour: with `IInternalSystemRequest` removed from the command, `The_hosted_service_releases_an_expired_hold_and_restores_the_stock` fails (nothing released); with the marker restored it passes.
 
 Evidence: build 0 warnings / 0 errors; full suite **331/331** (58 database); baseline 54 → 58.
+
+## Follow-up 8 (2026-12-11) — verification codes in logs
+
+The smoke run enabled `Auth:LogVerificationCodes` to read an email code. The flag was unset everywhere (so false by default), but nothing stopped a production host from starting with it on. `appsettings.json` now states `"Auth": { "LogVerificationCodes": false }`, and `RegisterAllServices` throws at startup when the environment is Production and the flag is true. Development keeps the opt-in the smoke run needs.
+
+Tests (`S1/VerificationCodeLoggingTests`, 3): production + flag → `InvalidOperationException`; development + flag starts and resolves the sender; the two committed settings files never enable the flag (read from the build output).
+
+Evidence: focused tests 3/3; build 0 warnings / 0 errors.

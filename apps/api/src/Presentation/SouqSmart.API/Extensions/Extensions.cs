@@ -17,7 +17,8 @@ public static class Extensions
 {
     public static IServiceCollection RegisterAllServices(
         this IServiceCollection services,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IHostEnvironment environment)
     {
         services.AddControllers(options => options.Conventions.Add(new LowercaseRouteConvention()))
             .AddJsonOptions(options =>
@@ -25,6 +26,17 @@ public static class Extensions
 
         services.AddOpenApi();
         services.AddApplicationServices();
+
+        // A verification code written to a log is a usable credential. Development may opt in;
+        // production must not start with the flag on, so a copied development configuration fails
+        // at startup instead of leaking every sign-in code.
+        if (environment.IsProduction()
+            && configuration.GetValue<bool>("Auth:LogVerificationCodes"))
+        {
+            throw new InvalidOperationException(
+                "Auth:LogVerificationCodes must not be enabled in Production.");
+        }
+
         services.AddInfrastructureServices(configuration);
 
         services.AddHttpContextAccessor();

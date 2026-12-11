@@ -13,7 +13,7 @@ var port = builder.Configuration["PORT"]
 builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 
 builder.AddSouqSmartLogging();
-builder.Services.RegisterAllServices(builder.Configuration);
+builder.Services.RegisterAllServices(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
 
