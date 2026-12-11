@@ -122,3 +122,11 @@ Acceptance: the 10 contract routes answer with the real rows; a guest cart merge
 ### Carried to S7 (not skipped)
 
 The checkout-specific requirements in the brief — idempotent `POST /checkout/confirm` (RACE-03), all-or-nothing reservation with release on failure, coupon redemption cap under 3N concurrency (RACE-08), order-number uniqueness under parallel checkouts (RACE-14), parent-order derivation and cancel-restores-stock — have **no S6 route** and are written into the S7 prompt instead of being built here.
+
+## 4. Final state (2026-12-11)
+
+- Commits: `88a33e3` plan · `4b7b2f2` schema+ports · `e1ddc13` routes · `4b296d9` tests · `e18eac0` behaviour fixes · docs commit with the handoff.
+- Gate on a fresh PG 16.4 cluster: build **0 warnings / 0 errors**, suite **360/360 twice** (65 database), `has-pending-model-changes` clean.
+- Extended smoke: guest cart → merge (second merge no-op) → two-company split (subtotal 320) → `SAVE10` discount 32 → `SAVE20` 409 → wishlist add/repeat/list/delete → anonymous checks → coupon and item delete → first 429 at cart write 12 with `Retry-After: 60`; the four S7 checkout/order routes answered 404 as expected.
+- Server stopped, database stopped, `/d/tmp/s6smoke` and `/tmp/s6pg` deleted, no listeners on 4100/55434.
+- `phase-6-s6-implementation.md` written; `docs/handoff/README.md` row 6.5 added; **S7 not started**.
