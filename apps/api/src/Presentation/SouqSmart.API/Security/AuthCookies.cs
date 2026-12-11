@@ -14,6 +14,9 @@ public static class AuthCookies
     public const string Csrf = "ss_csrf";
     public const string CsrfHeader = "X-CSRF-TOKEN";
 
+    /// <summary>The guest cart token: httpOnly, because it is the only proof of a guest cart.</summary>
+    public const string GuestCart = "ss_cart";
+
     public static void WriteSession(HttpContext context, string token, DateTimeOffset expiresAt)
     {
         var secure = context.RequestServices
@@ -59,4 +62,24 @@ public static class AuthCookies
     }
 
     public static string NewCsrfToken() => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(24));
+
+    public static string NewGuestCartToken() => Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(32));
+
+    /// <summary>Only the hash of this token is stored (INV-20); the raw value never leaves the cookie.</summary>
+    public static void WriteGuestCart(HttpContext context, string token)
+    {
+        var secure = context.RequestServices
+            .GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>()
+            .GetSection("Auth").GetValue("CookieSecure", true);
+
+        context.Response.Cookies.Append(GuestCart, token, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = secure,
+            SameSite = SameSiteMode.Lax,
+            Path = "/",
+            Expires = DateTimeOffset.UtcNow.AddDays(30),
+            IsEssential = true,
+        });
+    }
 }

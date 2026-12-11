@@ -140,6 +140,16 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
         "api/v1/admin/category-requests/{id:guid}/approve",
         "api/v1/admin/category-requests/{id:guid}/reject",
         "api/v1/compatibility/check",
+        "api/v1/cart",
+        "api/v1/cart/items",
+        "api/v1/cart/items/{itemId:guid}",
+        "api/v1/cart/items/{itemId:guid}",
+        "api/v1/cart/merge",
+        "api/v1/cart/apply-coupon",
+        "api/v1/cart/coupon",
+        "api/v1/wishlist",
+        "api/v1/wishlist/items",
+        "api/v1/wishlist/items/{itemId:guid}",
     ];
 
     private readonly S1TestHost _host;
@@ -192,7 +202,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
     }
 
     [Fact]
-    public void Host_serves_exactly_the_seventy_four_shipped_routes()
+    public void Host_serves_exactly_the_eighty_four_shipped_routes()
     {
         var endpoints = _host.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()
@@ -212,10 +222,12 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
                             || route.StartsWith("api/v1/products", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/categories", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/brands", StringComparison.Ordinal)
-                            || route.StartsWith("api/v1/search", StringComparison.Ordinal))
+                            || route.StartsWith("api/v1/search", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/cart", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/wishlist", StringComparison.Ordinal))
             .ToArray();
 
-        endpoints.Should().HaveCount(74);
+        endpoints.Should().HaveCount(84);
         endpoints.Should().BeEquivalentTo(ExpectedRoutes);
     }
 
@@ -231,7 +243,6 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
         // S5 serves offers, inventory and reservations; S6+'s order and checkout routes must not appear.
         routes.Should().NotContain(route => route.StartsWith("api/v1/orders", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/checkout", StringComparison.Ordinal));
-        routes.Should().NotContain(route => route.StartsWith("api/v1/cart", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/quotations", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/reviews", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/payments", StringComparison.Ordinal));

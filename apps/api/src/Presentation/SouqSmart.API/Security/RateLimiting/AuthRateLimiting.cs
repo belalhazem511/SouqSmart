@@ -49,6 +49,12 @@ public sealed class RateLimitOptions
     /// <summary>Authenticated writes, per user (vendor catalog writes and imports included).</summary>
     public BucketLimits Writes { get; set; } = new() { TokensPerMinute = 120, Burst = 240 };
 
+    /// <summary>Cart and wishlist writes: frequent by nature, but not unbounded (S6).</summary>
+    public BucketLimits CartWrite { get; set; } = new() { TokensPerMinute = 30, Burst = 60 };
+
+    /// <summary>Coupon attempts are tighter: a code is a small secret and guessing is cheap.</summary>
+    public BucketLimits CouponApply { get; set; } = new() { TokensPerMinute = 10, Burst = 20 };
+
     /// <summary>The catch-all bucket, looser than every named policy.</summary>
     public BucketLimits Fallback { get; set; } = new() { TokensPerMinute = 600, Burst = 1200 };
 }

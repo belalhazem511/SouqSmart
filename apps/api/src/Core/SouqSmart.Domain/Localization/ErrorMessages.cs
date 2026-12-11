@@ -68,6 +68,7 @@ public static class ErrorMessages
             [ErrorCodes.CouponNotStackable] = "Only one coupon can be used per cart.",
             [ErrorCodes.OfferNotActive] = "This offer is not available for purchase.",
             [ErrorCodes.OutOfStock] = "There is not enough stock for this quantity.",
+            [ErrorCodes.PriceChanged] = "The price of this offer changed; review the new price.",
         },
         [ArabicLocale] = new()
         {
@@ -128,6 +129,7 @@ public static class ErrorMessages
             [ErrorCodes.CouponNotStackable] = "يمكن استخدام كود خصم واحد فقط لكل سلة.",
             [ErrorCodes.OfferNotActive] = "هذا العرض غير متاح للشراء.",
             [ErrorCodes.OutOfStock] = "لا يوجد مخزون كافٍ لهذه الكمية.",
+            [ErrorCodes.PriceChanged] = "تغير سعر هذا العرض؛ راجع السعر الجديد.",
         },
     };
 

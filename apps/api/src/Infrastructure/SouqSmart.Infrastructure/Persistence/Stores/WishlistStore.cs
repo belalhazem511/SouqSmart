@@ -88,6 +88,44 @@ public sealed class WishlistStore(SouqSmartDbContext db) : IWishlistStore
         db.WishlistItems.FirstOrDefaultAsync(item => item.Id == itemId && item.UserAccountId == userId,
             cancellationToken);
 
+    public async Task<WishlistRow?> FindRowAsync(Guid userId, Guid itemId, CancellationToken cancellationToken)
+    {
+        var item = await db.WishlistItems.AsNoTracking()
+            .FirstOrDefaultAsync(row => row.Id == itemId && row.UserAccountId == userId, cancellationToken);
+
+        if (item is null)
+        {
+            return null;
+        }
+
+        var variant = await db.ProductVariants.AsNoTracking()
+            .FirstOrDefaultAsync(row => row.Id == item.ProductVariantId, cancellationToken);
+
+        if (variant is null)
+        {
+            return null;
+        }
+
+        var product = await db.Products.AsNoTracking()
+            .FirstOrDefaultAsync(row => row.Id == variant.ProductId, cancellationToken);
+
+        if (product is null)
+        {
+            return null;
+        }
+
+        var price = await CheapestActivePriceAsync(variant.Id, cancellationToken);
+        var available = await db.SellerOffers.AsNoTracking()
+            .Where(offer => offer.ProductVariantId == variant.Id
+                            && offer.Status == OfferStatus.Active
+                            && offer.ArchivedAt == null)
+            .Join(db.Inventories.AsNoTracking(), offer => offer.Id, inventory => inventory.SellerOfferId,
+                (offer, inventory) => inventory.QuantityOnHand - inventory.QuantityReserved)
+            .SumAsync(value => (int?)value, cancellationToken);
+
+        return new WishlistRow(item, product, variant, price, available ?? 0);
+    }
+
     public Task<WishlistItem?> FindByVariantAsync(
         Guid userId,
         Guid variantId,

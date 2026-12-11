@@ -80,5 +80,6 @@ public static class ErrorCodes
     public const string CouponExhausted = "COUPON_EXHAUSTED";
     public const string CouponNotStackable = "COUPON_NOT_STACKABLE";
     public const string OfferNotActive = "OFFER_NOT_ACTIVE";
+    public const string PriceChanged = "PRICE_CHANGED";
     public const string OutOfStock = "OUT_OF_STOCK";
 }
