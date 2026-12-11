@@ -98,3 +98,27 @@ Acceptance: the 10 contract routes answer with the real rows; a guest cart merge
 | 4 | coupons | apply/remove, validation, cart summary discount | build 0/0, suite green |
 | 5 | tests | S6 HTTP, access, rate limit, database tests, guards, baseline | build 0/0, suite green twice |
 | 6 | docs | implementation handoff + README row | n/a |
+
+## 3.1 Commit log (updated as work completed)
+
+- `4b7b2f2` schema + persistence ports (5 tables, RLS in the migration, migration guards 7→8).
+- `e1ddc13` cart, wishlist and coupon routes (10 routes, 74→84 guard).
+- `docs(handoff): plan s6 before code` — this plan, committed before any source change.
+
+### Stage 5 — tests (commit next)
+
+- CREATED `tests/SouqSmart.Tests/S6/S6TestHost.cs` — in-memory cart/wishlist ports, a controllable `TimeProvider`, coupon seeding.
+- CREATED `tests/SouqSmart.Tests/S6/CartHttpTests.cs` (7), `WishlistHttpTests` (4), `S6RouteAccessTests` (4), `CartRateLimitTests` (1), `S6TestSupport.cs`.
+- CREATED `tests/SouqSmart.Tests/S6/Database/CartPersistenceTests.cs` (7, real PostgreSQL).
+- MODIFIED `database-test-baseline.txt` 58 → 65 with the per-class breakdown.
+- Suite: **360/360** (65 database), build 0 warnings / 0 errors.
+
+### Protection-removal proofs (run, observed, restored)
+
+1. **RACE-16 conditional merge.** Removed `Status == Active` from `CartStore.TryMarkConvertedAsync`; `Twenty_parallel_merges_have_exactly_one_winner` failed with `Expected wins to be 1 ... but found 20`. Restored with a backup copy and the test passed.
+2. **One coupon per cart.** Removed the `COUPON_NOT_STACKABLE` branch from `ApplyCouponHandler`; `One_coupon_per_cart_and_the_summary_uses_the_coupon_rule` failed with `Expected 409 ... but found 200`. Restored and the test passed.
+3. The database constraint tests are themselves the protection: dropping a check or unique index makes the insert succeed and the `ThrowAsync` assertion fail.
+
+### Carried to S7 (not skipped)
+
+The checkout-specific requirements in the brief — idempotent `POST /checkout/confirm` (RACE-03), all-or-nothing reservation with release on failure, coupon redemption cap under 3N concurrency (RACE-08), order-number uniqueness under parallel checkouts (RACE-14), parent-order derivation and cancel-restores-stock — have **no S6 route** and are written into the S7 prompt instead of being built here.

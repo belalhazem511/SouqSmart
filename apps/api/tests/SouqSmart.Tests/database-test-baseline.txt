@@ -7,5 +7,6 @@
 # checks that every test in the report comes from such a class.
 #
 # Current: S1 = 15, S2 = 7, S3 = 7, S4 = 7, S5 = 22 (3 RLS guard + 11 stock store + 2 catalog price
-# + 2 write-response + 4 reservation expiry service).
-58
+# + 2 write-response + 4 reservation expiry service), S6 = 7 (4 constraints and usage keys + 1 parallel
+# merge (RACE-16) + 1 real-handler response equality + 1 owner-scoped wishlist).
+65
