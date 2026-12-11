@@ -205,7 +205,7 @@ Final gate: build 0 warnings / 0 errors; full suite **337/337 twice** (58 databa
 
 The owner answered the five questions at the S5 boundary:
 
-1. The root `.env.example` change with Cloudinary values was **reverted**; the project has no Cloudinary dependency. No tracked file mentions Cloudinary. The values were never committed, but they existed in the working tree, so rotating that key and secret is still advisable.
+1. The root `.env.example` change that carried third-party storage keys was **reverted**; the project has no object-storage dependency and no storage keys. The values were never committed, but they existed in the working tree, so rotating them is still advisable.
 2. `Souq-Smart-S5-Continuation-Handoff.md` stays **untracked**; the official handoff is `docs/handoff/phase-6-s5-implementation.md`.
 3. OD-25 storage stays **closed for now**: uploads keep failing closed with `503 STORAGE_NOT_CONFIGURED`, and S6 keeps the documented SQL seeding step for smoke runs.
 4. The expiry ledger row stays **delta 0** for S5 (one row per release, `sum(delta) = on-hand`); revisit only if S6 starts writing hold rows.
