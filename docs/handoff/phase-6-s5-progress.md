@@ -164,3 +164,14 @@ The smoke run enabled `Auth:LogVerificationCodes` to read an email code. The fla
 Tests (`S1/VerificationCodeLoggingTests`, 3): production + flag → `InvalidOperationException`; development + flag starts and resolves the sender; the two committed settings files never enable the flag (read from the build output).
 
 Evidence: focused tests 3/3; build 0 warnings / 0 errors.
+
+## Follow-up 9 (2026-12-11) — remaining S5 access tests
+
+The smoke run's gap list is now closed, and most of it already had coverage (recorded here so it is not re-written):
+
+- cross-tenant, unauthenticated, wrong-role, paused-company and write-rate-limit tests for the offer and inventory routes: `S5/VendorOfferHttpSecurityTests` (7), `S5/VendorInventoryHttpSecurityTests` (5), `S5/PublicOfferHttpTests` (6), `S5/PublicRateLimitingTests` (4);
+- concurrency on real PostgreSQL: `S5/Database/StockStoreTests` — `Fifty_concurrent_reservations_on_ten_units_succeed_exactly_ten_times`, `Concurrent_decrements_never_go_below_zero`, `A_release_is_idempotent_and_frees_the_stock_once`, plus the RACE-02 boundary and confirm/expire race.
+
+New (`S5/S5RouteAccessTests`, 3): every S5 vendor route answers 401 without a session and 403 for a customer with no company context; pausing company A leaves company B fully able to write, while A's own offer write is `SELLING_PAUSED`.
+
+Evidence: focused 3/3; build 0 warnings / 0 errors.
