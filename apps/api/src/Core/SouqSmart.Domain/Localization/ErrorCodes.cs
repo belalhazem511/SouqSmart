@@ -69,4 +69,16 @@ public static class ErrorCodes
 
     /// <summary>The caller already watches this offer with the same contact.</summary>
     public const string StockAlertExists = "STOCK_ALERT_EXISTS";
+
+    // Shopping (S6): cart, wishlist and coupon application. Redemption caps are enforced at checkout.
+    public const string CartEmpty = "CART_EMPTY";
+    public const string CartItemUnavailable = "CART_ITEM_UNAVAILABLE";
+    public const string MinQuantityNotMet = "MIN_QUANTITY_NOT_MET";
+    public const string MaxQuantityExceeded = "MAX_QUANTITY_EXCEEDED";
+    public const string CouponInvalid = "COUPON_INVALID";
+    public const string CouponExpired = "COUPON_EXPIRED";
+    public const string CouponExhausted = "COUPON_EXHAUSTED";
+    public const string CouponNotStackable = "COUPON_NOT_STACKABLE";
+    public const string OfferNotActive = "OFFER_NOT_ACTIVE";
+    public const string OutOfStock = "OUT_OF_STOCK";
 }

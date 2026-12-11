@@ -45,8 +45,8 @@ public sealed class GovernanceConstraintTests(PostgresFixture fixture)
             .ToListAsync();
 
         // One per slice: S1 (two), S2, S3, S4, the RLS hardening and S5.
-        applied.Should().HaveCount(7);
-        applied[^1].Should().EndWith("OffersInventoryAndReservations");
+        applied.Should().HaveCount(8);
+        applied[^1].Should().EndWith("CartWishlistAndCoupons");
     }
 
     [Fact]

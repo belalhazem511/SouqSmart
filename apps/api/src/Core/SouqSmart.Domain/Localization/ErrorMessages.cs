@@ -58,6 +58,16 @@ public static class ErrorMessages
             [ErrorCodes.StockCorrectionBelowReserved] = "The stock cannot go below the reserved quantity.",
             [ErrorCodes.InsufficientStock] = "There is not enough stock for this request.",
             [ErrorCodes.StockAlertExists] = "You already asked to be notified for this offer.",
+            [ErrorCodes.CartEmpty] = "The cart is empty.",
+            [ErrorCodes.CartItemUnavailable] = "An item in the cart cannot be bought right now.",
+            [ErrorCodes.MinQuantityNotMet] = "The quantity is below this offer's minimum.",
+            [ErrorCodes.MaxQuantityExceeded] = "The quantity is above this offer's maximum.",
+            [ErrorCodes.CouponInvalid] = "The coupon code is not valid for this cart.",
+            [ErrorCodes.CouponExpired] = "The coupon code has expired.",
+            [ErrorCodes.CouponExhausted] = "The coupon code has reached its limit.",
+            [ErrorCodes.CouponNotStackable] = "Only one coupon can be used per cart.",
+            [ErrorCodes.OfferNotActive] = "This offer is not available for purchase.",
+            [ErrorCodes.OutOfStock] = "There is not enough stock for this quantity.",
         },
         [ArabicLocale] = new()
         {
@@ -108,6 +118,16 @@ public static class ErrorMessages
             [ErrorCodes.StockCorrectionBelowReserved] = "لا يمكن أن يقل المخزون عن الكمية المحجوزة.",
             [ErrorCodes.InsufficientStock] = "لا يوجد مخزون كافٍ لهذا الطلب.",
             [ErrorCodes.StockAlertExists] = "سبق أن طلبت التنبيه لهذا العرض.",
+            [ErrorCodes.CartEmpty] = "السلة فارغة.",
+            [ErrorCodes.CartItemUnavailable] = "عنصر في السلة غير متاح للشراء حالياً.",
+            [ErrorCodes.MinQuantityNotMet] = "الكمية أقل من الحد الأدنى لهذا العرض.",
+            [ErrorCodes.MaxQuantityExceeded] = "الكمية تتجاوز الحد الأقصى لهذا العرض.",
+            [ErrorCodes.CouponInvalid] = "كود الخصم غير صالح لهذه السلة.",
+            [ErrorCodes.CouponExpired] = "انتهت صلاحية كود الخصم.",
+            [ErrorCodes.CouponExhausted] = "وصل كود الخصم إلى حده الأقصى.",
+            [ErrorCodes.CouponNotStackable] = "يمكن استخدام كود خصم واحد فقط لكل سلة.",
+            [ErrorCodes.OfferNotActive] = "هذا العرض غير متاح للشراء.",
+            [ErrorCodes.OutOfStock] = "لا يوجد مخزون كافٍ لهذه الكمية.",
         },
     };
 

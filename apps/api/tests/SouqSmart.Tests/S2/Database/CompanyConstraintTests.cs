@@ -51,9 +51,9 @@ public sealed class CompanyConstraintTests(PostgresFixture fixture)
             .ToListAsync();
 
         // One migration per slice: S1 (two, both assigned to S1), S2, S3, S4, the RLS hardening and S5.
-        applied.Should().HaveCount(7);
+        applied.Should().HaveCount(8);
         applied.Should().Contain(migration => migration.EndsWith("CompaniesAndMembership", StringComparison.Ordinal));
-        applied[^1].Should().EndWith("OffersInventoryAndReservations");
+        applied[^1].Should().EndWith("CartWishlistAndCoupons");
     }
 
     [Fact]

@@ -16,6 +16,12 @@ public static class Permissions
     public const string AccountSwitchCustomer = "account.switch.customer";
     public const string AccountSwitchVendor = "account.switch.vendor";
 
+    // S6 — the buyer cart and wishlist. A guest cart is reached by its cookie, not by a permission.
+    public const string CartRead = "cart.read";
+    public const string CartWrite = "cart.write";
+    public const string WishlistRead = "wishlist.read";
+    public const string WishlistWrite = "wishlist.write";
+
     /// <summary>Declared for S2 (`GET /admin/companies`); no S1 route requires it.</summary>
     public const string AdminCompaniesReview = "admin.companies.review";
 
@@ -67,6 +73,10 @@ public static class Permissions
         AccountDeactivate,
         AccountSwitchCustomer,
         AccountSwitchVendor,
+        CartRead,
+        CartWrite,
+        WishlistRead,
+        WishlistWrite,
         AdminCompaniesReview,
         AdminCompaniesWrite,
         AdminCompaniesManage,
@@ -92,6 +102,10 @@ public static class Permissions
         NotificationRead,
         AccountDeactivate,
         AccountSwitchCustomer,
+        CartRead,
+        CartWrite,
+        WishlistRead,
+        WishlistWrite,
     ];
 
     private static readonly string[] StaffPermissions =

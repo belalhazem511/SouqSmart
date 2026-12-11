@@ -88,6 +88,17 @@ public class SouqSmartDbContext(DbContextOptions<SouqSmartDbContext> options) : 
 
     public DbSet<CommissionRule> CommissionRules => Set<CommissionRule>();
 
+    // S6 — Shopping.
+    public DbSet<Cart> Carts => Set<Cart>();
+
+    public DbSet<CartItem> CartItems => Set<CartItem>();
+
+    public DbSet<WishlistItem> WishlistItems => Set<WishlistItem>();
+
+    public DbSet<Coupon> Coupons => Set<Coupon>();
+
+    public DbSet<CouponUsage> CouponUsages => Set<CouponUsage>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(SouqSmartDbContext).Assembly);

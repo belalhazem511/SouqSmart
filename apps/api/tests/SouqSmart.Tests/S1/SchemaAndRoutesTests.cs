@@ -57,6 +57,11 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
         "inventory_reservations",
         "stock_alerts",
         "commission_rules",
+        "carts",
+        "cart_items",
+        "wishlist_items",
+        "coupons",
+        "coupon_usages",
     ];
 
     private static readonly string[] ExpectedRoutes =
@@ -142,7 +147,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
     public SchemaAndRoutesTests(S1TestHost host) => _host = host;
 
     [Fact]
-    public void Model_has_exactly_the_forty_shipped_tables()
+    public void Model_has_exactly_the_forty_five_shipped_tables()
     {
         using var db = CreateContext();
         var tables = db.Model.GetEntityTypes().Select(type => type.GetTableName()).OfType<string>().ToArray();

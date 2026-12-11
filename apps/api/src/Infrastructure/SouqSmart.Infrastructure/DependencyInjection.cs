@@ -26,6 +26,8 @@ public static class DependencyInjection
         services.AddScoped<ICatalogGovernanceStore, CatalogGovernanceStore>();
         services.AddScoped<IOffersStore, OffersStore>();
         services.AddScoped<IStockStore, StockStore>();
+        services.AddScoped<ICartStore, CartStore>();
+        services.AddScoped<IWishlistStore, WishlistStore>();
         services.AddSingleton<ICatalogSettings, Configuration.CatalogSettings>();
         services.AddScoped<IFileAssetStore, FileAssetStore>();
 
