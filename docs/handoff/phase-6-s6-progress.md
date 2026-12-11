@@ -130,3 +130,13 @@ The checkout-specific requirements in the brief — idempotent `POST /checkout/c
 - Extended smoke: guest cart → merge (second merge no-op) → two-company split (subtotal 320) → `SAVE10` discount 32 → `SAVE20` 409 → wishlist add/repeat/list/delete → anonymous checks → coupon and item delete → first 429 at cart write 12 with `Retry-After: 60`; the four S7 checkout/order routes answered 404 as expected.
 - Server stopped, database stopped, `/d/tmp/s6smoke` and `/tmp/s6pg` deleted, no listeners on 4100/55434.
 - `phase-6-s6-implementation.md` written; `docs/handoff/README.md` row 6.5 added; **S7 not started**.
+
+## 5. Owner answers at the S6 boundary (2026-12-11)
+
+1. **S7 is one slice**: all 12 checkout/order routes and the 9 tables in one migration, as the slice document says.
+2. **Coupon discount rule stays on `coupons`** until S12; the columns move to `Promotion` then.
+3. **`quantity_released` is added in the S7 migration** to the inventory ledger, so S5's delta-0 `Release` rows can also say how many units were freed.
+4. **`WishlistItemDto` gains the full `productCard` in S7**, using the existing catalog card builder.
+5. The untracked `Souq-Smart-S5-Continuation-Handoff.md` stays untracked.
+
+S6 is closed. S7 has not started.
