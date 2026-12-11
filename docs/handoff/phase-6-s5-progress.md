@@ -175,3 +175,28 @@ The smoke run's gap list is now closed, and most of it already had coverage (rec
 New (`S5/S5RouteAccessTests`, 3): every S5 vendor route answers 401 without a session and 403 for a customer with no company context; pausing company A leaves company B fully able to write, while A's own offer write is `SELLING_PAUSED`.
 
 Evidence: focused 3/3; build 0 warnings / 0 errors.
+
+## Follow-up 10 (2026-12-11) — extended smoke run and S5 close
+
+Fresh PostgreSQL 16.4 cluster (port 55434), new `souqsmart_smoke` database, all 7 migrations from zero, real API on port 4100 (`Reservations:Expiry:SweepSeconds=5` so one pass is observable). Redacted output:
+
+```
+register 201 · verify-email 200 · login 200 · switch-role Vendor 200
+POST /vendor/products 201 (offerCount 1) ×2, then offers activated
+price_asc : widget-two 80 | widget-one 120   inStock=true sellerCount=1
+price_desc: widget-one 120 | widget-two 80
+PATCH /vendor/inventory +5 → response quantityOnHand=10 ; database 10 ; ledger rows 2 ; sum 10
+expired reservation seeded: before status=Active reserved=2 release_rows=0
+after first sweep:          status=Expired reserved=0 release_rows=1 ; ledger sum=10 = on_hand
+after second sweep:         status=Expired reserved=0 release_rows=1
+UnAuthorizedException in log: 0 ; expiry sweep failures in log: 0
+archive 200 → widget-two from=null inStock=false sellers=0 ; widget-one unchanged
+pause 200 → write 403 SELLING_PAUSED → resume 200
+anonymous /vendor/offers 401 ; /search first 429 at request 130 with Retry-After: 60
+```
+
+Server and database stopped, temporary files deleted (`/d/tmp/s5smoke`, `/tmp/s5fix`).
+
+Final gate: build 0 warnings / 0 errors; full suite **337/337 twice** (58 database); `has-pending-model-changes` clean; baseline file 58. CI not executed; nothing applied to Supabase.
+
+`phase-6-s5-implementation.md` was rewritten in the 10-section format with both defects, the coverage table (74/150 routes, 40/74 tables, 7/12 migrations), the debt list and the ready-to-use S6 prompt. `docs/handoff/README.md` row 6.4 is now COMPLETE.

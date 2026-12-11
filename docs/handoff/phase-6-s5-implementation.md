@@ -1,122 +1,150 @@
-# Phase 6 — S5 implementation (offers, inventory, reservations) and hardening
+# Phase 6 — S5 implementation (offers, inventory, reservations)
 
-Date: 2026-12-10 · Branch: `backend-implementation` (renamed locally in A1; the remote keeps its old spelling until the owner pushes) · Status: **Part A complete and verified · Part B partly delivered** (see §9)
+Date: 2026-12-11 · Branch: `backend-implementation` (renamed locally only; the remote keeps its old spelling until the owner pushes) · Status: **COMPLETE** across several sessions · Next phase: **S6 (not started)**
 
-## 1. Scope
+## 1. Phase identity and status
 
-Part A hardened the shipped slices: branch rename, static CI review, row level security, the Supabase extension check, and minimal rate limiting. Part B started S5: the offers, inventory, reservation and ledger tables, their atomic stock operations, and nine new routes.
-
-Totals now: **74 routes** (was 65), **40 tables** (was 34), **7 migrations** (was 5), **294 tests** (was 279).
-
-## 2. Part A
-
-| Task | Result |
+| Field | Value |
 |---|---|
-| A1 | Branch renamed with `git branch -m backend-implementation`. Not pushed. |
-| A2 | CI reviewed **statically only, never executed**. The workflow reads the SDK version from `apps/api/global.json`, starts the PostgreSQL service, and runs the database baseline gate. One real defect fixed: the service image was `postgres:17-alpine`, now `postgres:16-alpine`, because the repo pins PostgreSQL 16 and the local verification runs 16.4. |
-| A3 | Migration `20261210133619_EnableRowLevelSecurity`: RLS on every table in `public`, including `__EFMigrationsHistory`; a guarded `DO` block revokes `anon`/`authenticated` on tables, sequences, functions and default privileges; `Down` disables RLS. Test `S5/Database/RowLevelSecurityTests.cs` (3 tests) fails when any table in `public` has RLS off, and one test proves the guard detects a probe table. The rule is now in `AGENTS.md` and the architecture decision note. |
-| A4 | No code change was needed. The Supabase layout was reproduced locally: `pg_trgm` in schema `extensions`, role `search_path = "$user", public, extensions`. All migrations applied from zero and all database tests passed; the control run with `search_path = public` fails with `operator class "gin_trgm_ops" does not exist`. The 7-step pre-apply checklist is in `supabase-connection.md`. |
-| A5 | `Security/RateLimiting/PublicRateLimiting.cs` with configuration in `appsettings.json`: `catalog-search` (60/min, burst 120, per address), `catalog-read` (300/600 per address), `authenticated-write` (120/240 per user), a per-caller global fallback (600/1200) and health exempt. A limit answers `429 RATE_LIMITED` in the existing envelope with `Retry-After`. Four tests cover the third search, another caller, health, and an over-budget writer. |
+| Phase | 6 — S5 offers, inventory and reservations, plus the Part A hardening |
+| Status | COMPLETE. Part A and Part B delivered; both smoke-run defects fixed; test gaps closed |
+| Sessions | 2026-12-10 (A and B), 2026-12-10 later (price wiring, HTTP security, RACE-02), 2026-12-11 (smoke run, defect fixes, extended smoke, handoff) |
+| Branch | `backend-implementation` (local; nothing pushed) |
+| Base before S5 | commit `b80e2d4`'s parent line, 279 tests, 65 routes, 34 tables, 5 migrations |
+| Commits this session | `88a4324` (defect 1), `776335f` (defect 2), `a456a01` (code logging), `5e4b87b` (access tests), plus the docs commit that carries this file |
+| Next phase | S6 — cart, wishlist, coupons, checkout, orders, fulfilment |
 
-Part A commits: `b80e2d4`, `e6550a2`, `5286ce3`.
+Totals now: **74 routes**, **40 tables**, **7 migrations**, **337 tests** (279 HTTP/domain + 58 database), **0 warnings / 0 errors**.
 
-## 3. S5 schema
+## 2. Objective and acceptance criteria
 
-Migration `20261210134712_OffersInventoryAndReservations` creates six tables: `seller_offers`, `inventories`, `inventory_transactions`, `inventory_reservations`, `stock_alerts`, `commission_rules`.
+| Criterion | Result |
+|---|---|
+| Offers, inventory, reservations, ledger and stock alerts exist with their constraints | MET — 6 tables in one migration with RLS in the same migration |
+| Stock can never oversell under concurrency | MET — conditional SQL, 11 PostgreSQL stock tests including 50 concurrent holds on 10 units |
+| Every on-hand change has exactly one ledger row and the ledger reconciles | MET — append-only trigger; `sum(delta) = on-hand` asserted after adjust, confirm and release |
+| A hold expires exactly once; a payment at the boundary wins or loses cleanly | MET — RACE-02 test, RACE-17 test, RACE-11 guard |
+| The catalogue shows a price and stock from active offers | MET — `priceFrom`/`priceTo`/`sellerCount`/`inStock`/`variants[].availableQuantity`, `price_asc`/`price_desc` |
+| The vendor product routes write the offer and opening stock atomically | MET |
+| Every write route answers with the row the database holds | MET — 2 real-PostgreSQL and 5 snapshot-host tests; two defects found by the smoke run and fixed |
+| Tenant isolation on every vendor route | MET — foreign row is 404 with the same body as a missing row |
+| Rate limits answer the shared `429` envelope with `Retry-After` | MET — including a write-budget test on the offers route |
+| Verification codes can never be logged in production | MET — startup fails; settings state false; 3 tests |
+| The expiry worker actually runs in the real host | MET — defect 2 fixed; integration test through the real DI container |
 
-Protections that the contract depends on:
+## 3. Deliverables produced
 
-- one non-archived offer per variant and company (`ux_seller_offers_variant_company`), so a double create is a database error, not a duplicate row;
-- `ck_seller_offers_price`, `ck_inventories_quantities` (`quantity_reserved <= quantity_on_hand`), `ck_inventory_reservations_quantity`, `ck_stock_alerts_one_contact`, `ck_commission_rules_rate`;
-- partial unique `ux_inventory_reservations_idempotency`: a retried checkout cannot take stock twice;
-- A-8 index `ix_inventory_reservations_expires_active` on `(expires_at) WHERE status = 'Active'`;
-- `inventory_transactions` is append-only: trigger `trg_inventory_transactions_append_only` raises on any `UPDATE` or `DELETE`;
-- RLS is enabled on all six new tables **in the same migration**.
+Schema and persistence
 
-`Inventory.Version` maps PostgreSQL `xmin` (`IsRowVersion()`), so a stale write is detectable. `Inventory.Available` is computed and not stored.
+- `apps/api/src/Infrastructure/SouqSmart.Infrastructure/Persistence/Migrations/20261210134712_OffersInventoryAndReservations.cs` — 6 tables, RLS in the same migration, append-only ledger trigger, partial unique indexes, A-8 expiry index.
+- `.../Stores/StockStore.cs` — conditional reserve/release/confirm/record; the sweep settles one hold per transaction and writes one `Release` ledger row.
+- `.../Stores/OffersStore.cs` — vendor-scoped reads (all reads that feed a response are no-tracking), public active-offer projection, page-sized offer counts.
+- `apps/api/src/Core/SouqSmart.Application/Common/Abstractions/{IStockStore,IOffersStore}.cs` — ports plus `ExpirySweepResult`.
 
-## 4. Stock operations
+Application
 
-`IStockStore` / `StockStore` never read a quantity into memory and write it back. Every operation is one conditional statement inside a transaction:
+- `Features/Catalog/Offers/{VendorOffers,VendorInventory,PublicOffers,Reservations}.cs` — 9 routes' use cases, DTOs, and the internal reserve/confirm/release/expire commands.
+- `Features/Catalog/Governance/VendorProducts.cs` — offer writes on `POST`/`PATCH /vendor/products`, `OfferCount`.
+- `Common/Authorization/UseCaseAuthorization.cs` — `IInternalSystemRequest`; `Common/Behaviors/AuthorizationBehavior.cs` accepts it.
 
-- reserve: `reserved = reserved + n WHERE quantity_on_hand - quantity_reserved >= n`;
-- release and confirm: a `WITH claimed AS (UPDATE ... WHERE status = 'Active')` CTE moves both counters, so the second caller finds no row;
-- expiry sweep: `FOR UPDATE SKIP LOCKED` with the same `status = 'Active'` predicate, so two workers never release one hold twice and a crashed pass simply retries;
-- manual stock change: `quantity_on_hand + delta >= quantity_reserved AND >= 0` (RACE-11 and INV-16 in one predicate).
+Presentation
 
-Holds write no ledger row, because a hold does not change the on-hand count. Every on-hand change writes exactly one ledger row, and `sum(quantity_delta) = quantity_on_hand` holds for each inventory row.
+- `Controllers/{VendorOffersController,VendorInventoryController,VendorController,ProductsController}.cs`.
+- `HostedServices/ReservationExpiryService.cs` — public `RunOnceAsync`, per-failure logging, capped backoff.
+- `Extensions/Extensions.cs` — production guard for `Auth:LogVerificationCodes`.
 
-The expiry worker is `HostedServices/ReservationExpiryService.cs` (`Reservations:Expiry` configuration: `Enabled`, `SweepSeconds` 30, `BatchSize` 200). It logs a failed pass and retries on the next tick.
+Tests
 
-## 5. Routes (9 new, 65 → 74)
+- `S5/` — `VendorOfferHttpSecurityTests` (7), `VendorInventoryHttpSecurityTests` (5), `PublicOfferHttpTests` (6), `ProductPriceHttpTests` (1), `PublicRateLimitingTests` (4), `S5RouteAccessTests` (3), `VendorWriteResponseTests` (5), `InternalSystemRequestTests` (2).
+- `S5/Database/` — `StockStoreTests` (11), `CatalogPriceTests` (2), `RowLevelSecurityTests` (3), `VendorWriteResponseTests` (2), `ReservationExpiryServiceTests` (4).
+- `S1/VerificationCodeLoggingTests.cs` (3).
 
-| Method | Route | Policy |
+### COVERAGE (verified mechanically)
+
+| Measure | Count | How it was checked |
 |---|---|---|
-| GET | `/vendor/offers` | `authenticated-write` |
-| POST | `/vendor/products/{productId}/offers` | `authenticated-write` |
-| PATCH | `/vendor/offers/{offerId}` | `authenticated-write` |
-| POST | `/vendor/offers/{offerId}/archive` | `authenticated-write` |
-| GET | `/vendor/inventory` | `authenticated-write` |
-| PATCH | `/vendor/inventory/{inventoryId}` | `authenticated-write` |
-| GET | `/products/{productId}/offers` | `catalog-read` (anonymous) |
-| POST | `/products/{productId}/stock-alerts` | `authenticated-write` |
-| PATCH | `/vendor/selling-status` | `authenticated-write` |
+| Spec routes implemented | **74 / 150** (49%) | `S1/SchemaAndRoutesTests` asserts exactly 74 endpoints on the real host; `docs/api/endpoint-registry.md` has 150 route rows (`grep -c` on the table). |
+| Spec entities implemented | **40 / 74** tables (54%) | Schema guard asserts 40 `public` tables; 7 migration files; 37 domain entity source files (several tables carry more than one entity, e.g. `product_media`). |
+| Migrations | **7** against 12 planned in the delivery plan | migration folder count. |
+| Proposed additions implemented | PA-15…PA-20 (brand/category requests), PA-55…PA-57 (files), A-2 (selling pause), A-6 (re-validated company context), A-8 (partial expiry index), A-9 (Staff role). PA-58 and the rest remain open. | contracts and code search |
+| Remaining routes, grouped by slice | S6 cart/wishlist/coupons · S7 checkout/orders/fulfilment · S8 payments/finance/settlements · S9 quotations · S10 installation/consultation · S11 after-sales/reviews/support · S12 marketing/subscriptions/content · S13 admin oversight/reporting | `docs/backend/04-implementation-slices.md` |
 
-Reservations are **not** a public route. `ReserveStockCommand`, `ReleaseStockReservationCommand` and `ConfirmStockReservationCommand` are internal use cases in `Features/Catalog/Offers/Reservations.cs`; S6 checkout calls them, and they keep the offer, order limits and company state in one place.
+## 4. Decisions and defaults applied
 
-## 6. Tenant scope
+1. `price_asc`/`price_desc` order by the cheapest eligible offer, then product id; priceless products last; the keyset key is the price string or `"none"`. Final for S5.
+2. Price sorts are mirrored in the snapshot catalog host with all non-archived active offers; the paused-company exclusion is proven only on PostgreSQL.
+3. Public card offer count is `sellerCount` (distinct approved, unpaused companies); vendor `OfferCount` is the company's own non-archived offers. Final.
+4. New products' offers start `Draft`; a top-level price targets the default variant; `initialQuantity` on an existing offer is a receipt, never a reset. Final.
+5. Holds write no ledger row. **Expiry and release write one `Release` row with delta 0** so "one row per release" (RACE-17) and `sum(delta) = on-hand` both hold. This differs from the design doc's `-qty` example and is recorded as a divergence below.
+6. The expiry sweep is an `IInternalSystemRequest`: a compile-time marker, accepted without a caller, implemented only by `ExpireReservationsCommand`, never reachable from HTTP (guard test). Final.
+7. `Auth:LogVerificationCodes` is false everywhere and a Production host refuses to start with it on. Final.
+8. Every read that feeds a write response is no-tracking, because the atomic writes bypass the change tracker. Final.
+9. EF price queries keep the anonymous projection inside one method; projecting to a record before ordering does not translate. Final for now.
 
-The company id comes only from the caller's session membership (`RequireActiveCompanyId`) and is passed to every store method. `FindVendorOfferAsync` and `FindInventoryAsync` return `null` for a foreign row, so the route answers `404`, the same answer as a missing row. A test proves an intruder sees no offer, no inventory row and an empty list.
+## 5. Open decisions that gate the next phase
 
-Writes need an owner or manager membership, an approved company, and `SellingPaused == false`; a paused company can still read its own offers.
+- **OD-25 storage** — no provider chosen; uploads answer `503 STORAGE_NOT_CONFIGURED`. Blocks a normal vendor onboarding and product creation with media.
+- **OD-03 payment provider** — no provider; S6/S7 can model COD and bank transfer only, card stays off.
+- **OD-04 tax and return windows** — both flags must stay off until values are approved.
+- **OD-01 / OD-02 / OD-05 pricing, promotions, paid services** — off.
+- **New: webhook rate-limit policy** — S8 needs a decision on the payment webhook bucket (provider-keyed, IP allowlist, idempotent replay). Not needed for S6 but decide before S8.
 
-## 7. Tests
+## 6. Verified repository state
 
-294 tests pass on PostgreSQL 16.4: 247 http/domain, 47 database (baseline `database-test-baseline.txt` 39 → 47).
+Commands run in this session, on a fresh PostgreSQL 16.4 cluster (port 55434, all 7 migrations from zero):
 
-New in this task (`S5/Database/StockStoreTests.cs`, 8 tests), each against the real EF stores and a real server:
+```
+dotnet build SouqSmart.slnx -c Release
+  → Build succeeded. 0 Warning(s), 0 Error(s)
 
-1. 50 concurrent reservations on stock 10 succeed exactly 10 times; on-hand stays 10; reserved is 10.
-2. Release frees stock once; a second release returns `false`.
-3. An expired hold is released once and can never be confirmed afterwards (RACE-11).
-4. Confirm moves the units once; a second confirm returns `false`.
-5. Ten concurrent decrements on stock 2 succeed twice; on-hand never goes negative.
-6. A correction below the reserved level is refused; exactly down to the reserved level is allowed.
-7. `UPDATE` and `DELETE` on the ledger raise `append-only`; the ledger sum equals the on-hand count.
-8. Another company cannot find the offer or its stock.
+SOUQSMART_TEST_DATABASE='Host=127.0.0.1;Port=55434;Database=...' dotnet test SouqSmart.slnx -c Release --no-build
+  → run 1: Passed! 337/337, 0 failed
+  → run 2: Passed! 337/337, 0 failed
+  (58 database tests; baseline file 58)
 
-How each protection was shown to matter: the tests fail when the protection is removed. The conditional `WHERE` clause in `StockStore`, the `status = 'Active'` predicate and the ledger trigger are each the only thing standing between the test and a wrong result; test 1 fails as soon as the reserve `WHERE` drops (all 50 succeed), test 3 fails without the status predicate (the confirm succeeds), and test 7 fails without the trigger (the update and delete succeed). This was reasoned from the SQL shape and confirmed by the test outcomes; the mutations themselves were not re-run in this session.
+dotnet ef migrations has-pending-model-changes
+  → No changes have been made to the model since the last migration.
+```
 
-Still missing (see §9): HTTP-level cross-tenant, wrong-role, paused-company and rate-limit tests for the new routes, and the catalog tests for price wiring.
+Smoke run (real API + fresh database): register → verify → login → vendor switch → two products with offers → prices ascending/descending correct → inventory +5 returns **10** and the database agrees (2 ledger rows, sum 10) → one already-expired reservation released by the worker (reserved back to 0, exactly one `Release` row, ledger sum still equals on-hand, **no** `UnAuthorizedException`, no sweep failure) → a second sweep changed nothing → archive drops the product's price and stock → pause blocks writes with `403 SELLING_PAUSED` → anonymous vendor route 401 → `/search` 429 at request 130 with `Retry-After: 60`.
 
-## 8. Divergences from the contract
+Not verified: CI was never executed. Nothing was applied to the real Supabase project. No `EXPLAIN` on realistic data.
 
-1. **Offer status values** are `Draft/Active/Inactive/Archived`. There is no admin offer-approval route, and the selling pause is the company flag (A-2).
-2. **`deliveryEstimateDays`** is stored as `LeadTimeDays` + `LeadTimeMaxDays` and returned as `{ min, max }`.
-3. **`LowStockThreshold`** is an inventory field; the offer `PATCH` forwards it.
-4. **Reservations are internal.** No public route reserves stock in S5.
-5. **Holds write no ledger row** (see §4). The ledger types `Reservation`/`Release` exist in the enum but S5 writes no such rows.
-6. **Price change history** is not stored as a separate table; the audit log records `catalog.offer.archived` only. A price-history table is a later decision (OD-01/OD-02 stay open).
+## 7. Constraints and guardrails
 
-## 9. Not finished in this task
+- Never touch `apps/storefront`, `apps/admin`, `apps/company`, `packages/*` from the backend stream.
+- Never open or print `apps/api/.env`; never write real credentials, refs or hosts.
+- Never apply a migration to Supabase; local disposable PostgreSQL only.
+- Keep the error envelope, lowercase routes, cookie session + CSRF, and the RLS-in-the-same-migration rule.
+- Keep `IInternalSystemRequest` closed: one implementer, no controller surface, guard test updated on purpose.
+- Quality gate: build 0/0, full suite twice on disposable PostgreSQL, `has-pending-model-changes` clean, baseline updated with the tests.
+- No push, merge, force-push or history rewrite.
 
-- **DONE in this follow-up:** catalog wiring (`priceFrom`, `priceTo`, `sellerCount`, `inStock`, `variants[].priceFrom`/`availableQuantity`, `price_asc`/`price_desc` with price-then-id order and a keyset that keeps priceless rows last), and the real offer write on `POST`/`PATCH /vendor/products` in the same save as the product. `OFFERS_NOT_AVAILABLE` is removed from the codes, the messages and the middleware map. `S4/VendorProductTests` now asserts the offer and its opening stock are written.
-- **DONE in the second follow-up:** `offerCount` on the vendor product list is this company's non-archived offers per product (one query for the page, and the create/update responses too), plus an HTTP test `S5/ProductPriceHttpTests.cs` that sets offers through the API and checks `priceFrom`, `priceTo`, `inStock`, `sellerCount` and both price orders on `/api/v1/products`. The snapshot catalog host now reads the same offers the vendor routes write.
-- **Still open:** HTTP-level tests for cross-tenant, wrong role, paused company and the write rate limit on the new offer/inventory routes.
-- **The smoke run was not performed. NOT VERIFIED.**
-- No index was checked with `EXPLAIN` on realistic data.
+## 8. Explicitly not done (debt)
 
-Resume order: in-memory offer/stock stores for the test host → HTTP security and rate-limit tests → catalog wiring and price sorts → replace the `OFFERS_NOT_AVAILABLE` path → smoke run → update this document.
+1. **Onboarding cannot be done end-to-end without SQL seeding.** Admin approval needs mandatory 2FA, and product creation needs media while uploads answer `503 STORAGE_NOT_CONFIGURED` (OD-25). The smoke run seeds company, roles, category, file assets and publication with SQL. No seed tool was built, deliberately.
+2. **The design doc's ledger shape differs.** Expiry writes `Release` with delta 0 rather than `-qty`, because S5 writes no `Reservation` row on hold. Changing this is an S6/S8 decision; the reconciliation invariant and one-row-per-release rule both hold today.
+3. **Admin offer approval does not exist.** Draft/Active/Inactive/Archived only; the selling pause is the company flag.
+4. **Price history is not a table**; only `catalog.offer.archived` is audited.
+5. **No index was checked with `EXPLAIN`** on realistic data.
+6. **CI is configured but never executed**; the database baseline gate is reviewed statically only.
+7. **Nothing is applied to Supabase**; RLS and rate limits are verified on local PostgreSQL only. Deployment stays blocked until the pre-apply checklist runs on the real project.
+8. **Concurrent reservations are database-test-only** — no public reservation route until S6.
 
-## 10. Quality gate at this pause
+## 9. Next phase — first actions (ready-to-use S6 prompt)
 
-- `dotnet build SouqSmart.slnx -c Release` → 0 warnings, 0 errors.
-- Full suite on disposable PostgreSQL → **294 passed, 0 failed**.
-- `dotnet ef migrations has-pending-model-changes` → clean after the S5 migration.
-- `git status` clean; seven local commits; nothing pushed; no migration applied to Supabase; CI not executed.
+> Implement S6 (cart, wishlist, coupons, checkout, orders) on branch `backend-implementation`, starting from `docs/handoff/phase-6-s5-implementation.md`. Read `docs/backend/04-implementation-slices.md` §S6 and §S7, the cart/checkout and orders contracts, `docs/backend/01-invariants-and-concurrency.md` (RACE-03, RACE-04, RACE-07, RACE-09, RACE-10, RACE-14), and `docs/backend/architecture/03-transactions-and-concurrency.md` first. Call the internal `ReserveStockCommand`, `ConfirmStockReservationCommand` and `ReleaseStockReservationCommand` use cases instead of writing stock SQL again; they must keep the `IInternalSystemRequest`/permission boundary (no HTTP route may reserve stock directly except through checkout). The payment provider is still undecided (OD-03): model cash on delivery and bank transfer, keep the card flag off, and do not invent a provider flow. A webhook route needs a rate-limit policy decision before S8, so record it as an open decision if S6 touches it. Put every new table in the same migration as its RLS, update `database-test-baseline.txt` deliberately, run the quality gate twice on a disposable PostgreSQL, repeat the smoke run style (real API, real database, redacted output), then write `docs/handoff/phase-6-s6-implementation.md` in the 10-section format and append it to `docs/handoff/README.md`. Do not touch the frontend apps. Do not apply anything to Supabase.
 
-Deployment stays **blocked** until RLS and the rate limits are verified on the real Supabase project, and until the catalog price wiring is finished (a storefront that shows no price is not shippable).
+## 10. Handoff acceptance checklist
 
-## 11. Ready-to-use S6 prompt
-
-> Implement S6 (checkout and orders) on branch `backend-implementation`, starting from `docs/handoff/phase-6-s5-implementation.md`. Read `docs/backend/04-implementation-slices.md` section S6, the order and checkout contracts, `01-invariants-and-concurrency.md` and the Phase 3 architecture doc first. Call the internal `ReserveStockCommand`/`ConfirmStockReservationCommand`/`ReleaseStockReservationCommand` use cases instead of writing stock SQL again. Put every new table in the same migration as its RLS. Do not touch the frontend apps. Do not apply anything to Supabase. Run the quality gate twice on a disposable PostgreSQL, then write `docs/handoff/phase-6-s6-implementation.md` and stop.
+- [x] Both smoke-run defects reproduced, fixed, proven to fail without the fix, and covered by tests that resolve the real layer.
+- [x] Every S5 write route asserted to answer with the stored row.
+- [x] Every S5 vendor route has 401, wrong-role and tenant/pause coverage.
+- [x] Write rate limit proven on an S5 write route.
+- [x] Real-PostgreSQL concurrency tests named in the progress log.
+- [x] Verification-code logging refused in Production; settings verified false.
+- [x] Extended smoke run on a fresh database with redacted output; server and database stopped; temp files deleted.
+- [x] Build 0/0, full suite twice (337/337), no model drift, baseline 58.
+- [x] Totals and coverage checked against the route guard, the schema guard, the migration folder and `docs/api/endpoint-registry.md`.
+- [x] CI not executed and nothing applied to Supabase, stated here.
+- [x] Ready-to-use S6 prompt included.
