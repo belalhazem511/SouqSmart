@@ -200,3 +200,15 @@ Server and database stopped, temporary files deleted (`/d/tmp/s5smoke`, `/tmp/s5
 Final gate: build 0 warnings / 0 errors; full suite **337/337 twice** (58 database); `has-pending-model-changes` clean; baseline file 58. CI not executed; nothing applied to Supabase.
 
 `phase-6-s5-implementation.md` was rewritten in the 10-section format with both defects, the coverage table (74/150 routes, 40/74 tables, 7/12 migrations), the debt list and the ready-to-use S6 prompt. `docs/handoff/README.md` row 6.4 is now COMPLETE.
+
+## Follow-up 11 (2026-12-11) — owner answers after S5 close
+
+The owner answered the five questions at the S5 boundary:
+
+1. The root `.env.example` change with Cloudinary values was **reverted**; the project has no Cloudinary dependency. No tracked file mentions Cloudinary. The values were never committed, but they existed in the working tree, so rotating that key and secret is still advisable.
+2. `Souq-Smart-S5-Continuation-Handoff.md` stays **untracked**; the official handoff is `docs/handoff/phase-6-s5-implementation.md`.
+3. OD-25 storage stays **closed for now**: uploads keep failing closed with `503 STORAGE_NOT_CONFIGURED`, and S6 keeps the documented SQL seeding step for smoke runs.
+4. The expiry ledger row stays **delta 0** for S5 (one row per release, `sum(delta) = on-hand`); revisit only if S6 starts writing hold rows.
+5. The S8 payment webhook will use a **provider-keyed bucket, 60/min, with the idempotent `(provider, provider_reference)` replay**; record it as decided when S8 starts.
+
+`git status` after the revert shows only the untracked handoff copy.
