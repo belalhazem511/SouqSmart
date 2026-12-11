@@ -190,7 +190,10 @@ public sealed class OffersStore(SouqSmartDbContext db) : IOffersStore
         Guid inventoryId,
         CancellationToken cancellationToken)
     {
-        var inventory = await db.Inventories
+        // No tracking on purpose: the stock writes are conditional SQL, which the change tracker
+        // never sees. A tracked read here would hand the caller the quantity from before the
+        // update (the stale-response defect), so this read always takes the database value.
+        var inventory = await db.Inventories.AsNoTracking()
             .FirstOrDefaultAsync(candidate => candidate.Id == inventoryId && candidate.CompanyId == companyId,
                 cancellationToken);
 

@@ -120,3 +120,18 @@ Each protection was removed on its own, the proving test was run against a fresh
 | Write rate limit | `[EnableRateLimiting]` on `VendorOffersController` | `The_offer_write_budget_is_enforced_with_the_shared_envelope` | failed (200 instead of 429) → passed |
 
 Evidence after restore: S5 database suite **16/16**; working tree clean. Next step: smoke run on the disposable cluster.
+
+## Follow-up 6 (2026-12-11) — smoke defect 1: stale inventory response
+
+`PATCH /vendor/inventory/{id}` answered with the quantity from before the change (`5` while the row was `10`). The stock write is conditional SQL, which the EF change tracker never sees; `OffersStore.FindInventoryAsync` loaded the row tracked, so the handler's final read returned the cached, pre-update entity.
+
+Fix: `FindInventoryAsync` now reads with `AsNoTracking()`; the threshold path still uses the tracked `FindInventoryByOfferAsync`, so the only mutation that needs tracking keeps it.
+
+Tests added (7):
+
+- `S5/Database/VendorWriteResponseTests` (2, real PostgreSQL): drives the real `UpdateVendorInventoryHandler` through real `OffersStore` + `StockStore` and asserts the response equals a fresh database read (quantity, reserved, available, xmin version), exactly one new ledger row, and a ledger sum equal to on-hand; the second test covers `setQuantity` with a threshold change.
+- `S5/VendorWriteResponseTests` (5, snapshot host): "response equals stored row" for offer create, offer update, archive, stock adjust and the product create that writes an offer plus opening stock.
+
+The real-PostgreSQL test was run with the fix removed: `Expected response.QuantityOnHand to be 9 ... but found 4` — the old behaviour. Fix restored, same test passes.
+
+Evidence: build 0 warnings / 0 errors; full suite **325/325** (54 database); baseline 52 → 54.
