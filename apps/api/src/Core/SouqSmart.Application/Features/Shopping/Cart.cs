@@ -313,7 +313,14 @@ public sealed class GetCartHandler(
     public async Task<CartDto> Handle(GetCartQuery request, CancellationToken cancellationToken)
     {
         var caller = callers.Caller;
-        CartAccess.EnsureIdentity(caller, request.GuestTokenHash);
+        CartAccess.EnsurePermission(caller, Permissions.CartRead, allowGuest: true);
+
+        // No session and no guest token: there is no cart to read, and the contract answers an
+        // empty DTO rather than `401` (nothing about another owner can be learned from it).
+        if (caller is null && string.IsNullOrWhiteSpace(request.GuestTokenHash))
+        {
+            return CartMapping.Empty();
+        }
 
         var cart = await CartAccess.FindAsync(carts, caller?.UserId, request.GuestTokenHash, cancellationToken);
 

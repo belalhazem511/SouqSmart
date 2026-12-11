@@ -32,11 +32,13 @@ public sealed class WishlistController(IMediator mediator) : ControllerBase
         AddWishlistItemRequest request,
         CancellationToken cancellationToken)
     {
-        var item = await mediator.Send(
+        var result = await mediator.Send(
             new AddWishlistItemCommand(request.ProductId, request.VariantId),
             cancellationToken);
 
-        return StatusCode(StatusCodes.Status201Created, item);
+        return StatusCode(
+            result.Created ? StatusCodes.Status201Created : StatusCodes.Status200OK,
+            result.Item);
     }
 
     [HttpDelete("items/{itemId:guid}")]

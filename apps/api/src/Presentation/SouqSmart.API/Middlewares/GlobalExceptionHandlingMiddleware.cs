@@ -167,6 +167,17 @@ public class GlobalExceptionHandlingMiddleware(RequestDelegate next)
         [ErrorCodes.PayloadTooLarge] = StatusCodes.Status413PayloadTooLarge,
         [ErrorCodes.UnsupportedMediaType] = StatusCodes.Status415UnsupportedMediaType,
         [ErrorCodes.StorageNotConfigured] = StatusCodes.Status503ServiceUnavailable,
+        [ErrorCodes.CartEmpty] = StatusCodes.Status409Conflict,
+        [ErrorCodes.CartItemUnavailable] = StatusCodes.Status409Conflict,
+        [ErrorCodes.MinQuantityNotMet] = StatusCodes.Status409Conflict,
+        [ErrorCodes.MaxQuantityExceeded] = StatusCodes.Status409Conflict,
+        [ErrorCodes.CouponInvalid] = StatusCodes.Status409Conflict,
+        [ErrorCodes.CouponExpired] = StatusCodes.Status409Conflict,
+        [ErrorCodes.CouponExhausted] = StatusCodes.Status409Conflict,
+        [ErrorCodes.CouponNotStackable] = StatusCodes.Status409Conflict,
+        [ErrorCodes.OfferNotActive] = StatusCodes.Status409Conflict,
+        [ErrorCodes.OutOfStock] = StatusCodes.Status409Conflict,
+        [ErrorCodes.PriceChanged] = StatusCodes.Status409Conflict,
     };
 
     private static int MapStatus(AppException exception) => exception switch

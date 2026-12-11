@@ -109,10 +109,13 @@ public sealed class ListWishlistHandler(
 
 /// <summary>`POST /wishlist/items` — one row per user and variant; a repeat returns the saved row.</summary>
 public sealed record AddWishlistItemCommand(Guid ProductId, Guid? VariantId)
-    : IRequirePermission, IRequest<WishlistItemDto>
+    : IRequirePermission, IRequest<AddWishlistItemResult>
 {
     public string Permission => Permissions.WishlistWrite;
 }
+
+/// <summary>`Created` is false when the row already existed, so the route answers `200`.</summary>
+public sealed record AddWishlistItemResult(WishlistItemDto Item, bool Created);
 
 public sealed class AddWishlistItemValidator : AbstractValidator<AddWishlistItemCommand>
 {
@@ -122,9 +125,9 @@ public sealed class AddWishlistItemValidator : AbstractValidator<AddWishlistItem
 public sealed class AddWishlistItemHandler(
     IWishlistStore wishlist,
     ICallerContextAccessor callers,
-    TimeProvider clock) : IRequestHandler<AddWishlistItemCommand, WishlistItemDto>
+    TimeProvider clock) : IRequestHandler<AddWishlistItemCommand, AddWishlistItemResult>
 {
-    public async Task<WishlistItemDto> Handle(
+    public async Task<AddWishlistItemResult> Handle(
         AddWishlistItemCommand request,
         CancellationToken cancellationToken)
     {
@@ -148,9 +151,9 @@ public sealed class AddWishlistItemHandler(
 
         if (existing is not null)
         {
-            var row = await wishlist.FindRowAsync(userId, existing.Id, cancellationToken)
+            var existingRow = await wishlist.FindRowAsync(userId, existing.Id, cancellationToken)
                 ?? throw new NotFoundException();
-            return ListWishlistHandler.ToDto(row);
+            return new AddWishlistItemResult(ListWishlistHandler.ToDto(existingRow), false);
         }
 
         var price = await wishlist.CheapestActivePriceAsync(variant.Id, cancellationToken);
@@ -161,7 +164,7 @@ public sealed class AddWishlistItemHandler(
         var saved = await wishlist.FindRowAsync(userId, item.Id, cancellationToken)
             ?? throw new NotFoundException();
 
-        return ListWishlistHandler.ToDto(saved);
+        return new AddWishlistItemResult(ListWishlistHandler.ToDto(saved), true);
     }
 }
 
