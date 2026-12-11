@@ -82,8 +82,8 @@ public sealed class StockStoreTests(PostgresFixture fixture)
         {
             var store = new StockStore(db);
 
-            (await store.ExpireDueReservationsAsync(later, 100, default)).Should().Be(1);
-            (await store.ExpireDueReservationsAsync(later, 100, default)).Should().Be(0);
+            (await store.ExpireDueReservationsAsync(later, 100, default)).Released.Should().Be(1);
+            (await store.ExpireDueReservationsAsync(later, 100, default)).Released.Should().Be(0);
 
             // RACE-11: the hold expired at the same moment a payment arrived. The database says no.
             (await store.ConfirmReservationAsync(reservation!.Id, later, default)).Should().BeFalse();
@@ -145,7 +145,7 @@ public sealed class StockStoreTests(PostgresFixture fixture)
         // The sweeper then releases the same hold once.
         await using (var db = fixture.CreateContext())
         {
-            (await new StockStore(db).ExpireDueReservationsAsync(afterTtl, 100, default)).Should().Be(1);
+            (await new StockStore(db).ExpireDueReservationsAsync(afterTtl, 100, default)).Released.Should().Be(1);
         }
     }
 
@@ -172,7 +172,7 @@ public sealed class StockStoreTests(PostgresFixture fixture)
             var claimed = await claim;
             var expired = await sweep;
 
-            ((claimed ? 1 : 0) + expired).Should().Be(1,
+            ((claimed ? 1 : 0) + expired.Released).Should().Be(1,
                 "exactly one of the payment and the sweep may settle the hold");
         }
 

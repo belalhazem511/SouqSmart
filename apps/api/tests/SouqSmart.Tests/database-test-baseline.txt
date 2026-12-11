@@ -6,6 +6,6 @@
 # *.Database.* namespace (S1/Database, S2/Database, ...) with their PostgresFixture; the gate
 # checks that every test in the report comes from such a class.
 #
-# Current: S1 = 15, S2 = 7, S3 = 7, S4 = 7, S5 = 18 (3 RLS guard + 11 stock store + 2 catalog price
-# + 2 write-response).
-54
+# Current: S1 = 15, S2 = 7, S3 = 7, S4 = 7, S5 = 22 (3 RLS guard + 11 stock store + 2 catalog price
+# + 2 write-response + 4 reservation expiry service).
+58

@@ -160,46 +160,116 @@ public sealed class StockStore(SouqSmartDbContext db) : IStockStore
         return true;
     }
 
-    public async Task<int> ExpireDueReservationsAsync(
+    public async Task<ExpirySweepResult> ExpireDueReservationsAsync(
         DateTimeOffset now,
         int batchSize,
         CancellationToken cancellationToken)
     {
         if (batchSize <= 0)
         {
-            return 0;
+            return ExpirySweepResult.Empty;
         }
 
+        // The list is only a work queue: the claim below is what makes the release exactly-once,
+        // so two workers may read the same ids and only one settles each row.
+        var due = await db.InventoryReservations.AsNoTracking()
+            .Where(reservation => reservation.Status == ReservationStatus.Active
+                                  && reservation.ExpiresAt <= now)
+            .OrderBy(reservation => reservation.ExpiresAt)
+            .Select(reservation => reservation.Id)
+            .Take(batchSize)
+            .ToListAsync(cancellationToken);
+
+        var released = 0;
+        var failed = new List<Guid>();
+
+        foreach (var reservationId in due)
+        {
+            try
+            {
+                if (await ExpireOneAsync(reservationId, now, cancellationToken))
+                {
+                    released++;
+                }
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // One bad row must not stop the batch. It stays Active and the next pass retries it.
+                failed.Add(reservationId);
+            }
+        }
+
+        return new ExpirySweepResult(released, failed);
+    }
+
+    /// <summary>
+    /// Settles one hold in its own transaction: claim, restore the reserved units, write exactly one
+    /// ledger row. RACE-02 and RACE-17: only an `Active` row past its TTL matches, so a payment that
+    /// arrived first leaves nothing to claim, and a second pass finds the row `Expired`.
+    /// </summary>
+    private async Task<bool> ExpireOneAsync(
+        Guid reservationId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        // `FOR UPDATE SKIP LOCKED` lets two workers run at once without releasing a hold twice.
-        var released = await db.Database.ExecuteSqlInterpolatedAsync(
+        var claimed = await db.Database.ExecuteSqlInterpolatedAsync(
             $"""
-             WITH due AS (
-                 SELECT id, inventory_id, seller_offer_id, quantity
-                 FROM inventory_reservations
-                 WHERE status = 'Active' AND expires_at <= {now}
-                 ORDER BY expires_at
-                 LIMIT {batchSize}
-                 FOR UPDATE SKIP LOCKED),
-             expired AS (
-                 UPDATE inventory_reservations r
-                 SET status = 'Expired', settled_at = {now}, updated_at = {now}
-                 FROM due
-                 WHERE r.id = due.id
-                 RETURNING r.id, due.inventory_id, due.seller_offer_id, due.quantity)
-             UPDATE inventories i
-             SET quantity_reserved = i.quantity_reserved - expired.quantity,
-                 updated_at = {now}
-             FROM expired
-             WHERE i.id = expired.inventory_id
-             RETURNING i.id
+             UPDATE inventory_reservations
+             SET status = 'Expired', settled_at = {now}, updated_at = {now}
+             WHERE id = {reservationId} AND status = 'Active' AND expires_at <= {now}
              """,
             cancellationToken);
 
+        if (claimed != 1)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return false;
+        }
+
+        var reservation = await db.InventoryReservations.AsNoTracking()
+            .SingleAsync(candidate => candidate.Id == reservationId, cancellationToken);
+
+        var restored = await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""
+             UPDATE inventories
+             SET quantity_reserved = quantity_reserved - {reservation.Quantity}, updated_at = {now}
+             WHERE id = {reservation.InventoryId} AND quantity_reserved >= {reservation.Quantity}
+             """,
+            cancellationToken);
+
+        if (restored != 1)
+        {
+            // Data drift: the hold claims more units than are reserved. Roll the claim back so the
+            // row is not left settled without its stock, and let the next pass report it again.
+            throw new InvalidOperationException(
+                "The reservation release did not match its inventory row.");
+        }
+
+        var onHand = await db.Inventories.AsNoTracking()
+            .Where(inventory => inventory.Id == reservation.InventoryId)
+            .Select(inventory => inventory.QuantityOnHand)
+            .SingleAsync(cancellationToken);
+
+        // A release changes the reserved count, not the on-hand count, so the row keeps the ledger
+        // invariant (`sum(delta) = on-hand`) with a zero delta. It is still one row per release.
+        db.InventoryTransactions.Add(InventoryTransaction.ForHold(
+            reservation.InventoryId,
+            reservation.SellerOfferId,
+            InventoryTransactionType.Release,
+            0,
+            onHand,
+            reservation.Id,
+            now,
+            "Reservation expired",
+            null,
+            "InventoryReservation"));
+
+        await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        return released;
+        return true;
     }
 
     public async Task<int?> TryRecordStockAsync(

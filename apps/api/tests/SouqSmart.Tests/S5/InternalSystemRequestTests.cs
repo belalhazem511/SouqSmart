@@ -1,0 +1,64 @@
+using System.Reflection;
+using Microsoft.AspNetCore.Mvc;
+using SouqSmart.Application.Common.Authorization;
+using SouqSmart.Application.Features.Catalog.Offers;
+
+namespace SouqSmart.Tests.S5;
+
+/// <summary>
+/// An internal worker request runs without a caller, so the marker that grants that must stay a
+/// closed set and must never reach HTTP. Two guards: only the expiry sweep implements the marker,
+/// and no controller accepts one as a parameter or returns one.
+/// </summary>
+public sealed class InternalSystemRequestTests
+{
+    [Fact]
+    public void Only_the_expiry_sweep_is_an_internal_request()
+    {
+        var internalRequests = typeof(ExpireReservationsCommand).Assembly
+            .GetTypes()
+            .Where(type => type.IsClass
+                           && !type.IsAbstract
+                           && typeof(IInternalSystemRequest).IsAssignableFrom(type))
+            .ToArray();
+
+        internalRequests.Should().ContainSingle()
+            .Which.Should().Be<ExpireReservationsCommand>(
+                "a new internal request needs this guard updated on purpose");
+    }
+
+    [Fact]
+    public void No_controller_accepts_or_returns_an_internal_request()
+    {
+        var controllers = typeof(Program).Assembly
+            .GetTypes()
+            .Where(type => type.IsClass && !type.IsAbstract && typeof(ControllerBase).IsAssignableFrom(type))
+            .ToArray();
+
+        controllers.Should().NotBeEmpty();
+
+        foreach (var controller in controllers)
+        {
+            foreach (var method in controller.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            {
+                var surfaces = method.GetParameters().Select(parameter => parameter.ParameterType)
+                    .Append(method.ReturnType);
+
+                surfaces.Should().NotContain(
+                    type => MentionsInternalRequest(type),
+                    $"{controller.Name}.{method.Name} must not expose an internal worker request");
+            }
+        }
+    }
+
+    private static bool MentionsInternalRequest(Type type)
+    {
+        if (typeof(IInternalSystemRequest).IsAssignableFrom(type))
+        {
+            return true;
+        }
+
+        return type.IsGenericType
+               && type.GetGenericArguments().Any(MentionsInternalRequest);
+    }
+}

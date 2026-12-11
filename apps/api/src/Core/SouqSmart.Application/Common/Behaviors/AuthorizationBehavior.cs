@@ -23,6 +23,13 @@ public sealed class AuthorizationBehavior<TRequest, TResponse>(ICallerContextAcc
             return next();
         }
 
+        // An internal worker request has no caller by design (the expiry sweep). Only a marked
+        // request takes this path; no HTTP route can produce one.
+        if (request is IInternalSystemRequest)
+        {
+            return next();
+        }
+
         var caller = callerAccessor.Caller
             ?? throw new UnAuthorizedException();
 

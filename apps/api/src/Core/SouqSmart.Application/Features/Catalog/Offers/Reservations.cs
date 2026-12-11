@@ -117,14 +117,21 @@ public sealed class ConfirmStockReservationHandler(IStockStore stock, TimeProvid
 
 /// <summary>
 /// The expiry sweep of Phase 3. It runs on the worker, not on a request: a crashed or delayed run
-/// only delays the release. The statement is idempotent (`status = 'Active'` predicate) and
-/// `FOR UPDATE SKIP LOCKED`, so two workers never release the same hold.
+/// only delays the release. The claim is idempotent (`status = 'Active'` predicate), so two workers
+/// never release the same hold, and one failed row does not stop the batch.
+/// <para>
+/// It is an <see cref="IInternalSystemRequest"/>: a background worker has no session caller, and no
+/// controller accepts or dispatches this type.
+/// </para>
 /// </summary>
-public sealed record ExpireReservationsCommand(int BatchSize) : IRequest<int>;
+public sealed record ExpireReservationsCommand(int BatchSize)
+    : IInternalSystemRequest, IRequest<ExpirySweepResult>;
 
 public sealed class ExpireReservationsHandler(IStockStore stock, TimeProvider clock)
-    : IRequestHandler<ExpireReservationsCommand, int>
+    : IRequestHandler<ExpireReservationsCommand, ExpirySweepResult>
 {
-    public Task<int> Handle(ExpireReservationsCommand request, CancellationToken cancellationToken) =>
+    public Task<ExpirySweepResult> Handle(
+        ExpireReservationsCommand request,
+        CancellationToken cancellationToken) =>
         stock.ExpireDueReservationsAsync(clock.GetUtcNow(), request.BatchSize, cancellationToken);
 }

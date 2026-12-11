@@ -94,22 +94,48 @@ public sealed class InMemoryStockStore(InMemoryOffersStore offers) : IStockStore
         return Task.FromResult(true);
     }
 
-    public Task<int> ExpireDueReservationsAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken)
+    public Task<ExpirySweepResult> ExpireDueReservationsAsync(
+        DateTimeOffset now,
+        int batchSize,
+        CancellationToken cancellationToken)
     {
         if (batchSize <= 0)
         {
-            return Task.FromResult(0);
+            return Task.FromResult(ExpirySweepResult.Empty);
         }
 
-        var due = offers.Reservations.Where(row => row.IsExpired(now)).Take(batchSize).ToArray();
+        var due = offers.Reservations
+            .Where(row => row is { IsActive: true } && row.IsExpired(now))
+            .Take(batchSize)
+            .ToArray();
 
         foreach (var reservation in due)
         {
             reservation.Expire(now);
-            InventoryOf(reservation)?.ReleaseReservation(reservation.Quantity, now);
+
+            if (InventoryOf(reservation) is not { } inventory)
+            {
+                continue;
+            }
+
+            inventory.ReleaseReservation(reservation.Quantity, now);
+
+            // Mirrors the EF store: one ledger row per release, zero delta because on-hand is
+            // unchanged, so the ledger sum still equals the on-hand count.
+            offers.Transactions.Add(InventoryTransaction.ForHold(
+                inventory.Id,
+                reservation.SellerOfferId,
+                InventoryTransactionType.Release,
+                0,
+                inventory.QuantityOnHand,
+                reservation.Id,
+                now,
+                "Reservation expired",
+                null,
+                "InventoryReservation"));
         }
 
-        return Task.FromResult(due.Length);
+        return Task.FromResult(new ExpirySweepResult(due.Length, []));
     }
 
     public Task<int?> TryRecordStockAsync(

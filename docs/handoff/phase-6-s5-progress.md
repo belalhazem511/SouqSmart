@@ -135,3 +135,24 @@ Tests added (7):
 The real-PostgreSQL test was run with the fix removed: `Expected response.QuantityOnHand to be 9 ... but found 4` — the old behaviour. Fix restored, same test passes.
 
 Evidence: build 0 warnings / 0 errors; full suite **325/325** (54 database); baseline 52 → 54.
+
+## Follow-up 7 (2026-12-11) — smoke defect 2: the expiry worker could not run
+
+`ReservationExpiryService` sent `ExpireReservationsCommand` through MediatR. The authorization behavior runs first and needs a caller; a background worker has none, so every sweep threw `UnAuthorizedException` and no hold was ever released.
+
+Fix: an explicit internal path. `IInternalSystemRequest` is a compile-time marker that the authorization behavior accepts without a caller. Only `ExpireReservationsCommand` implements it, and `InternalSystemRequestTests` (2) fails if another request takes the marker or if any controller accepts or returns one. No route, header or body can select it.
+
+The sweep now also matches the design doc more closely:
+
+- releases the reserved units with a guarded `quantity_reserved >= qty` update and writes **one** ledger `Release` row per release. The row has delta 0 because on-hand does not change, so `sum(delta) = on-hand` still holds;
+- settles each reservation in its own transaction, so one bad row is reported in `ExpirySweepResult.FailedReservationIds` and the rest of the batch still runs;
+- keeps the `Active` + `expires_at <= clock` claim, so a confirmed hold is never released (RACE-02) and a second pass does nothing (RACE-17);
+- the hosted service backs off 30 s → 60 s → 120 s (cap 5 min), logs once per failure streak, logs one warning per failing reservation id (never once per tick), and never crashes the host.
+
+Why the old tests missed it: every stock test called `StockStore.ExpireDueReservationsAsync` directly. The broken layer was the hosted service → MediatR → authorization pipeline, which no test resolved.
+
+Missing layer added (`S5/Database/ReservationExpiryServiceTests`, 4, real PostgreSQL): builds the real DI graph (application pipeline, EF stock store, real hosted service) with a controlled clock and proves: expired hold released with stock restored and one ledger row; non-expired hold untouched; second pass releases nothing; confirmed hold never released; ledger sum reconciles.
+
+Proof against the old behaviour: with `IInternalSystemRequest` removed from the command, `The_hosted_service_releases_an_expired_hold_and_restores_the_stock` fails (nothing released); with the marker restored it passes.
+
+Evidence: build 0 warnings / 0 errors; full suite **331/331** (58 database); baseline 54 → 58.

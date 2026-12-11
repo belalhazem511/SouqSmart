@@ -26,8 +26,14 @@ public interface IStockStore
     /// <summary>Confirms an active hold once: reserved and on-hand both drop (the goods left).</summary>
     Task<bool> ConfirmReservationAsync(Guid reservationId, DateTimeOffset now, CancellationToken cancellationToken);
 
-    /// <summary>The expiry sweep claims due holds in a batch and releases each once (A-8).</summary>
-    Task<int> ExpireDueReservationsAsync(DateTimeOffset now, int batchSize, CancellationToken cancellationToken);
+    /// <summary>
+    /// The expiry sweep releases each due hold once (A-8). A row that cannot be settled is reported
+    /// and left `Active` for the next pass; the rest of the batch still runs.
+    /// </summary>
+    Task<ExpirySweepResult> ExpireDueReservationsAsync(
+        DateTimeOffset now,
+        int batchSize,
+        CancellationToken cancellationToken);
 
     /// <summary>
     /// Applies a manual stock change as `quantity_on_hand + delta` only when the result stays at or
@@ -43,4 +49,14 @@ public interface IStockStore
         Guid? referenceId,
         DateTimeOffset now,
         CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// One expiry pass. `Released` counts the holds that moved `Active → Expired`.
+/// `FailedReservationIds` are rows that could not be settled; they stay `Active` and the next pass
+/// retries them, so one bad row never stops the batch.
+/// </summary>
+public sealed record ExpirySweepResult(int Released, IReadOnlyList<Guid> FailedReservationIds)
+{
+    public static readonly ExpirySweepResult Empty = new(0, []);
 }
