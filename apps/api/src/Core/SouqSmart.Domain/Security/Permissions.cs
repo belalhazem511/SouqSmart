@@ -19,6 +19,8 @@ public static class Permissions
     // S6 — the buyer cart and wishlist. A guest cart is reached by its cookie, not by a permission.
     public const string CartRead = "cart.read";
     public const string CartWrite = "cart.write";
+    public const string OrderRead = "order.read";
+    public const string OrderWrite = "order.write";
     public const string WishlistRead = "wishlist.read";
     public const string WishlistWrite = "wishlist.write";
 
@@ -75,6 +77,8 @@ public static class Permissions
         AccountSwitchVendor,
         CartRead,
         CartWrite,
+        OrderRead,
+        OrderWrite,
         WishlistRead,
         WishlistWrite,
         AdminCompaniesReview,
@@ -104,6 +108,8 @@ public static class Permissions
         AccountSwitchCustomer,
         CartRead,
         CartWrite,
+        OrderRead,
+        OrderWrite,
         WishlistRead,
         WishlistWrite,
     ];

@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<IStockStore, StockStore>();
         services.AddScoped<ICartStore, CartStore>();
         services.AddScoped<IWishlistStore, WishlistStore>();
+        services.AddScoped<IOrderStore, OrderStore>();
         services.AddSingleton<ICatalogSettings, Configuration.CatalogSettings>();
         services.AddScoped<IFileAssetStore, FileAssetStore>();
 

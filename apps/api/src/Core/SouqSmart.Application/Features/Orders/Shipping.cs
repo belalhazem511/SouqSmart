@@ -1,0 +1,33 @@
+using MediatR;
+using SouqSmart.Application.Common.Abstractions;
+using SouqSmart.Application.Common.Authorization;
+using SouqSmart.Domain.Enums;
+using SouqSmart.Domain.Exceptions;
+using SouqSmart.Domain.Localization;
+using SouqSmart.Domain.Security;
+
+namespace SouqSmart.Application.Features.Orders;
+
+public sealed record GetShippingAreasQuery() : IRequest<IReadOnlyList<string>>;
+
+public sealed class GetShippingAreasHandler() : IRequestHandler<GetShippingAreasQuery, IReadOnlyList<string>>
+{
+    public Task<IReadOnlyList<string>> Handle(GetShippingAreasQuery request, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<string>>(new[] { "Cairo", "Alexandria", "Giza" });
+}
+
+public sealed record GetShipmentTrackingQuery(Guid Id) : IRequireAuthenticatedCaller, IRequest<ShipmentTrackingDto>;
+
+public sealed record ShipmentTrackingDto(Guid Id, string ShipmentNumber, string Status, string Carrier, string? TrackingNumber, DateTimeOffset? ShippedAt, DateTimeOffset? DeliveredAt);
+
+public sealed class GetShipmentTrackingHandler(IOrderStore orders, ICallerContextAccessor callers) : IRequestHandler<GetShipmentTrackingQuery, ShipmentTrackingDto>
+{
+    public async Task<ShipmentTrackingDto> Handle(GetShipmentTrackingQuery request, CancellationToken cancellationToken)
+    {
+        var caller = callers.Caller ?? throw new UnAuthorizedException();
+        if (!caller.Has(Permissions.OrderRead)) throw new ForbiddenException();
+        var shipment = await orders.FindShipmentAsync(request.Id, cancellationToken)
+            ?? throw new NotFoundException(ErrorCodes.NotFound);
+        return new ShipmentTrackingDto(shipment.Id, shipment.ShipmentNumber, shipment.Status.ToString(), shipment.Carrier, shipment.TrackingNumber, shipment.ShippedAt, shipment.DeliveredAt);
+    }
+}
