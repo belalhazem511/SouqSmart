@@ -48,6 +48,7 @@ public interface IOrderStore
     Task<IReadOnlyList<OrderItem>> ListOrderItemsAsync(Guid orderId, CancellationToken cancellationToken);
     Task<IReadOnlyList<VendorOrder>> ListVendorOrdersByOrderAsync(Guid orderId, CancellationToken cancellationToken);
     Task<IReadOnlyList<ShippingRate>> ListShippingRatesAsync(string governorate, string city, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Order>> ListPendingPaymentOrdersOlderThanAsync(DateTimeOffset cutoff, CancellationToken cancellationToken);
     Task<int> TryIncrementCouponAsync(Guid couponId, CancellationToken cancellationToken);
     Task<long> NextSequenceAsync(string sequence, CancellationToken cancellationToken);
     Task AddCouponUsageAsync(CouponUsage usage, CancellationToken cancellationToken);

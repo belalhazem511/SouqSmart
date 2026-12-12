@@ -2,6 +2,7 @@ using MediatR;
 using SouqSmart.Application.Common.Abstractions;
 using SouqSmart.Application.Common.Authorization;
 using SouqSmart.Application.Common.Models;
+using SouqSmart.Application.Features.Catalog.Offers;
 using SouqSmart.Domain.Entities;
 using SouqSmart.Domain.Enums;
 using SouqSmart.Domain.Exceptions;
@@ -56,7 +57,7 @@ public sealed class GetOrderHandler(IOrderStore orders, ICallerContextAccessor c
 
 public sealed record CancelOrderCommand(Guid Id, string? Reason) : IRequireAuthenticatedCaller, IRequest<OrderDetailDto>;
 
-public sealed class CancelOrderHandler(IOrderStore orders, ICallerContextAccessor callers, TimeProvider clock) : IRequestHandler<CancelOrderCommand, OrderDetailDto>
+public sealed class CancelOrderHandler(IOrderStore orders, IOffersStore offers, IStockStore stock, ICallerContextAccessor callers, TimeProvider clock) : IRequestHandler<CancelOrderCommand, OrderDetailDto>
 {
     public async Task<OrderDetailDto> Handle(CancelOrderCommand request, CancellationToken cancellationToken)
     {
@@ -68,10 +69,43 @@ public sealed class CancelOrderHandler(IOrderStore orders, ICallerContextAccesso
         {
             throw new BusinessRuleException(ErrorCodes.CancelNotAllowed);
         }
-        // release stock: find vendor orders and items; for simplicity mark cancelled
+        var items = await orders.ListOrderItemsAsync(order.Id, cancellationToken);
+        foreach (var item in items)
+        {
+            var offerRow = await offers.FindPurchasableOfferAsync(item.SellerOfferId, cancellationToken);
+            if (offerRow is null) continue;
+            await stock.TryRecordStockAsync(offerRow.Inventory, item.Quantity, InventoryTransactionType.Return, "Order cancelled", caller.UserId, "Order", order.Id, clock.GetUtcNow(), cancellationToken);
+        }
         order.SetStatus(OrderStatus.Cancelled, clock.GetUtcNow());
         await orders.SaveChangesAsync(cancellationToken);
         return await new GetOrderHandler(orders, callers).Handle(new GetOrderQuery(order.Id), cancellationToken);
+    }
+}
+
+public sealed record ExpireUnpaidOrdersCommand(int BatchSize)
+    : IInternalSystemRequest, IRequest<int>;
+
+public sealed class ExpireUnpaidOrdersHandler(IOrderStore orders, IOffersStore offers, IStockStore stock, TimeProvider clock) : IRequestHandler<ExpireUnpaidOrdersCommand, int>
+{
+    public async Task<int> Handle(ExpireUnpaidOrdersCommand request, CancellationToken cancellationToken)
+    {
+        var cutoff = clock.GetUtcNow().AddMinutes(-30);
+        var due = await orders.ListPendingPaymentOrdersOlderThanAsync(cutoff, cancellationToken);
+        var count = 0;
+        foreach (var order in due.Take(request.BatchSize))
+        {
+            var items = await orders.ListOrderItemsAsync(order.Id, cancellationToken);
+            foreach (var item in items)
+            {
+                var offerRow = await offers.FindPurchasableOfferAsync(item.SellerOfferId, cancellationToken);
+                if (offerRow is null) continue;
+                await stock.TryRecordStockAsync(offerRow.Inventory, item.Quantity, InventoryTransactionType.Return, "Payment window expired", null, "Order", order.Id, clock.GetUtcNow(), cancellationToken);
+            }
+            order.SetStatus(OrderStatus.Cancelled, clock.GetUtcNow());
+            await orders.SaveChangesAsync(cancellationToken);
+            count++;
+        }
+        return count;
     }
 }
 

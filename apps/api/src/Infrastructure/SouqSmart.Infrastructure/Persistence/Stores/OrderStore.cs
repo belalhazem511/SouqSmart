@@ -139,6 +139,11 @@ public sealed class OrderStore(SouqSmartDbContext db) : IOrderStore
             .ToListAsync(cancellationToken)
             .ContinueWith(t => (IReadOnlyList<ShippingRate>)t.Result);
 
+    public Task<IReadOnlyList<Order>> ListPendingPaymentOrdersOlderThanAsync(DateTimeOffset cutoff, CancellationToken cancellationToken) =>
+        db.Orders.Where(x => x.Status == Domain.Enums.OrderStatus.PendingPayment && x.PlacedAt <= cutoff)
+            .ToListAsync(cancellationToken)
+            .ContinueWith(t => (IReadOnlyList<Order>)t.Result);
+
     public async Task<int> TryIncrementCouponAsync(Guid couponId, CancellationToken cancellationToken)
     {
         return await db.Database.ExecuteSqlRawAsync(

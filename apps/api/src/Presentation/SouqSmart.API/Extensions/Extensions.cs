@@ -70,6 +70,7 @@ public static class Extensions
         services.Configure<HostedServices.ReservationExpiryOptions>(
             configuration.GetSection(HostedServices.ReservationExpiryOptions.SectionName));
         services.AddHostedService<HostedServices.ReservationExpiryService>();
+        services.AddHostedService<HostedServices.PaymentWindowExpiryService>();
 
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
