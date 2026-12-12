@@ -8,7 +8,7 @@ using SouqSmart.Domain.Security;
 
 namespace SouqSmart.Application.Features.Orders;
 
-public sealed record GetShippingAreasQuery() : IRequest<IReadOnlyList<string>>;
+public sealed record GetShippingAreasQuery() : IAnonymousRequest, IRequest<IReadOnlyList<string>>;
 
 public sealed class GetShippingAreasHandler() : IRequestHandler<GetShippingAreasQuery, IReadOnlyList<string>>
 {

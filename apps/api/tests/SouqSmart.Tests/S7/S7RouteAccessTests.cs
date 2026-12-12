@@ -29,9 +29,9 @@ public sealed class S7RouteAccessTests : IClassFixture<S7TestHost>
     }
 
     [Fact]
-    public async Task Shipping_areas_require_an_identity_in_this_build()
+    public async Task Shipping_areas_are_anonymous()
     {
         var anonymous = _host.CreateBrowser();
-        (await anonymous.GetAsync("/api/v1/shipping/areas")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await anonymous.GetAsync("/api/v1/shipping/areas")).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 }
