@@ -1,6 +1,6 @@
 # Phase 6 — S7 implementation (checkout, orders and fulfilment)
 
-Date: 2026-12-12 · Branch: `backend-implementation` · Status: **COMPLETE** · Next phase: **S8 (not started)**
+Date: 2026-12-12 · Branch: `backend-implementation` · Status: **COMPLETE (S7)** — hardened on 2026-12-12; see `phase-6-s7-hardening.md` (concurrency proofs still NOT verified) · Next phase: **S8 (not started)**
 
 ## 1. Phase identity and status
 
