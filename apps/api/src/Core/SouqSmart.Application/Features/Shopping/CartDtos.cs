@@ -84,6 +84,7 @@ public sealed record WishlistItemDto(
     string Sku,
     string VariantNameAr,
     string VariantNameEn,
+    ProductCardDto ProductCard,
     MoneyDto? PriceWhenAdded,
     MoneyDto? CurrentPrice,
     bool PriceDropped,
