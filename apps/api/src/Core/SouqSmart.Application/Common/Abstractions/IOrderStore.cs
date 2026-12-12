@@ -7,6 +7,8 @@ public interface IOrderStore
     Task<Order?> FindByIdAsync(Guid id, CancellationToken cancellationToken);
     Task<Order?> FindByNumberAsync(string number, CancellationToken cancellationToken);
     Task<Order?> FindOwnedAsync(Guid customerUserId, Guid id, CancellationToken cancellationToken);
+    Task UpdateOrderAsync(Order order, CancellationToken cancellationToken);
+    Task<ITransactionScope> BeginTransactionAsync(CancellationToken cancellationToken);
     Task<(IReadOnlyList<Order> Items, int TotalCount)> ListCustomerAsync(
         Guid customerUserId,
         string? status,

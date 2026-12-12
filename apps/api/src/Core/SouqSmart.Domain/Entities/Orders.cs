@@ -74,6 +74,66 @@ public sealed class Order : AuditableEntity
         if (status == OrderStatus.Completed) CompletedAt = now;
         MarkUpdated(now);
     }
+
+    /// <summary>
+    /// Derives the parent order status from its vendor orders (INV-36). The rules follow
+    /// 01-status-machines.md: the parent is never ahead of its vendor orders.
+    /// </summary>
+    public static OrderStatus DeriveStatusFromVendorOrders(IReadOnlyList<VendorOrderStatus> statuses)
+    {
+        if (statuses.Count == 0)
+        {
+            return OrderStatus.PendingPayment;
+        }
+
+        if (statuses.All(s => s == VendorOrderStatus.Cancelled))
+        {
+            return OrderStatus.Cancelled;
+        }
+
+        if (statuses.All(s => s == VendorOrderStatus.Refunded))
+        {
+            return OrderStatus.Refunded;
+        }
+
+        if (statuses.All(s => s == VendorOrderStatus.Completed))
+        {
+            return OrderStatus.Completed;
+        }
+
+        if (statuses.All(s => s == VendorOrderStatus.Delivered))
+        {
+            return OrderStatus.Delivered;
+        }
+
+        if (statuses.All(s => s is VendorOrderStatus.Shipped or VendorOrderStatus.Delivered)
+            && statuses.Any(s => s == VendorOrderStatus.Shipped))
+        {
+            return OrderStatus.Shipped;
+        }
+
+        if (statuses.Any(s => s is VendorOrderStatus.Shipped or VendorOrderStatus.PartiallyShipped))
+        {
+            return OrderStatus.PartiallyShipped;
+        }
+
+        if (statuses.Any(s => s == VendorOrderStatus.Processing))
+        {
+            return OrderStatus.Processing;
+        }
+
+        if (statuses.All(s => s == VendorOrderStatus.Paid))
+        {
+            return OrderStatus.Paid;
+        }
+
+        if (statuses.Any(s => s == VendorOrderStatus.PendingPayment))
+        {
+            return OrderStatus.PendingPayment;
+        }
+
+        return OrderStatus.Processing;
+    }
 }
 
 public sealed class VendorOrder : AuditableEntity
@@ -130,6 +190,18 @@ public sealed class VendorOrder : AuditableEntity
             GrandTotal = grandTotal,
             PlacedAt = now,
             CreatedAt = now,
+        };
+
+    public bool CanTransitionTo(VendorOrderStatus target) =>
+        (Status, target) switch
+        {
+            (VendorOrderStatus.Paid, VendorOrderStatus.Processing) => true,
+            (VendorOrderStatus.Paid, VendorOrderStatus.Cancelled) => true,
+            (VendorOrderStatus.Processing, VendorOrderStatus.PartiallyShipped) => true,
+            (VendorOrderStatus.Processing, VendorOrderStatus.Shipped) => true,
+            (VendorOrderStatus.PartiallyShipped, VendorOrderStatus.Shipped) => true,
+            (VendorOrderStatus.Shipped, VendorOrderStatus.Delivered) => true,
+            _ => false,
         };
 
     public void SetStatus(VendorOrderStatus status, DateTimeOffset now, string? reason = null)

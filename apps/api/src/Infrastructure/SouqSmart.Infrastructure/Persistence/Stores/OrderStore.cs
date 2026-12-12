@@ -7,7 +7,13 @@ namespace SouqSmart.Infrastructure.Persistence.Stores;
 public sealed class OrderStore(SouqSmartDbContext db) : IOrderStore
 {
     public Task<Order?> FindByIdAsync(Guid id, CancellationToken cancellationToken) =>
-        db.Orders.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+        db.Orders.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+    public Task UpdateOrderAsync(Order order, CancellationToken cancellationToken)
+    {
+        db.Orders.Update(order);
+        return Task.CompletedTask;
+    }
 
     public Task<Order?> FindByNumberAsync(string number, CancellationToken cancellationToken) =>
         db.Orders.AsNoTracking().FirstOrDefaultAsync(x => x.OrderNumber == number, cancellationToken);
@@ -78,6 +84,18 @@ public sealed class OrderStore(SouqSmartDbContext db) : IOrderStore
         db.IdempotencyRecords.FirstOrDefaultAsync(x => x.Scope == scope && x.KeyHash == keyHash, cancellationToken);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+
+    public async Task<ITransactionScope> BeginTransactionAsync(CancellationToken cancellationToken)
+    {
+        var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        return new EfTransactionScope(transaction);
+    }
+
+    private sealed class EfTransactionScope(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction) : ITransactionScope
+    {
+        public Task CommitAsync(CancellationToken cancellationToken) => transaction.CommitAsync(cancellationToken);
+        public ValueTask DisposeAsync() => transaction.DisposeAsync();
+    }
 
     public async Task<(IReadOnlyList<VendorOrder> Items, int TotalCount)> ListVendorOrdersAsync(
         Guid companyId,

@@ -155,7 +155,8 @@ public sealed class ConfirmCheckoutHandler(
     IIdentityStore identity,
     IMediator mediator,
     ICallerContextAccessor callers,
-    TimeProvider clock) : IRequestHandler<ConfirmCheckoutCommand, CheckoutConfirmationDto>
+    TimeProvider clock,
+    ICheckoutFaultInjector faultInjector) : IRequestHandler<ConfirmCheckoutCommand, CheckoutConfirmationDto>
 {
     public async Task<CheckoutConfirmationDto> Handle(ConfirmCheckoutCommand request, CancellationToken cancellationToken)
     {
@@ -177,6 +178,8 @@ public sealed class ConfirmCheckoutHandler(
                 return JsonSerializer.Deserialize<CheckoutConfirmationDto>(existing.ResponseBody)!;
             }
         }
+
+        await using var transaction = await orders.BeginTransactionAsync(cancellationToken);
 
         var record = IdempotencyRecord.Create(scope, keyHash, requestHash, TimeSpan.FromHours(24), now);
         await orders.AddIdempotencyAsync(record, cancellationToken);
@@ -219,6 +222,8 @@ public sealed class ConfirmCheckoutHandler(
             }
             list.Add((item, row));
         }
+
+        faultInjector.ThrowIfRequested("after-reserve");
 
         // Coupon
         Guid? couponId = cart.CouponId;
@@ -390,6 +395,7 @@ public sealed class ConfirmCheckoutHandler(
 
         record.Complete(201, JsonSerializer.Serialize(response), "Order", order.Id, now);
         await orders.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return response;
     }

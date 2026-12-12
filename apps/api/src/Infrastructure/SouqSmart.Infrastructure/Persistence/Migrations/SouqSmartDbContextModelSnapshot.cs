@@ -2186,10 +2186,8 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("quantity_delta");
 
-                    b.Property<int>("QuantityReleased")
-                        .ValueGeneratedOnAdd()
+                    b.Property<int?>("QuantityReleased")
                         .HasColumnType("integer")
-                        .HasDefaultValue(0)
                         .HasColumnName("quantity_released");
 
                     b.Property<string>("Reason")

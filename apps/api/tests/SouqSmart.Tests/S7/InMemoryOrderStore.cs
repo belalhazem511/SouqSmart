@@ -25,6 +25,12 @@ public sealed class InMemoryOrderStore(InMemoryCartStore carts) : IOrderStore
         Task.FromResult(Orders.FirstOrDefault(o => o.OrderNumber == number));
     public Task<Order?> FindOwnedAsync(Guid customerUserId, Guid id, CancellationToken ct) =>
         Task.FromResult(Orders.FirstOrDefault(o => o.Id == id && o.CustomerUserId == customerUserId));
+    public Task UpdateOrderAsync(Order order, CancellationToken ct)
+    {
+        var idx = Orders.FindIndex(o => o.Id == order.Id);
+        if (idx >= 0) Orders[idx] = order;
+        return Task.CompletedTask;
+    }
     public Task<(IReadOnlyList<Order> Items, int TotalCount)> ListCustomerAsync(
         Guid customerUserId, string? status, DateTimeOffset? from, DateTimeOffset? to, string? query, string sort,
         int pageIndex, int pageSize, CancellationToken ct)
@@ -52,6 +58,7 @@ public sealed class InMemoryOrderStore(InMemoryCartStore carts) : IOrderStore
     public Task<IdempotencyRecord?> FindIdempotencyAsync(string scope, string keyHash, CancellationToken ct) =>
         Task.FromResult(Idempotency.FirstOrDefault(r => r.Scope == scope && r.KeyHash == keyHash));
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
+    public Task<ITransactionScope> BeginTransactionAsync(CancellationToken ct) => Task.FromResult<ITransactionScope>(new InMemoryTransactionScope());
 
     public Task<(IReadOnlyList<VendorOrder> Items, int TotalCount)> ListVendorOrdersAsync(
         Guid companyId, string? status, DateTimeOffset? from, DateTimeOffset? to, string? query, string sort,

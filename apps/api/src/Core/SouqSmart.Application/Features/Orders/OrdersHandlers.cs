@@ -69,14 +69,24 @@ public sealed class CancelOrderHandler(IOrderStore orders, IOffersStore offers, 
         {
             throw new BusinessRuleException(ErrorCodes.CancelNotAllowed);
         }
+        var now = clock.GetUtcNow();
         var items = await orders.ListOrderItemsAsync(order.Id, cancellationToken);
         foreach (var item in items)
         {
             var offerRow = await offers.FindPurchasableOfferAsync(item.SellerOfferId, cancellationToken);
             if (offerRow is null) continue;
-            await stock.TryRecordStockAsync(offerRow.Inventory, item.Quantity, InventoryTransactionType.Return, "Order cancelled", caller.UserId, "Order", order.Id, clock.GetUtcNow(), cancellationToken);
+            await stock.TryRecordStockAsync(offerRow.Inventory, item.Quantity, InventoryTransactionType.Return, "Order cancelled", caller.UserId, "Order", order.Id, now, cancellationToken);
         }
-        order.SetStatus(OrderStatus.Cancelled, clock.GetUtcNow());
+        var vendorOrders = await orders.ListVendorOrdersByOrderAsync(order.Id, cancellationToken);
+        foreach (var vendorOrder in vendorOrders)
+        {
+            if (vendorOrder.Status != VendorOrderStatus.Cancelled)
+            {
+                vendorOrder.SetStatus(VendorOrderStatus.Cancelled, now, request.Reason);
+                await orders.UpdateVendorOrderAsync(vendorOrder, cancellationToken);
+            }
+        }
+        order.SetStatus(OrderStatus.Cancelled, now);
         await orders.SaveChangesAsync(cancellationToken);
         return await new GetOrderHandler(orders, callers).Handle(new GetOrderQuery(order.Id), cancellationToken);
     }
@@ -94,14 +104,24 @@ public sealed class ExpireUnpaidOrdersHandler(IOrderStore orders, IOffersStore o
         var count = 0;
         foreach (var order in due.Take(request.BatchSize))
         {
+            var now = clock.GetUtcNow();
             var items = await orders.ListOrderItemsAsync(order.Id, cancellationToken);
             foreach (var item in items)
             {
                 var offerRow = await offers.FindPurchasableOfferAsync(item.SellerOfferId, cancellationToken);
                 if (offerRow is null) continue;
-                await stock.TryRecordStockAsync(offerRow.Inventory, item.Quantity, InventoryTransactionType.Return, "Payment window expired", null, "Order", order.Id, clock.GetUtcNow(), cancellationToken);
+                await stock.TryRecordStockAsync(offerRow.Inventory, item.Quantity, InventoryTransactionType.Return, "Payment window expired", null, "Order", order.Id, now, cancellationToken);
             }
-            order.SetStatus(OrderStatus.Cancelled, clock.GetUtcNow());
+            var vendorOrders = await orders.ListVendorOrdersByOrderAsync(order.Id, cancellationToken);
+            foreach (var vendorOrder in vendorOrders)
+            {
+                if (vendorOrder.Status != VendorOrderStatus.Cancelled)
+                {
+                    vendorOrder.SetStatus(VendorOrderStatus.Cancelled, now, "Payment window expired");
+                    await orders.UpdateVendorOrderAsync(vendorOrder, cancellationToken);
+                }
+            }
+            order.SetStatus(OrderStatus.Cancelled, now);
             await orders.SaveChangesAsync(cancellationToken);
             count++;
         }

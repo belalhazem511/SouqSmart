@@ -59,9 +59,34 @@ public sealed class UpdateVendorOrderStatusHandler(IOrderStore orders, ICallerCo
         var vo = await orders.FindVendorOrderAsync(request.Id, companyId, cancellationToken)
             ?? throw new NotFoundException(ErrorCodes.NotFound);
         var status = Enum.Parse<VendorOrderStatus>(request.Status, true);
-        vo.SetStatus(status, clock.GetUtcNow(), request.Reason);
+        if (!vo.CanTransitionTo(status))
+        {
+            throw new BusinessRuleException(ErrorCodes.Conflict);
+        }
+        var now = clock.GetUtcNow();
+        var fromStatus = vo.Status.ToString();
+        vo.SetStatus(status, now, request.Reason);
         await orders.UpdateVendorOrderAsync(vo, cancellationToken);
-        await orders.AddStatusHistoryAsync(OrderStatusHistory.ForVendorOrder(vo.Id, vo.Status.ToString(), status.ToString(), caller.UserId, request.Reason, clock.GetUtcNow()), cancellationToken);
+        await orders.AddStatusHistoryAsync(OrderStatusHistory.ForVendorOrder(vo.Id, fromStatus, status.ToString(), caller.UserId, request.Reason, now), cancellationToken);
+
+        // Recompute the parent order status in the same transaction (INV-36).
+        var parent = await orders.FindByIdAsync(vo.OrderId, cancellationToken);
+        if (parent is not null)
+        {
+            var siblings = await orders.ListVendorOrdersByOrderAsync(vo.OrderId, cancellationToken);
+            var derived = Order.DeriveStatusFromVendorOrders(
+                siblings.Select(s => s.Id == vo.Id ? vo.Status : s.Status).ToArray());
+            if (parent.Status != derived)
+            {
+                var parentFrom = parent.Status.ToString();
+                parent.SetStatus(derived, now);
+                await orders.UpdateOrderAsync(parent, cancellationToken);
+                await orders.AddStatusHistoryAsync(
+                    OrderStatusHistory.ForOrder(parent.Id, parentFrom, derived.ToString(), caller.UserId, request.Reason, now),
+                    cancellationToken);
+            }
+        }
+
         await orders.SaveChangesAsync(cancellationToken);
         return new VendorOrderSummaryDto(vo.Id, vo.VendorOrderNumber, vo.CompanyId, vo.Status.ToString(), vo.Subtotal, vo.CommissionTotal, vo.VendorPayableTotal, vo.ShippedAt, vo.DeliveredAt);
     }
