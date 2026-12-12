@@ -148,7 +148,8 @@ public sealed class OrderStore(SouqSmartDbContext db) : IOrderStore
     {
         return await db.Database.ExecuteSqlRawAsync(
             "UPDATE coupons SET redeemed_count = redeemed_count + 1 WHERE id = {0} AND (max_redemptions IS NULL OR redeemed_count < max_redemptions)",
-            couponId, cancellationToken);
+            new object[] { couponId },
+            cancellationToken);
     }
 
     public async Task<long> NextSequenceAsync(string sequence, CancellationToken cancellationToken)

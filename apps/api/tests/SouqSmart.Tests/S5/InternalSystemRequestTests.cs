@@ -23,9 +23,12 @@ public sealed class InternalSystemRequestTests
                            && typeof(IInternalSystemRequest).IsAssignableFrom(type))
             .ToArray();
 
-        internalRequests.Should().HaveCount(2);
+        internalRequests.Should().HaveCount(5);
         internalRequests.Should().Contain(typeof(ExpireReservationsCommand));
         internalRequests.Should().Contain(typeof(ExpireUnpaidOrdersCommand));
+        internalRequests.Should().Contain(typeof(ReserveStockCommand));
+        internalRequests.Should().Contain(typeof(ReleaseStockReservationCommand));
+        internalRequests.Should().Contain(typeof(ConfirmStockReservationCommand));
     }
 
     [Fact]

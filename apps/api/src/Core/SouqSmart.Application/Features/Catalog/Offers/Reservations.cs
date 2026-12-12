@@ -27,7 +27,7 @@ public sealed record ReserveStockCommand(
     Guid OfferId,
     int Quantity,
     string? IdempotencyKey,
-    TimeSpan? TimeToLive) : IRequest<ReservationDto>;
+    TimeSpan? TimeToLive) : IInternalSystemRequest, IRequest<ReservationDto>;
 
 public sealed class ReserveStockValidator : AbstractValidator<ReserveStockCommand>
 {
@@ -96,7 +96,7 @@ public sealed class ReserveStockHandler(IOffersStore offers, IStockStore stock, 
 }
 
 /// <summary>Release a hold early (a cancelled checkout). Releasing twice is a no-op.</summary>
-public sealed record ReleaseStockReservationCommand(Guid ReservationId) : IRequest<bool>;
+public sealed record ReleaseStockReservationCommand(Guid ReservationId) : IInternalSystemRequest, IRequest<bool>;
 
 public sealed class ReleaseStockReservationHandler(IStockStore stock, TimeProvider clock)
     : IRequestHandler<ReleaseStockReservationCommand, bool>
@@ -106,7 +106,7 @@ public sealed class ReleaseStockReservationHandler(IStockStore stock, TimeProvid
 }
 
 /// <summary>Confirm a hold (payment accepted). Reserving again after the TTL lost the race → `false`.</summary>
-public sealed record ConfirmStockReservationCommand(Guid ReservationId) : IRequest<bool>;
+public sealed record ConfirmStockReservationCommand(Guid ReservationId) : IInternalSystemRequest, IRequest<bool>;
 
 public sealed class ConfirmStockReservationHandler(IStockStore stock, TimeProvider clock)
     : IRequestHandler<ConfirmStockReservationCommand, bool>
