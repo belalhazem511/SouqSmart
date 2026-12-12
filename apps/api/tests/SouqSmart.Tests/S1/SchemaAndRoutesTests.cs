@@ -62,6 +62,15 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
         "wishlist_items",
         "coupons",
         "coupon_usages",
+        "orders",
+        "vendor_orders",
+        "order_items",
+        "order_status_history",
+        "payment_groups",
+        "payments",
+        "idempotency_records",
+        "shipments",
+        "shipping_rates",
     ];
 
     private static readonly string[] ExpectedRoutes =
@@ -150,6 +159,18 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
         "api/v1/wishlist",
         "api/v1/wishlist/items",
         "api/v1/wishlist/items/{itemId:guid}",
+        "api/v1/checkout/validate",
+        "api/v1/checkout/shipping-options",
+        "api/v1/checkout/confirm",
+        "api/v1/orders",
+        "api/v1/orders/{id:guid}",
+        "api/v1/orders/{id:guid}/cancel",
+        "api/v1/orders/{id:guid}/tracking",
+        "api/v1/vendor/orders",
+        "api/v1/vendor/orders/{id:guid}",
+        "api/v1/vendor/orders/{id:guid}/status",
+        "api/v1/shipping/areas",
+        "api/v1/shipments/{id:guid}/tracking",
     ];
 
     private readonly S1TestHost _host;
@@ -157,7 +178,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
     public SchemaAndRoutesTests(S1TestHost host) => _host = host;
 
     [Fact]
-    public void Model_has_exactly_the_forty_five_shipped_tables()
+    public void Model_has_exactly_the_fifty_four_shipped_tables()
     {
         using var db = CreateContext();
         var tables = db.Model.GetEntityTypes().Select(type => type.GetTableName()).OfType<string>().ToArray();
@@ -202,7 +223,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
     }
 
     [Fact]
-    public void Host_serves_exactly_the_eighty_four_shipped_routes()
+    public void Host_serves_exactly_the_ninety_six_shipped_routes()
     {
         var endpoints = _host.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()
@@ -224,10 +245,14 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
                             || route.StartsWith("api/v1/brands", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/search", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/cart", StringComparison.Ordinal)
-                            || route.StartsWith("api/v1/wishlist", StringComparison.Ordinal))
+                            || route.StartsWith("api/v1/wishlist", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/checkout", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/orders", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/shipping", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/shipments", StringComparison.Ordinal))
             .ToArray();
 
-        endpoints.Should().HaveCount(84);
+        endpoints.Should().HaveCount(96);
         endpoints.Should().BeEquivalentTo(ExpectedRoutes);
     }
 
@@ -240,9 +265,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
             .OfType<string>()
             .ToArray();
 
-        // S5 serves offers, inventory and reservations; S6+'s order and checkout routes must not appear.
-        routes.Should().NotContain(route => route.StartsWith("api/v1/orders", StringComparison.Ordinal));
-        routes.Should().NotContain(route => route.StartsWith("api/v1/checkout", StringComparison.Ordinal));
+        // S7 serves orders and checkout; later slices must not appear.
         routes.Should().NotContain(route => route.StartsWith("api/v1/quotations", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/reviews", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/payments", StringComparison.Ordinal));

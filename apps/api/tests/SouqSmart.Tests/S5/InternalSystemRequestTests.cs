@@ -2,6 +2,7 @@ using System.Reflection;
 using Microsoft.AspNetCore.Mvc;
 using SouqSmart.Application.Common.Authorization;
 using SouqSmart.Application.Features.Catalog.Offers;
+using SouqSmart.Application.Features.Orders;
 
 namespace SouqSmart.Tests.S5;
 
@@ -22,9 +23,9 @@ public sealed class InternalSystemRequestTests
                            && typeof(IInternalSystemRequest).IsAssignableFrom(type))
             .ToArray();
 
-        internalRequests.Should().ContainSingle()
-            .Which.Should().Be<ExpireReservationsCommand>(
-                "a new internal request needs this guard updated on purpose");
+        internalRequests.Should().HaveCount(2);
+        internalRequests.Should().Contain(typeof(ExpireReservationsCommand));
+        internalRequests.Should().Contain(typeof(ExpireUnpaidOrdersCommand));
     }
 
     [Fact]

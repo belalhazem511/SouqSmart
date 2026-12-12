@@ -49,8 +49,8 @@ public sealed class CatalogConstraintTests(PostgresFixture fixture)
             .ToListAsync();
 
         // One migration per slice: S1 (two), S2, S3, S4, the RLS hardening and S5.
-        applied.Should().HaveCount(8);
-        applied[^1].Should().EndWith("CartWishlistAndCoupons");
+        applied.Should().HaveCount(9);
+        applied[^1].Should().EndWith("OrdersAndFulfilment");
     }
 
     [Fact]
