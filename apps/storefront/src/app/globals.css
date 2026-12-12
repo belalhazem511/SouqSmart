@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@souq-smart/ui/tokens.css";
 @import "../styles/tokens.css";
 @import "../styles/typography.css";
 
@@ -79,17 +80,9 @@ svg {
   touch-action: manipulation;
 }
 
-:where(button, a, input, select, textarea):focus-visible {
-  outline-offset: 3px;
-}
-
 @media (hover: hover) and (pointer: fine) {
   a,
   button {
     -webkit-tap-highlight-color: transparent;
   }
 }
-
-/* Keyboard affordances are consistent across every route. */
-:where(button, a, input, select, textarea):focus-visible { outline-color: var(--ss-color-focus); }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

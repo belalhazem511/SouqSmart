@@ -25,9 +25,7 @@ export function createApiClient(baseUrl: string): ApiClient {
     options: ApiRequestOptions = {},
   ): Promise<TResponse> {
     const normalizedPath = path.replace(/^\/+/, "");
-    const url = normalizedBaseUrl
-      ? `${normalizedBaseUrl}/${normalizedPath}`
-      : `/${normalizedPath}`;
+    const url = normalizedBaseUrl ? `${normalizedBaseUrl}/${normalizedPath}` : `/${normalizedPath}`;
 
     const headers = new Headers(options.headers);
 
@@ -40,9 +38,7 @@ export function createApiClient(baseUrl: string): ApiClient {
     let payload: unknown = undefined;
 
     if (response.status !== 204) {
-      payload = contentType.includes("json")
-        ? await response.json()
-        : await response.text();
+      payload = contentType.includes("json") ? await response.json() : await response.text();
     }
 
     if (!response.ok) {

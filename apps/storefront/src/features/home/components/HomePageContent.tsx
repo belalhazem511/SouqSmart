@@ -17,23 +17,23 @@ export function HomePageContent({ searchTerm }: HomePageContentProps) {
       <HeroBanner />
 
       <div className={styles.homeSections}>
-        <ScrollReveal delay={0.04}>
+        <ScrollReveal delay={0.06}>
           <CompanySection />
         </ScrollReveal>
 
-        <ScrollReveal delay={0.06}>
+        <ScrollReveal delay={0.1}>
           <BrandSection />
         </ScrollReveal>
 
-        <ScrollReveal delay={0.08}>
+        <ScrollReveal delay={0.14}>
           <CategorySection />
         </ScrollReveal>
 
         <div className={styles.featuredLayout}>
-          <ScrollReveal className={styles.assistanceReveal} delay={0.04}>
+          <ScrollReveal className={styles.assistanceReveal} delay={0.06}>
             <AssistanceCard />
           </ScrollReveal>
-          <ScrollReveal className={styles.productsReveal} delay={0.08}>
+          <ScrollReveal className={styles.productsReveal} delay={0.12}>
             <FeaturedProductsSection searchTerm={searchTerm} />
           </ScrollReveal>
         </div>

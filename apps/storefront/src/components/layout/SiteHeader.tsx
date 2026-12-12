@@ -107,7 +107,7 @@ export function SiteHeader({ isMenuOpen, onMenuClick }: SiteHeaderProps) {
           <ChevronDown size={16} />
         </Link>
 
-        <Link href="/cart" className={styles.headerIconButton} aria-label={t("cart", { count: cartCount })} title={t("cart")}>
+        <Link href="/cart" className={styles.headerIconButton} aria-label={t("cart", { count: cartCount })} title={t("cart", { count: cartCount })}>
           <ShoppingCart size={21} />
           {cartCount > 0 && <span key={cartCount} className={styles.cartCountBadge}>{cartCount > 99 ? "99+" : cartCount}</span>}
         </Link>

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": ["**/*.css"],
   "types": "./src/index.ts",
   "exports": {
     ".": {
@@ -15,7 +15,8 @@
       "types": "./src/button.tsx",
       "import": "./src/button.tsx",
       "default": "./src/button.tsx"
-    }
+    },
+    "./tokens.css": "./styles/tokens.css"
   },
   "peerDependencies": {
     "react": "^19.0.0",

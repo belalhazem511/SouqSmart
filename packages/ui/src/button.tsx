@@ -19,12 +19,6 @@ export function Button({
   const classes = [styles.button, className].filter(Boolean).join(" ");
 
   return (
-    <button
-      className={classes}
-      data-size={size}
-      data-variant={variant}
-      type={type}
-      {...props}
-    />
+    <button className={classes} data-size={size} data-variant={variant} type={type} {...props} />
   );
 }

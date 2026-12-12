@@ -66,7 +66,7 @@ export const productPreviews: ProductPreview[] = [
     slug: "rgb-smart-bulb-10w",
     brand: "SONOFF",
     price: 399,
-    image: "/images/home/products/bulb.webp",
+    image: "/images/products/rgb-bulb.svg",
     category: "lighting",
   },
   {
@@ -74,7 +74,7 @@ export const productPreviews: ProductPreview[] = [
     slug: "indoor-camera-2k",
     brand: "Aqara",
     price: 1999,
-    image: "/images/home/products/camera.webp",
+    image: "/images/products/indoor-camera.svg",
     category: "security",
   },
   {
@@ -82,7 +82,7 @@ export const productPreviews: ProductPreview[] = [
     slug: "smart-door-lock",
     brand: "Aqara",
     price: 5250,
-    image: "/images/home/products/lock.webp",
+    image: "/images/products/smart-lock.svg",
     category: "security",
   },
 ];
