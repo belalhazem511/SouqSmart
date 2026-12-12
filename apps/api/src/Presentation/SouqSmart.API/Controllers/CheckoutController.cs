@@ -13,17 +13,17 @@ namespace SouqSmart.API.Controllers;
 public sealed class CheckoutController(IMediator mediator) : ControllerBase
 {
     [HttpPost("validate")]
-    [EnableRateLimiting(RateLimitPolicies.AuthenticatedWrite)]
+    [EnableRateLimiting(RateLimitPolicies.Checkout)]
     public async Task<ActionResult<CheckoutValidationDto>> Validate(ValidateCheckoutRequest request, CancellationToken cancellationToken) =>
         Ok(await mediator.Send(new ValidateCheckoutCommand(request.AddressId, request.PaymentMethod, request.CouponCode), cancellationToken));
 
     [HttpPost("shipping-options")]
-    [EnableRateLimiting(RateLimitPolicies.AuthenticatedWrite)]
+    [EnableRateLimiting(RateLimitPolicies.Checkout)]
     public async Task<ActionResult<IReadOnlyList<ShippingOptionDto>>> ShippingOptions(ShippingOptionsRequest request, CancellationToken cancellationToken) =>
         Ok(await mediator.Send(new ShippingOptionsCommand(request.AddressId, request.CartItemIds), cancellationToken));
 
     [HttpPost("confirm")]
-    [EnableRateLimiting(RateLimitPolicies.AuthenticatedWrite)]
+    [EnableRateLimiting(RateLimitPolicies.Checkout)]
     public async Task<ActionResult<CheckoutConfirmationDto>> Confirm(
         ConfirmCheckoutRequest request,
         [FromHeader(Name = "Idempotency-Key")] string idempotencyKey,

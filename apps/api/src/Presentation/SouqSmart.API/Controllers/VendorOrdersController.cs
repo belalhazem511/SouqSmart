@@ -26,7 +26,7 @@ public sealed class VendorOrdersController(IMediator mediator) : ControllerBase
         Ok(await mediator.Send(new GetVendorOrderQuery(id), cancellationToken));
 
     [HttpPatch("{id:guid}/status")]
-    [EnableRateLimiting(RateLimitPolicies.AuthenticatedWrite)]
+    [EnableRateLimiting(RateLimitPolicies.OrderWrite)]
     public async Task<ActionResult<VendorOrderSummaryDto>> UpdateStatus(Guid id, UpdateVendorOrderStatusRequest request, CancellationToken cancellationToken) =>
         Ok(await mediator.Send(new UpdateVendorOrderStatusCommand(id, request.Status, request.Reason), cancellationToken));
 }

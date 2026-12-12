@@ -26,7 +26,7 @@ public sealed class OrdersController(IMediator mediator) : ControllerBase
         Ok(await mediator.Send(new GetOrderQuery(id), cancellationToken));
 
     [HttpPost("{id:guid}/cancel")]
-    [EnableRateLimiting(RateLimitPolicies.AuthenticatedWrite)]
+    [EnableRateLimiting(RateLimitPolicies.OrderWrite)]
     public async Task<ActionResult<OrderDetailDto>> Cancel(Guid id, CancelOrderRequest? request, CancellationToken cancellationToken) =>
         Ok(await mediator.Send(new CancelOrderCommand(id, request?.Reason), cancellationToken));
 

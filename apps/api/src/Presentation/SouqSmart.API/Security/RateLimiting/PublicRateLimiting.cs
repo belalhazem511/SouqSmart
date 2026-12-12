@@ -20,6 +20,10 @@ public static partial class RateLimitPolicies
     public const string CartWrite = "cart-write";
 
     public const string CouponApply = "coupon-apply";
+
+    public const string Checkout = "checkout";
+
+    public const string OrderWrite = "order-write";
 }
 
 public static class PublicRateLimiting
@@ -76,6 +80,24 @@ public static class PublicRateLimiting
                 return RateLimitPartition.GetTokenBucketLimiter(
                     "coupon:" + PartitionKeyForCaller(context, limits.TrustForwardedFor),
                     _ => AuthRateLimiting.Bucket(limits.Enabled, limits.CouponApply));
+            });
+
+            options.AddPolicy<string>(RateLimitPolicies.Checkout, context =>
+            {
+                var limits = Limits(context);
+
+                return RateLimitPartition.GetTokenBucketLimiter(
+                    "checkout:" + PartitionKeyForCaller(context, limits.TrustForwardedFor),
+                    _ => AuthRateLimiting.Bucket(limits.Enabled, limits.Checkout));
+            });
+
+            options.AddPolicy<string>(RateLimitPolicies.OrderWrite, context =>
+            {
+                var limits = Limits(context);
+
+                return RateLimitPartition.GetTokenBucketLimiter(
+                    "order-write:" + PartitionKeyForCaller(context, limits.TrustForwardedFor),
+                    _ => AuthRateLimiting.Bucket(limits.Enabled, limits.OrderWrite));
             });
 
             // The fallback is per caller, not global, so one busy client cannot throttle everyone.
