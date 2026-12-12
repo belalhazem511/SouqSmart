@@ -82,4 +82,14 @@ public static class ErrorCodes
     public const string OfferNotActive = "OFFER_NOT_ACTIVE";
     public const string PriceChanged = "PRICE_CHANGED";
     public const string OutOfStock = "OUT_OF_STOCK";
+
+    // Checkout, orders and fulfilment (S7).
+    public const string CancelNotAllowed = "CANCEL_NOT_ALLOWED";
+    public const string OrderAlreadyPaid = "ORDER_ALREADY_PAID";
+    public const string PaymentMethodUnavailable = "PAYMENT_METHOD_UNAVAILABLE";
+    public const string ShippingUnavailable = "SHIPPING_UNAVAILABLE";
+    public const string AreaNotCovered = "AREA_NOT_COVERED";
+    public const string IdempotencyKeyReused = "IDEMPOTENCY_KEY_REUSED";
+    public const string IdempotencyInProgress = "IDEMPOTENCY_IN_PROGRESS";
+    public const string PaymentAmountMismatch = "PAYMENT_AMOUNT_MISMATCH";
 }

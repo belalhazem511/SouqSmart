@@ -106,6 +106,7 @@ public sealed class InventoryTransactionConfiguration : IEntityTypeConfiguration
         builder.Property(x => x.Type).HasColumnName("type").HasConversion<string>().HasMaxLength(20).IsRequired();
         builder.Property(x => x.QuantityDelta).HasColumnName("quantity_delta").IsRequired();
         builder.Property(x => x.QuantityAfter).HasColumnName("quantity_after").IsRequired();
+        builder.Property(x => x.QuantityReleased).HasColumnName("quantity_released").HasDefaultValue(0);
         builder.Property(x => x.ReferenceType).HasColumnName("reference_type").HasMaxLength(40);
         builder.Property(x => x.ReferenceId).HasColumnName("reference_id");
         builder.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(500);

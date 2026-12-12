@@ -69,6 +69,14 @@ public static class ErrorMessages
             [ErrorCodes.OfferNotActive] = "This offer is not available for purchase.",
             [ErrorCodes.OutOfStock] = "There is not enough stock for this quantity.",
             [ErrorCodes.PriceChanged] = "The price of this offer changed; review the new price.",
+            [ErrorCodes.CancelNotAllowed] = "This order cannot be cancelled in its current state.",
+            [ErrorCodes.OrderAlreadyPaid] = "This order has already been paid.",
+            [ErrorCodes.PaymentMethodUnavailable] = "This payment method is not available.",
+            [ErrorCodes.ShippingUnavailable] = "Shipping is not available for this cart.",
+            [ErrorCodes.AreaNotCovered] = "No shipping rate covers this area.",
+            [ErrorCodes.IdempotencyKeyReused] = "The same idempotency key was used with a different request.",
+            [ErrorCodes.IdempotencyInProgress] = "A request with this idempotency key is still running.",
+            [ErrorCodes.PaymentAmountMismatch] = "The declared amount does not match the amount due.",
         },
         [ArabicLocale] = new()
         {
@@ -130,6 +138,14 @@ public static class ErrorMessages
             [ErrorCodes.OfferNotActive] = "هذا العرض غير متاح للشراء.",
             [ErrorCodes.OutOfStock] = "لا يوجد مخزون كافٍ لهذه الكمية.",
             [ErrorCodes.PriceChanged] = "تغير سعر هذا العرض؛ راجع السعر الجديد.",
+            [ErrorCodes.CancelNotAllowed] = "لا يمكن إلغاء هذا الطلب في حالته الحالية.",
+            [ErrorCodes.OrderAlreadyPaid] = "هذا الطلب مدفوع بالفعل.",
+            [ErrorCodes.PaymentMethodUnavailable] = "طريقة الدفع هذه غير متاحة.",
+            [ErrorCodes.ShippingUnavailable] = "الشحن غير متاح لهذه السلة.",
+            [ErrorCodes.AreaNotCovered] = "لا توجد تعرفة شحن تغطي هذه المنطقة.",
+            [ErrorCodes.IdempotencyKeyReused] = "استُخدم نفس مفتاح الطلب مع طلب مختلف.",
+            [ErrorCodes.IdempotencyInProgress] = "لا يزال طلب بنفس مفتاح الطلب قيد التنفيذ.",
+            [ErrorCodes.PaymentAmountMismatch] = "المبلغ المُصرَّح به لا يطابق المبلغ المستحق.",
         },
     };
 
