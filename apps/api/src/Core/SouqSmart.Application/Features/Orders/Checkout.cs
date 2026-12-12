@@ -152,6 +152,7 @@ public sealed class ConfirmCheckoutValidator : AbstractValidator<ConfirmCheckout
 public sealed class ConfirmCheckoutHandler(
     ICartStore carts,
     IOrderStore orders,
+    IIdentityStore identity,
     IMediator mediator,
     ICallerContextAccessor callers,
     TimeProvider clock) : IRequestHandler<ConfirmCheckoutCommand, CheckoutConfirmationDto>
@@ -275,7 +276,8 @@ public sealed class ConfirmCheckoutHandler(
         var order = Order.Create(
             orderNumber,
             caller.UserId,
-            caller.UserId, // placeholder profile id
+            (await identity.FindCustomerProfileAsync(caller.UserId, cancellationToken)
+                ?? throw new BusinessRuleException(ErrorCodes.NotFound)).Id,
             "EGP",
             subtotal,
             discount,
