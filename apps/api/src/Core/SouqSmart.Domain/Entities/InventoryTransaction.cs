@@ -25,8 +25,9 @@ public sealed class InventoryTransaction : AuditableEntity
     /// <summary>On-hand after the operation — what the reconciliation query checks.</summary>
     public int QuantityAfter { get; private set; }
 
-    /// <summary>Units freed by a `Release` row (S7). Zero for every other row type.</summary>
-    public int QuantityReleased { get; private set; }
+    /// <summary>Units freed by a `Release` row (S7). Null for legacy rows written before S7;
+    /// zero for every other row type written after S7.</summary>
+    public int? QuantityReleased { get; private set; }
 
     public string? ReferenceType { get; private set; }
 
