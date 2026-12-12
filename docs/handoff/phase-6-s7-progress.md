@@ -101,3 +101,11 @@ the commit boundaries for checkout, orders and fulfilment.
 Co-Authored-By: Codebuff <noreply@codebuff.com>
 EOF
 git log --oneline -1
+## 4. Final state (2026-12-12)
+
+- Commits: schema `34f0374`, endpoints `f46b51e`, wishlist card `aa3c9d3`, expiry job `f422e25`, guards `9e78d15`, internal stock commands `2626ae9`, rate limits `d7fa40a`, profile fix `a469c47`, tests `b84e118`, docs commit with the handoff.
+- Gate on a fresh PG 16.4 cluster: build **0 warnings / 0 errors**, suite **363/363 twice** (65 database), `has-pending-model-changes` clean.
+- Extended smoke: checkout confirm returned order `SS-2026-2`, grand total 23.75, one vendor order; GET routes 200.
+- Server stopped; temp files removed.
+- `phase-6-s7-implementation.md` written; `docs/handoff/README.md` row 6.6 added; **S8 not started**.
+- NOT verified: idempotency/coupon-cap/order-number/cancel-vs-expiry/deadlock concurrency proofs; shipping-areas anonymous access.
