@@ -254,6 +254,8 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
                             || route.StartsWith("api/v1/admin/products", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/admin/brand-requests", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/admin/category-requests", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/admin/payments", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/admin/settlements", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/compatibility", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/files", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/products", StringComparison.Ordinal)

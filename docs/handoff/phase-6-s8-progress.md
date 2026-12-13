@@ -98,3 +98,14 @@ tracking, `84de8e7`). Tests now **413** (80 database).
 | Commit | Scope | Build | Tests |
 |---|---|---|---|
 | `42e196f` | domain + application + infrastructure: payment state machine, ledger, settlement, invoice, HMAC verifier, migration `20261213135040_FinanceAndSettlements` (4 tables + RLS, 2 sequences) | 0/0 | database proofs 7/7 (real PG) |
+| `6ba1a7c` | progress doc: first commit recorded | n/a | n/a |
+| `d02d12a` | presentation: 12 finance routes, rate limits, retention worker, COD capture wiring | 0/0 | HTTP access + ownership 8/8 |
+| `e644f82` | tests: 7 database proofs, S8 HTTP tests, schema guard 58 tables / 108 routes | 0/0 | full suite 428/428 (twice) |
+| (this commit) | test fixtures: admin finance routes in the route filter, migration count 11, S7 provider registers the finance store | 0/0 | 428/428 twice, `has-pending-model-changes` clean |
+
+Mutation proofs (each protection disabled, the named test FAILED, restored, suite green):
+
+| Protection | Mutation | Failing test |
+|---|---|---|
+| Webhook replay guard (`Webhooks.cs`) | `if (seen is not null)` → `if (false && seen is not null)` | `A_replayed_webhook_applies_once_and_a_late_capture_is_recorded_not_applied` |
+| Paid transition guard (`FinanceStore.TryMarkPaymentPaidAsync`) | status condition removed from the `UPDATE` | `Twenty_concurrent_confirmations_write_one_transition_one_ledger_row_and_one_audit` (19 winners) |

@@ -496,6 +496,7 @@ public sealed class CheckoutConcurrencyTests(PostgresFixture fixture)
         services.AddScoped<IStockStore, StockStore>();
         services.AddScoped<IIdentityStore, IdentityStore>();
         services.AddScoped<ICompanyStore, CompanyStore>();
+        services.AddScoped<IFinanceStore, FinanceStore>();
         services.AddScoped<ICallerContextAccessor>(_ => new NullCaller());
         services.AddSingleton<TimeProvider>(new FixedClock(now));
         services.AddSingleton<ICheckoutFaultInjector>(new NullCheckoutFaultInjector());
@@ -600,6 +601,7 @@ public sealed class CheckoutConcurrencyTests(PostgresFixture fixture)
         services.AddScoped<IStockStore, StockStore>();
         services.AddScoped<IIdentityStore, IdentityStore>();
         services.AddScoped<ICompanyStore, CompanyStore>();
+        services.AddScoped<IFinanceStore, FinanceStore>();
         services.AddScoped<ICallerContextAccessor>(_ => new FixedCaller(userId, companyId));
         services.AddSingleton<TimeProvider>(new FixedClock(now));
         services.AddSingleton(fault ?? new NullCheckoutFaultInjector());
