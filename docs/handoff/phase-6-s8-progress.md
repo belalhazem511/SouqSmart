@@ -55,3 +55,40 @@ idempotent `(provider, provider_reference)` replay. No real provider.
 1. Run the extended S7 HTTP smoke (see `phase-6-s7-hardening.md` §9) and paste the redacted output.
 2. Mark S7 COMPLETE if it passes; fix any defect with a failing test first.
 3. Start S8 with the migration + domain, one commit, then handlers, controllers, proofs, docs.
+
+## PART 1b — authorization sweep over all 96 served routes (DONE)
+
+Method: every controller read against its handler, then one HTTP test per resource family that takes an
+id, with the caller signed in but not the owner. New file: `tests/SouqSmart.Tests/Authorization/AuthorizationSweepTests.cs`
+(5 tests). Result: **no new hole**; every protection the sweep required was already in the handler. The
+one hole this task started from (any signed-in user could read any shipment) was fixed in `84de8e7`.
+
+| Route family | Who may call | Ownership rule | Non-owner proof | Anonymous | Wrong role |
+|---|---|---|---|---|---|
+| `auth/*` (13) | public, except me/logout/2fa/recover | own session only | `AuthenticationFlowTests`, `TwoFactorEnrollmentTests` | `AuthorizationTests` | staff/role matrix |
+| `account/profile`, `switch-role`, `deactivate` | any session | self | n/a (no id) | `AuthorizationTests` | `AuthorizationTests` (staff cannot switch) |
+| `account/addresses*` (5) | Customer session | address belongs to the caller's profile | `AuthorizationTests.A_customer_cannot_read_another_customers_address` (PATCH 404, list empty) | `AuthorizationTests` | `AddressWrite` permission |
+| `notifications`, `{id}/read` | any session | notification row belongs to caller | `AuthorizationTests.Notifications_are_scoped...` (foreign id 404) | `AuthorizationTests` | permission |
+| `companies`, `{id}`, `{id}/products` | anonymous | public, approved only | `CompanyAdminTests` (in-review 404) | public by design | n/a |
+| `vendor/profile`, `documents`, `application*` (5) | Vendor membership | active membership company only | `VendorOnboardingTests`, `CompanyAdminTests` | `AuthorizationTests` | S5/S6 role tests |
+| `admin/companies*` (5) | Admin | global admin capability | `CompanyAdminTests` | `AuthorizationTests` | `CompanyAdminTests` 403 + sweep matrix |
+| `files/uploads`, `{id}/complete`, `{id}` (3) | session | asset owner | `FileAssetTests.A_file_of_another_user_is_404` | `AuthorizationTests` | 503 until OD-25 |
+| catalog public (`products*`, `categories*`, `brands*`, `search`, `compatibility`) | anonymous | public rows only | public by design | public | n/a |
+| `vendor/products*`, `offers*`, `inventory*`, `selling-status` (10) | Vendor membership | rows scoped to active company; approved + unpaused to write | `VendorProductTests` (foreign PATCH 404, same body as missing), `VendorOfferHttpSecurityTests`, `VendorInventoryHttpSecurityTests` | `S5RouteAccessTests` | `S5RouteAccessTests` (customer 403) |
+| `vendor/import*`, `brand-requests`, `category-requests` (4) | Vendor membership | own company rows | `ProductImportTests`, `BrandCategoryRequestTests` | S5 matrix | S5 matrix |
+| `admin/products*`, `admin/brand-requests*`, `admin/category-requests*` (9) | Admin | global admin capability | `AdminProductTests`, `BrandCategoryRequestTests` | `AuthorizationTests`/S4 helpers | `AdminProductTests` 403, sweep matrix |
+| `cart`, `cart/items*`, `merge`, `apply-coupon`, `coupon` (7) | session or guest token | line belongs to the caller's cart (user) or the token's cart (guest) | **new** `Another_customers_cart_line_is_not_found_for_patch_and_survives_a_delete`, **new** `A_signed_in_caller_cannot_touch_another_browsers_guest_cart` | `S6RouteAccessTests` | `S6RouteAccessTests` (staff) |
+| `wishlist*` (3) | session | row owner | `WishlistHttpTests.A_foreign_wishlist_row...` | `S6RouteAccessTests` | `S6RouteAccessTests` |
+| `checkout/validate`, `shipping-options`, `confirm` (3) | session | own cart, one conversion | `S7CrossOwnerTests` | `S7RouteAccessTests` | checkout permission |
+| `orders`, `{id}`, `cancel`, `tracking` (4) | session (buyer) | order buyer only | `S7CrossOwnerTests.Another_customer_cannot_read_track_or_cancel_an_order` | `S7RouteAccessTests` | permission |
+| `vendor/orders`, `{id}`, `{id}/status` (3) | Vendor membership | vendor order company = membership company | `S7CrossOwnerTests.Another_company_cannot_read_or_update_a_vendor_order` | `S7RouteAccessTests` | `S5RouteAccessTests` |
+| `shipping/areas` | anonymous | service areas only | public by design | 200 by design | n/a |
+| `shipments/{id}/tracking` | session | shipment buyer or owning company | `S7CrossOwnerTests` (other customer), **new** `Another_company_cannot_track_a_shipment_it_does_not_own` | `S7RouteAccessTests` | n/a (buyer+company) |
+
+Body-id sweep: `offerId` (public offer), `productId`/`variantId` (public catalog), `addressId` (path),
+file asset id (path). The only body-supplied id that could point at another tenant is `variantId` on
+`POST /vendor/products/{productId}/offers`; **new** `A_foreign_variant_cannot_be_attached_to_an_owned_product`
+proves the pair is resolved inside the company scope (404/409, never a write).
+
+Holes found and fixed in this sweep: **0**. Holes found by the earlier work in this task: **1** (shipment
+tracking, `84de8e7`). Tests now **413** (80 database).
