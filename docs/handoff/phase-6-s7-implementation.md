@@ -7,11 +7,11 @@ Date: 2026-12-12 · Branch: `backend-implementation` · Status: **COMPLETE (S7)*
 | Field | Value |
 |---|---|
 | Phase | 6 — S7 checkout, orders and fulfilment |
-| Status | COMPLETE. Twelve routes delivered, nine tables in one migration, real-API smoke run green |
+| Status | COMPLETE, then HARDENED in 6.7: the concurrency proofs exist and pass; the extended HTTP smoke is still NOT VERIFIED (see `phase-6-s7-hardening.md`) |
 | Slice authority | `docs/backend/04-implementation-slices.md` §S7: 12 routes, 9 tables, one migration `OrdersAndFulfilment` |
 | Commits | `34f0374` schema · `f46b51e` endpoints · `aa3c9d3` wishlist card · `f422e25` expiry job · `9e78d15` guards · `2626ae9` internal stock commands · `d7fa40a` rate limits · `a469c47` profile fix · `b84e118` tests · the docs commit carrying this file |
 | Base | `2c2b955` (S6 closed) — 360 tests, 84 routes, 45 tables, 8 migrations |
-| Totals now | **96 routes**, **54 tables**, **9 migrations**, **363 tests** (65 database), build **0 warnings / 0 errors** |
+| Totals now | **96 routes**, **54 tables**, **10 migrations**, **403 tests** (80 database), build **0 warnings / 0 errors** |
 
 ## 2. Objective and acceptance criteria
 
