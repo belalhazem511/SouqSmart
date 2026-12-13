@@ -135,7 +135,10 @@ public sealed class CheckoutConcurrencyTests(PostgresFixture fixture)
             ConfirmAsync(second.UserId, "last-unit-b", 25m));
 
         attempts.Count(attempt => attempt.Ok).Should().Be(1);
-        attempts.Single(attempt => !attempt.Ok).Code.Should().Be(ErrorCodes.InsufficientStock);
+
+        // The checkout contract has one stock code (docs/backend/contracts/cart-checkout.md,
+        // RACE-01): the loser is told the stock is gone, never which internal path lost the race.
+        attempts.Single(attempt => !attempt.Ok).Code.Should().Be(ErrorCodes.OutOfStock);
 
         await using var db = fixture.CreateContext();
         var inventory = await db.Inventories.AsNoTracking().SingleAsync(row => row.Id == offer.InventoryId);

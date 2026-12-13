@@ -11,5 +11,8 @@
 # merge (RACE-16) + 1 real-handler response equality + 1 owner-scoped wishlist), S7 = 15
 # (checkout idempotency, cart single-conversion, last-unit race, coupon cap and per-user cap,
 # order numbers, deadlock, fault injection, cancel-vs-expiry, vendor transition race, an illegal
-# transition, response equality, the payment-window worker and its crash-mid-batch recovery).
-80
+# transition, response equality, the payment-window worker and its crash-mid-batch recovery),
+# S8 = 7 (one capture out of twenty, one payment out of twenty initiations, webhook replay and a
+# late capture, paid/expired payment windows, the retention job, the settlement formula and the
+# refund cap).
+87

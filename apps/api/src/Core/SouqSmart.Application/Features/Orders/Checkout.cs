@@ -226,7 +226,20 @@ public sealed class ConfirmCheckoutHandler(
                 throw new BusinessRuleException(ErrorCodes.PriceChanged);
             }
 
-            var reservation = await mediator.Send(new ReserveStockCommand(row.Offer.Id, item.Quantity, item.Id.ToString(), null), cancellationToken);
+            // The hold has its own internal code for "the conditional update found fewer units".
+            // The checkout contract has one stock code (409 OUT_OF_STOCK), so a caller never learns
+            // which of the two paths lost the race: the read above, or the conditional update here.
+            ReservationDto reservation;
+            try
+            {
+                reservation = await mediator.Send(
+                    new ReserveStockCommand(row.Offer.Id, item.Quantity, item.Id.ToString(), null), cancellationToken);
+            }
+            catch (BusinessRuleException exception) when (exception.Code == ErrorCodes.InsufficientStock)
+            {
+                throw new BusinessRuleException(ErrorCodes.OutOfStock);
+            }
+
             reservationIds.Add(reservation.Id);
 
             var lineTotal = Math.Round(row.Offer.Price * item.Quantity, 2, MidpointRounding.AwayFromZero);
