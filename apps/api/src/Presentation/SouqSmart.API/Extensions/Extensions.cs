@@ -72,6 +72,10 @@ public static class Extensions
         services.AddHostedService<HostedServices.ReservationExpiryService>();
         services.AddHostedService<HostedServices.PaymentWindowExpiryService>();
 
+        services.Configure<HostedServices.IdempotencyCleanupOptions>(
+            configuration.GetSection(HostedServices.IdempotencyCleanupOptions.SectionName));
+        services.AddHostedService<HostedServices.IdempotencyCleanupService>();
+
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
 

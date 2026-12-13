@@ -186,6 +186,10 @@ public class GlobalExceptionHandlingMiddleware(RequestDelegate next)
         [ErrorCodes.IdempotencyKeyReused] = StatusCodes.Status409Conflict,
         [ErrorCodes.IdempotencyInProgress] = StatusCodes.Status409Conflict,
         [ErrorCodes.PaymentAmountMismatch] = StatusCodes.Status409Conflict,
+        [ErrorCodes.RefundExceedsCaptured] = StatusCodes.Status409Conflict,
+        [ErrorCodes.WebhookSignatureInvalid] = StatusCodes.Status401Unauthorized,
+        [ErrorCodes.PdfNotAvailable] = StatusCodes.Status404NotFound,
+        [ErrorCodes.SettlementPeriodExists] = StatusCodes.Status409Conflict,
     };
 
     private static int MapStatus(AppException exception) => exception switch

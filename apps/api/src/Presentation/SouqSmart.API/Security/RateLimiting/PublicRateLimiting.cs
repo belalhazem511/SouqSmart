@@ -24,6 +24,10 @@ public static partial class RateLimitPolicies
     public const string Checkout = "checkout";
 
     public const string OrderWrite = "order-write";
+
+    public const string PaymentWrite = "payment-write";
+
+    public const string Webhook = "webhook";
 }
 
 public static class PublicRateLimiting
@@ -98,6 +102,28 @@ public static class PublicRateLimiting
                 return RateLimitPartition.GetTokenBucketLimiter(
                     "order-write:" + PartitionKeyForCaller(context, limits.TrustForwardedFor),
                     _ => AuthRateLimiting.Bucket(limits.Enabled, limits.OrderWrite));
+            });
+
+            options.AddPolicy<string>(RateLimitPolicies.PaymentWrite, context =>
+            {
+                var limits = Limits(context);
+
+                return RateLimitPartition.GetTokenBucketLimiter(
+                    "payment:" + PartitionKeyForCaller(context, limits.TrustForwardedFor),
+                    _ => AuthRateLimiting.Bucket(limits.Enabled, limits.PaymentWrite));
+            });
+
+            options.AddPolicy<string>(RateLimitPolicies.Webhook, context =>
+            {
+                var limits = Limits(context);
+
+                // The provider segment is matched by the handler against configuration; here it only
+                // partitions the bucket, so a flood from one provider leaves the others untouched.
+                var provider = context.Request.RouteValues["provider"]?.ToString() ?? "unknown";
+
+                return RateLimitPartition.GetTokenBucketLimiter(
+                    "webhook:" + provider + ":" + AuthRateLimiting.PartitionKeyForAddress(context, limits.TrustForwardedFor),
+                    _ => AuthRateLimiting.Bucket(limits.Enabled, limits.Webhook));
             });
 
             // The fallback is per caller, not global, so one busy client cannot throttle everyone.

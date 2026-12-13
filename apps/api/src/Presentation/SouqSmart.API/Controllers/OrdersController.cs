@@ -33,6 +33,16 @@ public sealed class OrdersController(IMediator mediator) : ControllerBase
     [HttpGet("{id:guid}/tracking")]
     public async Task<ActionResult<OrderTrackingDto>> Tracking(Guid id, CancellationToken cancellationToken) =>
         Ok(await mediator.Send(new OrderTrackingQuery(id), cancellationToken));
+
+    [HttpGet("{id:guid}/invoices")]
+    public async Task<ActionResult<PaginatedResponse<SouqSmart.Application.Features.Finance.InvoiceDto>>> Invoices(
+        Guid id,
+        [FromQuery] int pageIndex = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default) =>
+        Ok(await mediator.Send(
+            new SouqSmart.Application.Features.Finance.GetOrderInvoicesQuery(id, pageIndex, pageSize),
+            cancellationToken));
 }
 
 public sealed record CancelOrderRequest(string? Reason);
