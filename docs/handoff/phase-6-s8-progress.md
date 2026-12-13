@@ -92,3 +92,9 @@ proves the pair is resolved inside the company scope (404/409, never a write).
 
 Holes found and fixed in this sweep: **0**. Holes found by the earlier work in this task: **1** (shipment
 tracking, `84de8e7`). Tests now **413** (80 database).
+
+## Commit log (S8, this branch)
+
+| Commit | Scope | Build | Tests |
+|---|---|---|---|
+| `42e196f` | domain + application + infrastructure: payment state machine, ledger, settlement, invoice, HMAC verifier, migration `20261213135040_FinanceAndSettlements` (4 tables + RLS, 2 sequences) | 0/0 | database proofs 7/7 (real PG) |
