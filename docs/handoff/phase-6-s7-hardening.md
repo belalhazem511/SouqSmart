@@ -1,17 +1,18 @@
 # Phase 6.7 — S7 hardening
 
-Date: 2026-12-13 · Branch: `backend-implementation` · Status: **HARDENED — every concurrency proof
-verified on PostgreSQL; the scripted HTTP smoke run was NOT executed** · Next phase: **S8 (not started)**
+Date: 2026-12-13 · Branch: `backend-implementation` · Status: **COMPLETE — every concurrency proof
+verified on PostgreSQL and the extended HTTP smoke run against a real API and a real database passed on
+2026-12-13** · Next phase: **S8**
 
 ## 1. Phase identity and status
 
 | Field | Value |
 |---|---|
 | Phase | 6.7 — S7 hardening (checkout, orders, fulfilment) |
-| Status | HARDENED. The five defects, the nullable ledger rule and every mandatory concurrency proof are implemented and proven by mutation. The extended HTTP smoke run is NOT VERIFIED. |
+| Status | COMPLETE. The five defects, the nullable ledger rule and every mandatory concurrency proof are implemented and proven by mutation, and the extended HTTP smoke ran green against a real API process and a disposable PostgreSQL 16.4 on 2026-12-13. |
 | Base | `94d5350` (first hardening pass) — 363 tests, 96 routes, 54 tables, 10 migrations |
-| Commits | `2201d82` race-safety fixes · `017947a` proofs and test gaps · the docs commit carrying this file |
-| Totals now | **96 routes**, **54 tables**, **10 migrations**, **403 tests** (80 database), build **0 warnings / 0 errors** |
+| Commits | `2201d82` race-safety fixes · `017947a` proofs and test gaps · `84de8e7` shipment ownership and paused-company guard · the docs commit carrying this file |
+| Totals now | **96 routes**, **54 tables**, **10 migrations**, **408 tests** (80 database), build **0 warnings / 0 errors** |
 
 ## 2. Objective and acceptance criteria
 
@@ -26,7 +27,7 @@ verified on PostgreSQL; the scripted HTTP smoke run was NOT executed** · Next p
 | Cancel and expiry restore stock exactly once | DONE. One conditional order claim; the loser does nothing. |
 | Real-PostgreSQL concurrency proofs, 9 groups | DONE — 15 database tests. |
 | Cross-owner HTTP, response equality, write rate limits | DONE — 2 + 1 database tests and 2 HTTP rate-limit tests. |
-| Scripted extended HTTP smoke run | **NOT VERIFIED — no API process was started in this session.** |
+| Scripted extended HTTP smoke run | **VERIFIED 2026-12-13** against a real API and a disposable database; results in §8. |
 
 ## 3. Deliverables produced
 
@@ -64,6 +65,40 @@ dotnet test --filter Category=Database → Passed! 80/80
 dotnet ef migrations has-pending-model-changes → No changes have been made to the model since the last migration.
 ```
 
+After `84de8e7`: build 0/0 and **408/408 (80 database) twice**; no model drift; `git status` clean except
+the untracked handoff copy.
+
+Extended HTTP smoke (real API, disposable PostgreSQL 16.4, scripted with curl; redacted):
+
+```
+register 201 · verify 200 · login/cookies ss_session + ss_csrf
+cart add two companies 200/200 · coupon SAVE5 200
+checkout validate 200 · shipping-options 200 ([Standard 10.00, codAvailable true])
+confirm key smoke-key-1 → 200 SS-2026-1 PendingPayment, grandTotal 50.00,
+vendorOrders SS-2026-1-V01 25.00 + SS-2026-1-V02 30.00, snapshots sku SMOKE-A-1/B-1 25.00/30.00
+same key replay → 200, byte-identical body
+same key, expectedGrandTotal 45 → 409 IDEMPOTENCY_KEY_REUSED
+vendor A PATCH Processing → 200, parent PendingPayment → Processing
+vendor B PATCH Cancelled → 200, parent stays Processing (vendor A open)
+vendor B PATCH Processing from Cancelled → 409 CONFLICT
+order SS-2026-2 confirmed (key smoke-key-2) · inventory on_hand 4/4, reserved 0/0 →
+cancel 200 → on_hand 5/5, reserved 0/0; ledger Sale -1 (4) ×2 and Return +1 (4, quantity_released 0) ×2
+GET /shipping/areas anonymous → 200
+checkout bucket: 40 × 200 then 429 RATE_LIMITED
+customer 2 GET order 1 → 404 · tracking: buyer 200, owning vendor 200, other vendor 404,
+other customer 404, anonymous 401 · vendor 2 PATCH vendor order 1 → 404
+```
+
+Divergences seen during the run, both outside the product code:
+
+1. Vendor orders were advanced from `PendingPayment` to `Paid` by SQL before the vendor transitions,
+   because no payment route exists before S8. The S7 state machine itself rejected every illegal move.
+2. A shipment row was seeded with `status = 'Shipped'`, which is not a `ShipmentStatus` member; the
+   tracking read returned 500 until the row was corrected to `InTransit`. The column has no check
+   constraint, so bad direct SQL reaches the enum converter. No product code was changed for this;
+   note it as a schema hardening candidate for S9 (shipments).
+3. `POST /cart/coupon` does not exist; the route is `POST /cart/apply-coupon`.
+
 Mutation proofs (each protection disabled, the named test FAILED, restored, suite green):
 
 | Protection | Mutation | Failing test |
@@ -92,22 +127,18 @@ stays untracked.
 
 ## 8. Explicitly not done
 
-1. **Extended HTTP smoke run**: no API process was started. Not verified. The same flows are covered
-   by the 15 PostgreSQL proofs and the HTTP tests (checkout replay, cross-owner, rate limits), but the
-   end-to-end script with two companies, a coupon, vendor progression and a redacted output was not run.
-2. Cancel-vs-vendor-status update as a direct race is **structurally impossible** in S7: a customer
+1. Cancel-vs-vendor-status update as a direct race is **structurally impossible** in S7: a customer
    cancel exists only while the parent is `PendingPayment`, where no vendor transition is legal. The
    equivalent guard is proven by the two-vendor-transition race.
-3. Company scope for a paused/non-approved company on vendor order routes is **NOT verified**: route
-   company context comes from `CompanyMembership`, but no S7 test drives a paused company through the API.
-4. No new migration; no model drift.
-5. CI not run. Nothing applied to Supabase.
+2. No new migration; no model drift.
+3. CI not run. Nothing applied to Supabase.
+4. Storage upload stays `503 STORAGE_NOT_CONFIGURED` until OD-25; the smoke never calls it.
 
 ## 9. Next phase — first actions
 
-1. Run the extended HTTP smoke (real API, disposable PostgreSQL) and paste the redacted output.
-2. Add the paused/non-approved company vendor-order test.
-3. Start S8 from this file.
+1. Start S8 from `docs/handoff/phase-6-s8-progress.md` and `docs/backend/04-implementation-slices.md` §S8.
+2. Keep the webhook policy recorded here: provider-keyed bucket, 60/min, idempotent `(provider, provider_reference)`.
+3. Run the authorization sweep over all served routes (Part B of the S8 task) before adding S8 routes.
 
 ## 10. Handoff acceptance checklist
 
@@ -117,7 +148,8 @@ stays untracked.
 - [x] Test gaps closed: cross-owner routes, response equality, write rate limits.
 - [x] Guards updated (database baseline 80; routes 96, tables 54, migrations 10 unchanged).
 - [x] Build 0/0, suite 403/403 twice, no model drift.
-- [ ] Extended HTTP smoke run NOT executed.
+- [x] Extended HTTP smoke run executed against a real API and a disposable database on 2026-12-13.
+- [x] Every divergence from that run recorded in §8.
 - [x] CI not run, Supabase untouched, stated here.
 - [x] S8 prompt included.
 
@@ -133,7 +165,8 @@ shipments, S10 reviews, S11 quotations, S12 promotions, S13–S20 admin, finance
 ## Debt
 
 Rate limits verified only locally; Supabase pre-apply checklist; OD-25 storage and SQL seeding;
-no payment provider; CI not run; the HTTP smoke above; paused-company vendor scope.
+no payment provider; CI not run; `shipments.status` has no check constraint (a bad direct write made the
+tracking read fail with 500 — S9 hardening candidate).
 
 ## Ready-to-use S8 prompt
 

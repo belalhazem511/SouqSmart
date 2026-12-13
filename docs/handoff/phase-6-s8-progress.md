@@ -7,19 +7,20 @@ Task: close S7, then S8 (payments and bank transfer proof). Branch `backend-impl
 - Migrations: **10** (listed in `Persistence/Migrations`, excluding the snapshot). The "9 migrations"
   text in older handoffs was wrong; fixed in `README.md` and `phase-6-s7-implementation.md`.
 - Build 0 warnings / 0 errors. Full suite **408/408** (80 database). Routes 96, tables 54.
+- Fresh disposable PostgreSQL 16.4 cluster on 127.0.0.1:55434: 10 migrations applied cleanly.
 - `has-pending-model-changes` clean.
 
 ## PART 1 — S7 close-out
 
 | Item | Status |
 |---|---|
-| Extended HTTP smoke (real API) | **NOT RUN.** No API process was started. Resume here. |
+| Extended HTTP smoke (real API) | **DONE 2026-12-13** — real API + disposable PostgreSQL, redacted output in `phase-6-s7-hardening.md` §6. Found no product defect (one bad seeded shipment status, corrected). |
 | Paused / non-approved company on vendor order routes | DONE. New guard in `UpdateVendorOrderStatusHandler` (`SELLING_PAUSED` / `COMPANY_NOT_ACTIVE`), two HTTP tests. |
 | Cross-owner coverage for all 12 S7 routes | DONE for 1–12 except route 11 (public by design); shipment tracking now owner-scoped (fixed defect: any signed-in user could read any shipment). |
 | Rate-limit coverage for all write routes | DONE: confirm, validate, shipping-options share `checkout`; cancel and vendor status share `order-write`. |
 | Mechanical counts | DONE: 96 routes (route guard), 54 tables (schema guard), 10 migrations (folder), 408 tests / 80 database. |
 
-S7 status stays **HARDENED, not COMPLETE** until the HTTP smoke runs.
+S7 status is **COMPLETE** (smoke passed 2026-12-13).
 
 ## PART 2 — S8 plan (not started)
 
