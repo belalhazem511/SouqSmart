@@ -109,3 +109,7 @@ Mutation proofs (each protection disabled, the named test FAILED, restored, suit
 |---|---|---|
 | Webhook replay guard (`Webhooks.cs`) | `if (seen is not null)` → `if (false && seen is not null)` | `A_replayed_webhook_applies_once_and_a_late_capture_is_recorded_not_applied` |
 | Paid transition guard (`FinanceStore.TryMarkPaymentPaidAsync`) | status condition removed from the `UPDATE` | `Twenty_concurrent_confirmations_write_one_transition_one_ledger_row_and_one_audit` (19 winners) |
+
+## S8 result
+
+`phase-6-s8-implementation.md` is the handoff. Verified: build 0/0, full suite 428/428 twice on disposable PostgreSQL 16.4, `has-pending-model-changes` clean, smoke green against a real API. `git status` shows only the untracked `Souq-Smart-S5-Continuation-Handoff.md`.
