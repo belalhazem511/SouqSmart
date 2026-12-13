@@ -81,55 +81,52 @@ public sealed class Order : AuditableEntity
     /// </summary>
     public static OrderStatus DeriveStatusFromVendorOrders(IReadOnlyList<VendorOrderStatus> statuses)
     {
-        if (statuses.Count == 0)
+        // "all" means all non-cancelled vendor orders (contract: order status derivation table).
+        var open = statuses.Where(s => s != VendorOrderStatus.Cancelled).ToArray();
+
+        if (statuses.Count == 0 || open.Length == 0)
+        {
+            return statuses.Count == 0 ? OrderStatus.PendingPayment : OrderStatus.Cancelled;
+        }
+
+        if (open.Any(s => s == VendorOrderStatus.PendingPayment))
         {
             return OrderStatus.PendingPayment;
         }
 
-        if (statuses.All(s => s == VendorOrderStatus.Cancelled))
-        {
-            return OrderStatus.Cancelled;
-        }
-
-        if (statuses.All(s => s == VendorOrderStatus.Refunded))
+        if (open.All(s => s == VendorOrderStatus.Refunded))
         {
             return OrderStatus.Refunded;
         }
 
-        if (statuses.All(s => s == VendorOrderStatus.Completed))
+        if (open.All(s => s == VendorOrderStatus.Completed))
         {
             return OrderStatus.Completed;
         }
 
-        if (statuses.All(s => s == VendorOrderStatus.Delivered))
+        if (open.All(s => s == VendorOrderStatus.Delivered))
         {
             return OrderStatus.Delivered;
         }
 
-        if (statuses.All(s => s is VendorOrderStatus.Shipped or VendorOrderStatus.Delivered)
-            && statuses.Any(s => s == VendorOrderStatus.Shipped))
+        if (open.All(s => s is VendorOrderStatus.Shipped or VendorOrderStatus.Delivered))
         {
             return OrderStatus.Shipped;
         }
 
-        if (statuses.Any(s => s is VendorOrderStatus.Shipped or VendorOrderStatus.PartiallyShipped))
+        if (open.Any(s => s is VendorOrderStatus.Shipped or VendorOrderStatus.PartiallyShipped))
         {
             return OrderStatus.PartiallyShipped;
         }
 
-        if (statuses.Any(s => s == VendorOrderStatus.Processing))
+        if (open.Any(s => s == VendorOrderStatus.Processing))
         {
             return OrderStatus.Processing;
         }
 
-        if (statuses.All(s => s == VendorOrderStatus.Paid))
+        if (open.All(s => s is VendorOrderStatus.Paid or VendorOrderStatus.PartiallyRefunded))
         {
             return OrderStatus.Paid;
-        }
-
-        if (statuses.Any(s => s == VendorOrderStatus.PendingPayment))
-        {
-            return OrderStatus.PendingPayment;
         }
 
         return OrderStatus.Processing;

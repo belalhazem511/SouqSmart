@@ -168,18 +168,24 @@ public sealed class ConfirmCheckoutHandler(
         var keyHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(request.IdempotencyKey))).ToLowerInvariant();
         var requestHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(request)))).ToLowerInvariant();
 
+        await using var transaction = await orders.BeginTransactionAsync(cancellationToken);
+
+        // Serialize every retry of this key (RACE-03). The wait ends when the first request commits,
+        // so the retries replay one stored result instead of racing to write their own order.
+        await orders.AcquireCheckoutLockAsync(keyHash, cancellationToken);
+
         var existing = await orders.FindIdempotencyAsync(scope, keyHash, cancellationToken);
         if (existing is not null)
         {
             if (existing.RequestHash != requestHash) throw new BusinessRuleException(ErrorCodes.IdempotencyKeyReused);
-            if (existing.Status == IdempotencyStatus.InProgress) throw new BusinessRuleException(ErrorCodes.IdempotencyInProgress);
             if (existing.Status == IdempotencyStatus.Completed && existing.ResponseBody is not null)
             {
                 return JsonSerializer.Deserialize<CheckoutConfirmationDto>(existing.ResponseBody)!;
             }
-        }
 
-        await using var transaction = await orders.BeginTransactionAsync(cancellationToken);
+            // An abandoned in-flight row only exists after a crash; the key never commits a second order.
+            throw new BusinessRuleException(ErrorCodes.IdempotencyInProgress);
+        }
 
         var record = IdempotencyRecord.Create(scope, keyHash, requestHash, TimeSpan.FromHours(24), now);
         await orders.AddIdempotencyAsync(record, cancellationToken);
@@ -191,6 +197,13 @@ public sealed class ConfirmCheckoutHandler(
         var cartItems = await carts.ListItemsAsync(cart.Id, cancellationToken);
         if (cartItems.Count == 0) throw new BusinessRuleException(ErrorCodes.CartEmpty);
 
+        // A cart converts exactly once. The conditional update is the claim: concurrent checkouts
+        // with different keys block on the row, and every loser stops before reserving any stock.
+        if (!await carts.TryMarkConvertedAsync(cart.Id, now, cancellationToken))
+        {
+            throw new BusinessRuleException(ErrorCodes.CartEmpty);
+        }
+
         var offerRows = await carts.LoadOfferRowsAsync(cartItems.Select(i => i.SellerOfferId).Distinct().ToArray(), cancellationToken);
         var byOffer = offerRows.ToDictionary(r => r.Offer.Id);
 
@@ -198,7 +211,10 @@ public sealed class ConfirmCheckoutHandler(
         var reservationIds = new List<Guid>();
         decimal subtotal = 0m;
         var vendorGroups = new Dictionary<Guid, List<(CartItem Item, CartOfferRow Row)>>();
-        foreach (var item in cartItems)
+
+        // Reserving in one global order (the offer id) gives every checkout the same lock order, so
+        // two carts with the same items in opposite order can never deadlock on the inventory rows.
+        foreach (var item in cartItems.OrderBy(item => item.SellerOfferId))
         {
             if (!byOffer.TryGetValue(item.SellerOfferId, out var row)) throw new BusinessRuleException(ErrorCodes.CartItemUnavailable);
             CartAccess.EnsurePurchasable(row);
@@ -256,15 +272,15 @@ public sealed class ConfirmCheckoutHandler(
         var grandTotal = Math.Max(0m, subtotal - discount);
         if (request.ExpectedGrandTotal != 0m && Math.Abs(request.ExpectedGrandTotal - grandTotal) > 0.001m)
         {
-            // release reservations
-            foreach (var rid in reservationIds) await mediator.Send(new ReleaseStockReservationCommand(rid), cancellationToken);
+            // The surrounding transaction owns the reservations: the rollback releases them, so this
+            // path can never leak a hold by releasing and then rolling the release back.
             throw new BusinessRuleException(ErrorCodes.PriceChanged);
         }
 
         // Coupon cap conditional increment
         if (coupon is not null)
         {
-            var affected = await orders.TryIncrementCouponAsync(coupon.Id, cancellationToken);
+            var affected = await orders.TryIncrementCouponAsync(coupon.Id, caller.UserId, cancellationToken);
             if (affected == 0) throw new BusinessRuleException(ErrorCodes.CouponExhausted);
         }
 
@@ -365,13 +381,14 @@ public sealed class ConfirmCheckoutHandler(
             await orders.AddCouponUsageAsync(usage, cancellationToken);
         }
 
-        // Mark cart converted
-        cart.MarkConverted(now);
-
-        // Confirm reservations
+        // Confirm reservations. A hold that expired while this checkout ran returns false: the
+        // units are already back on sale, so the whole checkout rolls back (no order, no stock).
         foreach (var rid in reservationIds)
         {
-            await mediator.Send(new ConfirmStockReservationCommand(rid), cancellationToken);
+            if (!await mediator.Send(new ConfirmStockReservationCommand(rid), cancellationToken))
+            {
+                throw new BusinessRuleException(ErrorCodes.Conflict);
+            }
         }
 
         // History
@@ -401,6 +418,3 @@ public sealed class ConfirmCheckoutHandler(
     }
 
 }
-
-// Make DbContext accessible in handler? Need inject SouqSmartDbContext. Add using.
-// We'll add a partial? Actually handler already takes db param. Need add `using SouqSmart.Infrastructure.Persistence;`? SouqSmartDbContext is in that namespace. Add.

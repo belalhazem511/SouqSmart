@@ -9,7 +9,7 @@ using SouqSmart.Tests.S6;
 
 namespace SouqSmart.Tests.S7;
 
-public sealed class S7TestHost : S6TestHost
+public class S7TestHost : S6TestHost
 {
     public InMemoryOrderStore Orders { get; }
 

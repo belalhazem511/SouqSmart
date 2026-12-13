@@ -19,7 +19,7 @@ public sealed class OrderStore(SouqSmartDbContext db) : IOrderStore
         db.Orders.AsNoTracking().FirstOrDefaultAsync(x => x.OrderNumber == number, cancellationToken);
 
     public Task<Order?> FindOwnedAsync(Guid customerUserId, Guid id, CancellationToken cancellationToken) =>
-        db.Orders.FirstOrDefaultAsync(x => x.Id == id && x.CustomerUserId == customerUserId, cancellationToken);
+        db.Orders.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && x.CustomerUserId == customerUserId, cancellationToken);
 
     public async Task<(IReadOnlyList<Order> Items, int TotalCount)> ListCustomerAsync(
         Guid customerUserId,
@@ -91,6 +91,59 @@ public sealed class OrderStore(SouqSmartDbContext db) : IOrderStore
         return new EfTransactionScope(transaction);
     }
 
+    /// <summary>
+    /// One transaction-scoped advisory lock per key: concurrent retries of the same checkout wait here,
+    /// so the loser re-reads the completed record instead of failing or writing a second order.
+    /// </summary>
+    public async Task AcquireCheckoutLockAsync(string keyHash, CancellationToken cancellationToken) =>
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({"checkout.confirm:" + keyHash}, 0))",
+            cancellationToken);
+
+    public async Task<bool> TryMarkOrderCancelledAsync(
+        Guid orderId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var affected = await db.Orders
+            .Where(order => order.Id == orderId && order.Status == Domain.Enums.OrderStatus.PendingPayment)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(order => order.Status, Domain.Enums.OrderStatus.Cancelled)
+                    .SetProperty(order => order.CancelledAt, now)
+                    .SetProperty(order => order.UpdatedAt, now),
+                cancellationToken);
+
+        return affected == 1;
+    }
+
+    public async Task<bool> TryUpdateOrderStatusAsync(
+        Guid orderId,
+        string fromStatus,
+        string toStatus,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var from = Enum.Parse<Domain.Enums.OrderStatus>(fromStatus, true);
+        var to = Enum.Parse<Domain.Enums.OrderStatus>(toStatus, true);
+
+        var affected = await db.Orders
+            .Where(order => order.Id == orderId && order.Status == from)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(order => order.Status, to)
+                    .SetProperty(order => order.UpdatedAt, now)
+                    .SetProperty(
+                        order => order.CancelledAt,
+                        order => to == Domain.Enums.OrderStatus.Cancelled ? now : order.CancelledAt)
+                    .SetProperty(
+                        order => order.CompletedAt,
+                        order => to == Domain.Enums.OrderStatus.Completed ? now : order.CompletedAt),
+                cancellationToken);
+
+        return affected == 1;
+    }
+
     private sealed class EfTransactionScope(Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction) : ITransactionScope
     {
         public Task CommitAsync(CancellationToken cancellationToken) => transaction.CommitAsync(cancellationToken);
@@ -130,6 +183,55 @@ public sealed class OrderStore(SouqSmartDbContext db) : IOrderStore
         return Task.CompletedTask;
     }
 
+    public async Task<bool> TryTransitionVendorOrderAsync(
+        Guid vendorOrderId,
+        Guid companyId,
+        string fromStatus,
+        string toStatus,
+        DateTimeOffset now,
+        string? reason,
+        CancellationToken cancellationToken)
+    {
+        var from = Enum.Parse<Domain.Enums.VendorOrderStatus>(fromStatus, true);
+        var to = Enum.Parse<Domain.Enums.VendorOrderStatus>(toStatus, true);
+
+        // One statement claims the row and stamps the transition. A concurrent writer with a stale
+        // "from" state matches no row, so a cancelled order can never be shipped afterwards.
+        var affected = await db.VendorOrders
+            .Where(order => order.Id == vendorOrderId
+                            && order.CompanyId == companyId
+                            && order.Status == from)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(order => order.Status, to)
+                    .SetProperty(order => order.UpdatedAt, now)
+                    .SetProperty(
+                        order => order.AcceptedAt,
+                        order => to == Domain.Enums.VendorOrderStatus.Processing ? now : order.AcceptedAt)
+                    .SetProperty(
+                        order => order.ShippedAt,
+                        order => (to == Domain.Enums.VendorOrderStatus.Shipped
+                                  || to == Domain.Enums.VendorOrderStatus.PartiallyShipped)
+                                 && order.ShippedAt == null
+                            ? now
+                            : order.ShippedAt)
+                    .SetProperty(
+                        order => order.DeliveredAt,
+                        order => to == Domain.Enums.VendorOrderStatus.Delivered ? now : order.DeliveredAt)
+                    .SetProperty(
+                        order => order.CompletedAt,
+                        order => to == Domain.Enums.VendorOrderStatus.Completed ? now : order.CompletedAt)
+                    .SetProperty(
+                        order => order.CancelledAt,
+                        order => to == Domain.Enums.VendorOrderStatus.Cancelled ? now : order.CancelledAt)
+                    .SetProperty(
+                        order => order.CancellationReason,
+                        order => to == Domain.Enums.VendorOrderStatus.Cancelled ? reason : order.CancellationReason),
+                cancellationToken);
+
+        return affected == 1;
+    }
+
     public Task AddStatusHistoryAsync(OrderStatusHistory history, CancellationToken cancellationToken)
     {
         db.OrderStatusHistories.Add(history);
@@ -162,11 +264,26 @@ public sealed class OrderStore(SouqSmartDbContext db) : IOrderStore
             .ToListAsync(cancellationToken)
             .ContinueWith(t => (IReadOnlyList<Order>)t.Result);
 
-    public async Task<int> TryIncrementCouponAsync(Guid couponId, CancellationToken cancellationToken)
+    /// <summary>
+    /// RACE-08: the cap and the per-user cap are one conditional statement, so concurrent checkouts
+    /// can never take the same last redemption. The per-user count reads committed usages; the
+    /// one-active-cart rule plus the cart claim keep two checkouts of one user from overlapping.
+    /// </summary>
+    public async Task<int> TryIncrementCouponAsync(
+        Guid couponId,
+        Guid userId,
+        CancellationToken cancellationToken)
     {
-        return await db.Database.ExecuteSqlRawAsync(
-            "UPDATE coupons SET redeemed_count = redeemed_count + 1 WHERE id = {0} AND (max_redemptions IS NULL OR redeemed_count < max_redemptions)",
-            new object[] { couponId },
+        return await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""
+             UPDATE coupons
+             SET redeemed_count = redeemed_count + 1
+             WHERE id = {couponId}
+               AND (max_redemptions IS NULL OR redeemed_count < max_redemptions)
+               AND (max_per_user IS NULL
+                    OR (SELECT COUNT(*) FROM coupon_usages
+                        WHERE coupon_id = {couponId} AND user_account_id = {userId}) < max_per_user)
+             """,
             cancellationToken);
     }
 

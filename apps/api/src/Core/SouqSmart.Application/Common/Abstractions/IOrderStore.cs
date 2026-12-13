@@ -9,6 +9,20 @@ public interface IOrderStore
     Task<Order?> FindOwnedAsync(Guid customerUserId, Guid id, CancellationToken cancellationToken);
     Task UpdateOrderAsync(Order order, CancellationToken cancellationToken);
     Task<ITransactionScope> BeginTransactionAsync(CancellationToken cancellationToken);
+
+    /// <summary>Serializes concurrent requests that share one idempotency key (RACE-03).</summary>
+    Task AcquireCheckoutLockAsync(string keyHash, CancellationToken cancellationToken);
+
+    /// <summary>Claims the parent-only `PendingPayment → Cancelled` transition; false means another caller won.</summary>
+    Task<bool> TryMarkOrderCancelledAsync(Guid orderId, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Conditional parent recalculation (INV-36); false means the row moved meanwhile.</summary>
+    Task<bool> TryUpdateOrderStatusAsync(
+        Guid orderId,
+        string fromStatus,
+        string toStatus,
+        DateTimeOffset now,
+        CancellationToken cancellationToken);
     Task<(IReadOnlyList<Order> Items, int TotalCount)> ListCustomerAsync(
         Guid customerUserId,
         string? status,
@@ -44,6 +58,16 @@ public interface IOrderStore
     Task<VendorOrder?> FindVendorOrderAsync(Guid id, Guid companyId, CancellationToken cancellationToken);
     Task<VendorOrder?> FindVendorOrderByIdAsync(Guid id, CancellationToken cancellationToken);
     Task UpdateVendorOrderAsync(VendorOrder vendorOrder, CancellationToken cancellationToken);
+
+    /// <summary>Conditional vendor transition; false means the state or the owner moved meanwhile.</summary>
+    Task<bool> TryTransitionVendorOrderAsync(
+        Guid vendorOrderId,
+        Guid companyId,
+        string fromStatus,
+        string toStatus,
+        DateTimeOffset now,
+        string? reason,
+        CancellationToken cancellationToken);
     Task AddStatusHistoryAsync(OrderStatusHistory history, CancellationToken cancellationToken);
     Task AddShipmentAsync(Shipment shipment, CancellationToken cancellationToken);
     Task<Shipment?> FindShipmentAsync(Guid id, CancellationToken cancellationToken);
@@ -51,7 +75,7 @@ public interface IOrderStore
     Task<IReadOnlyList<VendorOrder>> ListVendorOrdersByOrderAsync(Guid orderId, CancellationToken cancellationToken);
     Task<IReadOnlyList<ShippingRate>> ListShippingRatesAsync(string governorate, string city, CancellationToken cancellationToken);
     Task<IReadOnlyList<Order>> ListPendingPaymentOrdersOlderThanAsync(DateTimeOffset cutoff, CancellationToken cancellationToken);
-    Task<int> TryIncrementCouponAsync(Guid couponId, CancellationToken cancellationToken);
+    Task<int> TryIncrementCouponAsync(Guid couponId, Guid userId, CancellationToken cancellationToken);
     Task<long> NextSequenceAsync(string sequence, CancellationToken cancellationToken);
     Task AddCouponUsageAsync(CouponUsage usage, CancellationToken cancellationToken);
 }

@@ -35,10 +35,7 @@ public sealed class PaymentWindowExpiryService(
         {
             try
             {
-                await using var scope = scopeFactory.CreateAsyncScope();
-                var sender = scope.ServiceProvider.GetRequiredService<ISender>();
-                var batch = Math.Clamp(settings.BatchSize, 1, 5000);
-                var cancelled = await sender.Send(new ExpireUnpaidOrdersCommand(batch), stoppingToken);
+                var cancelled = await RunOnceAsync(stoppingToken);
                 if (cancelled > 0)
                 {
                     logger.LogInformation("Cancelled {Count} unpaid orders past the payment window.", cancelled);
@@ -56,5 +53,17 @@ public sealed class PaymentWindowExpiryService(
             try { await Task.Delay(interval, stoppingToken); }
             catch (OperationCanceledException) { break; }
         }
+    }
+
+    /// <summary>
+        /// One sweep through the real DI graph (MediatR pipeline, EF order and stock stores). The loop
+        /// calls it; the database tests call it directly with a controllable clock.
+        /// </summary>
+    public async Task<int> RunOnceAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var sender = scope.ServiceProvider.GetRequiredService<ISender>();
+        var batch = Math.Clamp(options.Value.BatchSize, 1, 5000);
+        return await sender.Send(new ExpireUnpaidOrdersCommand(batch), cancellationToken);
     }
 }

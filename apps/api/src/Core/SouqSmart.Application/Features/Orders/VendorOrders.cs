@@ -65,29 +65,52 @@ public sealed class UpdateVendorOrderStatusHandler(IOrderStore orders, ICallerCo
         }
         var now = clock.GetUtcNow();
         var fromStatus = vo.Status.ToString();
-        vo.SetStatus(status, now, request.Reason);
-        await orders.UpdateVendorOrderAsync(vo, cancellationToken);
+
+        // Transition, history and parent derivation commit together or not at all (INV-36).
+        await using var transaction = await orders.BeginTransactionAsync(cancellationToken);
+
+        // The conditional update is the state-machine guard: a concurrent cancel or a second update
+        // that already moved the row makes this statement match no row, and the handler answers 409.
+        if (!await orders.TryTransitionVendorOrderAsync(
+                vo.Id,
+                companyId,
+                fromStatus,
+                status.ToString(),
+                now,
+                request.Reason,
+                cancellationToken))
+        {
+            throw new BusinessRuleException(ErrorCodes.Conflict);
+        }
+
         await orders.AddStatusHistoryAsync(OrderStatusHistory.ForVendorOrder(vo.Id, fromStatus, status.ToString(), caller.UserId, request.Reason, now), cancellationToken);
 
-        // Recompute the parent order status in the same transaction (INV-36).
+        // Recompute the parent order status in the same transaction (INV-36). The sibling read is
+        // AsNoTracking and sees our conditional update inside the same transaction.
         var parent = await orders.FindByIdAsync(vo.OrderId, cancellationToken);
         if (parent is not null)
         {
             var siblings = await orders.ListVendorOrdersByOrderAsync(vo.OrderId, cancellationToken);
-            var derived = Order.DeriveStatusFromVendorOrders(
-                siblings.Select(s => s.Id == vo.Id ? vo.Status : s.Status).ToArray());
+            var derived = Order.DeriveStatusFromVendorOrders(siblings.Select(s => s.Status).ToArray());
             if (parent.Status != derived)
             {
                 var parentFrom = parent.Status.ToString();
-                parent.SetStatus(derived, now);
-                await orders.UpdateOrderAsync(parent, cancellationToken);
-                await orders.AddStatusHistoryAsync(
-                    OrderStatusHistory.ForOrder(parent.Id, parentFrom, derived.ToString(), caller.UserId, request.Reason, now),
-                    cancellationToken);
+                if (await orders.TryUpdateOrderStatusAsync(
+                        parent.Id,
+                        parentFrom,
+                        derived.ToString(),
+                        now,
+                        cancellationToken))
+                {
+                    await orders.AddStatusHistoryAsync(
+                        OrderStatusHistory.ForOrder(parent.Id, parentFrom, derived.ToString(), caller.UserId, request.Reason, now),
+                        cancellationToken);
+                }
             }
         }
 
         await orders.SaveChangesAsync(cancellationToken);
-        return new VendorOrderSummaryDto(vo.Id, vo.VendorOrderNumber, vo.CompanyId, vo.Status.ToString(), vo.Subtotal, vo.CommissionTotal, vo.VendorPayableTotal, vo.ShippedAt, vo.DeliveredAt);
+        await transaction.CommitAsync(cancellationToken);
+        return new VendorOrderSummaryDto(vo.Id, vo.VendorOrderNumber, vo.CompanyId, status.ToString(), vo.Subtotal, vo.CommissionTotal, vo.VendorPayableTotal, vo.ShippedAt, vo.DeliveredAt);
     }
 }

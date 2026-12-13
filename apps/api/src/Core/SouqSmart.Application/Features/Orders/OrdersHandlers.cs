@@ -65,11 +65,25 @@ public sealed class CancelOrderHandler(IOrderStore orders, IOffersStore offers, 
         if (!caller.Has(Permissions.OrderWrite)) throw new ForbiddenException();
         var order = await orders.FindOwnedAsync(caller.UserId, request.Id, cancellationToken)
             ?? throw new NotFoundException(ErrorCodes.NotFound);
-        if (order.Status is OrderStatus.Completed or OrderStatus.Cancelled)
+
+        // The contract allows a customer cancel only before payment; after that the return/refund path owns it.
+        if (order.Status != OrderStatus.PendingPayment)
         {
             throw new BusinessRuleException(ErrorCodes.CancelNotAllowed);
         }
+
         var now = clock.GetUtcNow();
+
+        // Status claim, stock restore, vendor cancels and history are one transaction.
+        await using var transaction = await orders.BeginTransactionAsync(cancellationToken);
+
+        // One conditional claim makes the cancel exactly-once (RACE-17): the expiry sweep and a second
+        // cancel lose here, so only the winner restores stock and writes the history rows.
+        if (!await orders.TryMarkOrderCancelledAsync(order.Id, now, cancellationToken))
+        {
+            throw new BusinessRuleException(ErrorCodes.CancelNotAllowed);
+        }
+
         var items = await orders.ListOrderItemsAsync(order.Id, cancellationToken);
         foreach (var item in items)
         {
@@ -80,19 +94,43 @@ public sealed class CancelOrderHandler(IOrderStore orders, IOffersStore offers, 
         var vendorOrders = await orders.ListVendorOrdersByOrderAsync(order.Id, cancellationToken);
         foreach (var vendorOrder in vendorOrders)
         {
-            if (vendorOrder.Status != VendorOrderStatus.Cancelled)
+            if (vendorOrder.Status is not (VendorOrderStatus.PendingPayment or VendorOrderStatus.Paid))
             {
-                vendorOrder.SetStatus(VendorOrderStatus.Cancelled, now, request.Reason);
-                await orders.UpdateVendorOrderAsync(vendorOrder, cancellationToken);
+                continue;
+            }
+
+            if (await orders.TryTransitionVendorOrderAsync(
+                    vendorOrder.Id,
+                    vendorOrder.CompanyId,
+                    vendorOrder.Status.ToString(),
+                    VendorOrderStatus.Cancelled.ToString(),
+                    now,
+                    request.Reason,
+                    cancellationToken))
+            {
+                await orders.AddStatusHistoryAsync(
+                    OrderStatusHistory.ForVendorOrder(
+                        vendorOrder.Id,
+                        vendorOrder.Status.ToString(),
+                        VendorOrderStatus.Cancelled.ToString(),
+                        caller.UserId,
+                        request.Reason,
+                        now),
+                    cancellationToken);
             }
         }
-        order.SetStatus(OrderStatus.Cancelled, now);
+
         await orders.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return await new GetOrderHandler(orders, callers).Handle(new GetOrderQuery(order.Id), cancellationToken);
     }
 }
 
-public sealed record ExpireUnpaidOrdersCommand(int BatchSize)
+/// <summary>
+/// The payment-window sweep. <paramref name="FailAfterOrders"/> is a test seam that simulates a
+/// crash mid-batch; production callers never set it.
+/// </summary>
+public sealed record ExpireUnpaidOrdersCommand(int BatchSize, int? FailAfterOrders = null)
     : IInternalSystemRequest, IRequest<int>;
 
 public sealed class ExpireUnpaidOrdersHandler(IOrderStore orders, IOffersStore offers, IStockStore stock, TimeProvider clock) : IRequestHandler<ExpireUnpaidOrdersCommand, int>
@@ -105,6 +143,16 @@ public sealed class ExpireUnpaidOrdersHandler(IOrderStore orders, IOffersStore o
         foreach (var order in due.Take(request.BatchSize))
         {
             var now = clock.GetUtcNow();
+
+            // One transaction per order: a crash leaves the swept orders whole and the rest for the next pass.
+            await using var transaction = await orders.BeginTransactionAsync(cancellationToken);
+
+            // Same claim as the customer cancel: cancel-vs-expiry restores stock exactly once.
+            if (!await orders.TryMarkOrderCancelledAsync(order.Id, now, cancellationToken))
+            {
+                continue;
+            }
+
             var items = await orders.ListOrderItemsAsync(order.Id, cancellationToken);
             foreach (var item in items)
             {
@@ -115,15 +163,39 @@ public sealed class ExpireUnpaidOrdersHandler(IOrderStore orders, IOffersStore o
             var vendorOrders = await orders.ListVendorOrdersByOrderAsync(order.Id, cancellationToken);
             foreach (var vendorOrder in vendorOrders)
             {
-                if (vendorOrder.Status != VendorOrderStatus.Cancelled)
+                if (vendorOrder.Status is not (VendorOrderStatus.PendingPayment or VendorOrderStatus.Paid))
                 {
-                    vendorOrder.SetStatus(VendorOrderStatus.Cancelled, now, "Payment window expired");
-                    await orders.UpdateVendorOrderAsync(vendorOrder, cancellationToken);
+                    continue;
+                }
+
+                if (await orders.TryTransitionVendorOrderAsync(
+                        vendorOrder.Id,
+                        vendorOrder.CompanyId,
+                        vendorOrder.Status.ToString(),
+                        VendorOrderStatus.Cancelled.ToString(),
+                        now,
+                        "Payment window expired",
+                        cancellationToken))
+                {
+                    await orders.AddStatusHistoryAsync(
+                        OrderStatusHistory.ForVendorOrder(
+                            vendorOrder.Id,
+                            vendorOrder.Status.ToString(),
+                            VendorOrderStatus.Cancelled.ToString(),
+                            null,
+                            "Payment window expired",
+                            now),
+                        cancellationToken);
                 }
             }
-            order.SetStatus(OrderStatus.Cancelled, now);
             await orders.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
             count++;
+
+            if (request.FailAfterOrders is { } limit && count >= limit)
+            {
+                throw new InvalidOperationException("Injected payment-window sweep failure.");
+            }
         }
         return count;
     }

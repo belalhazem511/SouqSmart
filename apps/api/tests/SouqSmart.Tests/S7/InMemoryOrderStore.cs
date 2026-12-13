@@ -59,6 +59,30 @@ public sealed class InMemoryOrderStore(InMemoryCartStore carts) : IOrderStore
         Task.FromResult(Idempotency.FirstOrDefault(r => r.Scope == scope && r.KeyHash == keyHash));
     public Task SaveChangesAsync(CancellationToken ct) => Task.CompletedTask;
     public Task<ITransactionScope> BeginTransactionAsync(CancellationToken ct) => Task.FromResult<ITransactionScope>(new InMemoryTransactionScope());
+    public Task AcquireCheckoutLockAsync(string keyHash, CancellationToken ct) => Task.CompletedTask;
+    public Task<bool> TryMarkOrderCancelledAsync(Guid orderId, DateTimeOffset now, CancellationToken ct)
+    {
+        var order = Orders.FirstOrDefault(o => o.Id == orderId && o.Status == OrderStatus.PendingPayment);
+        if (order is null) return Task.FromResult(false);
+        order.SetStatus(OrderStatus.Cancelled, now);
+        return Task.FromResult(true);
+    }
+    public Task<bool> TryUpdateOrderStatusAsync(Guid orderId, string fromStatus, string toStatus, DateTimeOffset now, CancellationToken ct)
+    {
+        var order = Orders.FirstOrDefault(o => o.Id == orderId && o.Status.ToString() == fromStatus);
+        if (order is null) return Task.FromResult(false);
+        order.SetStatus(Enum.Parse<OrderStatus>(toStatus, true), now);
+        return Task.FromResult(true);
+    }
+    public Task<bool> TryTransitionVendorOrderAsync(Guid vendorOrderId, Guid companyId, string fromStatus, string toStatus, DateTimeOffset now, string? reason, CancellationToken ct)
+    {
+        var vendorOrder = VendorOrders.FirstOrDefault(v => v.Id == vendorOrderId
+                                                            && v.CompanyId == companyId
+                                                            && v.Status.ToString() == fromStatus);
+        if (vendorOrder is null) return Task.FromResult(false);
+        vendorOrder.SetStatus(Enum.Parse<VendorOrderStatus>(toStatus, true), now, reason);
+        return Task.FromResult(true);
+    }
 
     public Task<(IReadOnlyList<VendorOrder> Items, int TotalCount)> ListVendorOrdersAsync(
         Guid companyId, string? status, DateTimeOffset? from, DateTimeOffset? to, string? query, string sort,
@@ -91,11 +115,16 @@ public sealed class InMemoryOrderStore(InMemoryCartStore carts) : IOrderStore
         Task.FromResult<IReadOnlyList<ShippingRate>>(ShippingRates.Where(r => r.Governorate == governorate && r.City == city).ToArray());
     public Task<IReadOnlyList<Order>> ListPendingPaymentOrdersOlderThanAsync(DateTimeOffset cutoff, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<Order>>(Orders.Where(o => o.Status == OrderStatus.PendingPayment && o.PlacedAt <= cutoff).ToArray());
-    public Task<int> TryIncrementCouponAsync(Guid couponId, CancellationToken ct)
+    public Task<int> TryIncrementCouponAsync(Guid couponId, Guid userId, CancellationToken ct)
     {
         var coupon = carts.Coupons.FirstOrDefault(c => c.Id == couponId);
         if (coupon is null) return Task.FromResult(0);
         if (coupon.MaxRedemptions.HasValue && coupon.RedeemedCount >= coupon.MaxRedemptions.Value) return Task.FromResult(0);
+        if (coupon.MaxPerUser.HasValue
+            && carts.Usages.Count(u => u.CouponId == couponId && u.UserAccountId == userId) >= coupon.MaxPerUser.Value)
+        {
+            return Task.FromResult(0);
+        }
         typeof(Coupon).GetProperty("RedeemedCount")!.GetSetMethod(true)!.Invoke(coupon, new object[] { coupon.RedeemedCount + 1 });
         return Task.FromResult(1);
     }
