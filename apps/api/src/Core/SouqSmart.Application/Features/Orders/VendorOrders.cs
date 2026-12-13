@@ -2,6 +2,7 @@ using MediatR;
 using SouqSmart.Application.Common.Abstractions;
 using SouqSmart.Application.Common.Authorization;
 using SouqSmart.Application.Common.Models;
+using SouqSmart.Application.Features.Catalog.Governance;
 using SouqSmart.Domain.Enums;
 using SouqSmart.Domain.Exceptions;
 using SouqSmart.Domain.Localization;
@@ -49,13 +50,37 @@ public sealed class GetVendorOrderHandler(IOrderStore orders, ICallerContextAcce
 
 public sealed record UpdateVendorOrderStatusCommand(Guid Id, string Status, string? Reason) : IRequireAuthenticatedCaller, IRequest<VendorOrderSummaryDto>;
 
-public sealed class UpdateVendorOrderStatusHandler(IOrderStore orders, ICallerContextAccessor callers, TimeProvider clock) : IRequestHandler<UpdateVendorOrderStatusCommand, VendorOrderSummaryDto>
+public sealed class UpdateVendorOrderStatusHandler(
+    IOrderStore orders,
+    ICompanyStore companies,
+    ICallerContextAccessor callers,
+    TimeProvider clock) : IRequestHandler<UpdateVendorOrderStatusCommand, VendorOrderSummaryDto>
 {
     public async Task<VendorOrderSummaryDto> Handle(UpdateVendorOrderStatusCommand request, CancellationToken cancellationToken)
     {
         var caller = callers.Caller ?? throw new UnAuthorizedException();
         if (!caller.Has(Permissions.VendorCatalogWrite)) throw new ForbiddenException();
         var companyId = caller.RequireActiveCompanyId();
+
+        // A paused or non-approved company cannot move a vendor order; reads stay available.
+        // The pause is reported separately from a status block, as the vendor offer writes do.
+        var company = await GovernanceSupport.RequireCompanyAsync(
+            callers, companies, cancellationToken, forWriting: false);
+
+        if (caller.CompanyRole is not (CompanyMembershipRole.Owner or CompanyMembershipRole.Manager))
+        {
+            throw new ForbiddenException();
+        }
+
+        if (company.Status != CompanyStatus.Approved)
+        {
+            throw new BusinessRuleException(ErrorCodes.CompanyNotActive);
+        }
+
+        if (company.SellingPaused)
+        {
+            throw new BusinessRuleException(ErrorCodes.SellingPaused);
+        }
         var vo = await orders.FindVendorOrderAsync(request.Id, companyId, cancellationToken)
             ?? throw new NotFoundException(ErrorCodes.NotFound);
         var status = Enum.Parse<VendorOrderStatus>(request.Status, true);

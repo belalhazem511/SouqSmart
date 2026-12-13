@@ -28,6 +28,23 @@ public sealed class GetShipmentTrackingHandler(IOrderStore orders, ICallerContex
         if (!caller.Has(Permissions.OrderRead)) throw new ForbiddenException();
         var shipment = await orders.FindShipmentAsync(request.Id, cancellationToken)
             ?? throw new NotFoundException(ErrorCodes.NotFound);
+
+        // INV-07: only the buyer of the parent order or the owning company may see the shipment.
+        // Another owner sees the same answer as a missing row.
+        var vendorOrder = await orders.FindVendorOrderByIdAsync(shipment.VendorOrderId, cancellationToken)
+            ?? throw new NotFoundException(ErrorCodes.NotFound);
+        var order = await orders.FindByIdAsync(vendorOrder.OrderId, cancellationToken)
+            ?? throw new NotFoundException(ErrorCodes.NotFound);
+
+        var isBuyer = order.CustomerUserId == caller.UserId;
+        var isVendor = caller.ActiveCompanyId == shipment.CompanyId
+                       && caller.Has(Permissions.VendorCatalogRead);
+
+        if (!isBuyer && !isVendor)
+        {
+            throw new NotFoundException(ErrorCodes.NotFound);
+        }
+
         return new ShipmentTrackingDto(shipment.Id, shipment.ShipmentNumber, shipment.Status.ToString(), shipment.Carrier, shipment.TrackingNumber, shipment.ShippedAt, shipment.DeliveredAt);
     }
 }

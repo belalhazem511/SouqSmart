@@ -39,7 +39,7 @@ Infrastructure — `OrdersConfigurations.cs`, `ShippingConfigurations.cs`, `Orde
 
 Presentation — `CheckoutController.cs`, `OrdersController.cs`, `VendorOrdersController.cs`, `ShippingController.cs`, `Checkout`/`OrderWrite` rate-limit buckets.
 
-Tests — `S7/S7TestHost.cs`, `InMemoryOrderStore.cs`, `CheckoutHttpTests.cs` (1), `S7RouteAccessTests.cs` (2), guards updated to 96 routes / 54 tables / 9 migrations.
+Tests — `S7/S7TestHost.cs`, `InMemoryOrderStore.cs`, `CheckoutHttpTests.cs` (1), `S7RouteAccessTests.cs` (2), guards updated to 96 routes / 54 tables / 10 migrations.
 
 ## 4. Decisions and defaults applied
 
@@ -59,7 +59,7 @@ Tests — `S7/S7TestHost.cs`, `InMemoryOrderStore.cs`, `CheckoutHttpTests.cs` (1
 
 ## 6. Verified state
 
-Fresh PostgreSQL 16.4 cluster, `souqsmart_s7`, all 9 migrations from zero.
+Fresh PostgreSQL 16.4 cluster, `souqsmart_s7`, all 10 migrations from zero.
 
 ```
 dotnet build SouqSmart.slnx -c Release → 0 Warning(s), 0 Error(s)
@@ -107,7 +107,7 @@ Same as S6: no frontend or package changes, no `.env` access, no Supabase contac
 ## 10. Handoff checklist
 
 - [x] Exact-path plan written before code and committed.
-- [x] Twelve S7 routes served; guards at 96 routes / 54 tables / 9 migrations.
+- [x] Twelve S7 routes served; guards at 96 routes / 54 tables / 10 migrations.
 - [x] Nine tables in one migration, RLS in the same migration.
 - [x] Idempotent checkout with replay; profile resolved from identity store.
 - [x] Real-API smoke run placed an order and showed the per-vendor split.

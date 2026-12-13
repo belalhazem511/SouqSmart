@@ -106,6 +106,83 @@ public sealed class S7RateLimitTests : IClassFixture<S7RateLimitHost>
         (await S4TestSupport.ErrorOf(rejected)).Code.Should().Be(ErrorCodes.RateLimited);
     }
 
+    [Fact]
+    public async Task Checkout_validate_and_shipping_options_use_the_checkout_bucket()
+    {
+        var (client, csrf) = await _host.CustomerAsync(Unique("s7.rate3.buyer"));
+
+        var validate = await SendUntilLimitedAsync(
+            client, "/api/v1/checkout/validate", new { }, csrf);
+        validate.Should().NotBeNull("validate carries the checkout policy");
+        (await S4TestSupport.ErrorOf(validate!)).Code.Should().Be(ErrorCodes.RateLimited);
+
+        var (other, otherCsrf) = await _host.CustomerAsync(Unique("s7.rate3.other"));
+        var options = await SendUntilLimitedAsync(
+            other, "/api/v1/checkout/shipping-options", new { }, otherCsrf);
+        options.Should().NotBeNull("shipping options carry the checkout policy");
+        (await S4TestSupport.ErrorOf(options!)).Code.Should().Be(ErrorCodes.RateLimited);
+    }
+
+    [Fact]
+    public async Task Vendor_order_status_writes_use_the_order_write_bucket()
+    {
+        var (vendorClient, vendorCsrf, company, _) = await S4TestSupport.VendorAsync(
+            _host, Unique("s7.rate4.vendor"));
+        var (_, _, offer) = _host.SeedOffer(company.Id, 25m, 5, "Rate phone 4", $"RATE4-{Guid.NewGuid():N}"[..16]);
+        _host.SeedShippingRate();
+
+        var (client, csrf) = await _host.CustomerAsync(Unique("s7.rate4.buyer"));
+        (await S1TestHost.PostAsJsonAsync(client, "/api/v1/cart/items", new { offerId = offer.Id, quantity = 1 }, csrf))
+            .StatusCode.Should().Be(HttpStatusCode.OK);
+        var confirmed = await PostAsync(
+            client,
+            "/api/v1/checkout/confirm",
+            new { paymentMethod = "Cod", expectedGrandTotal = 25m },
+            csrf,
+            "vendor-write-key");
+        confirmed.StatusCode.Should().Be(HttpStatusCode.OK);
+        var order = await S4TestSupport.ReadAsync<CheckoutConfirmationDto>(confirmed);
+
+        HttpResponseMessage? rejected = null;
+        for (var attempt = 0; attempt < 6 && rejected is null; attempt++)
+        {
+            var request = new HttpRequestMessage(
+                HttpMethod.Patch,
+                $"/api/v1/vendor/orders/{order.VendorOrders.Single().Id}/status")
+            {
+                Content = JsonContent.Create(new { status = "Processing", reason = "rate" }),
+            };
+            request.Headers.Add("X-CSRF-TOKEN", vendorCsrf);
+
+            var response = await vendorClient.SendAsync(request);
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+            {
+                rejected = response;
+            }
+        }
+
+        rejected.Should().NotBeNull("the vendor status route carries the order-write policy");
+        (await S4TestSupport.ErrorOf(rejected!)).Code.Should().Be(ErrorCodes.RateLimited);
+    }
+
+    private static async Task<HttpResponseMessage?> SendUntilLimitedAsync<T>(
+        HttpClient client,
+        string url,
+        T body,
+        string csrf)
+    {
+        for (var attempt = 0; attempt < 8; attempt++)
+        {
+            var response = await S1TestHost.PostAsJsonAsync(client, url, body, csrf);
+            if (response.StatusCode == HttpStatusCode.TooManyRequests)
+            {
+                return response;
+            }
+        }
+
+        return null;
+    }
+
     private static async Task<HttpResponseMessage?> SendConfirmUntilLimitedAsync(
         HttpClient client,
         string csrf,
