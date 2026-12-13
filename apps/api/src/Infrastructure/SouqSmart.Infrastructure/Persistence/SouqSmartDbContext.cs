@@ -101,6 +101,10 @@ public class SouqSmartDbContext(DbContextOptions<SouqSmartDbContext> options) : 
     public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
     public DbSet<Shipment> Shipments => Set<Shipment>();
     public DbSet<ShippingRate> ShippingRates => Set<ShippingRate>();
+    public DbSet<FinancialTransaction> FinancialTransactions => Set<FinancialTransaction>();
+    public DbSet<Settlement> Settlements => Set<Settlement>();
+    public DbSet<Refund> Refunds => Set<Refund>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
 
     public DbSet<CartItem> CartItems => Set<CartItem>();
 

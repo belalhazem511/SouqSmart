@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SouqSmart.Application.Common.Abstractions;
 using SouqSmart.Application.Features.Authentication;
+using SouqSmart.Application.Features.Finance;
 using SouqSmart.Infrastructure.Persistence;
 using SouqSmart.Infrastructure.Persistence.Stores;
 using SouqSmart.Infrastructure.Security;
@@ -29,6 +30,10 @@ public static class DependencyInjection
         services.AddScoped<ICartStore, CartStore>();
         services.AddScoped<IWishlistStore, WishlistStore>();
         services.AddScoped<IOrderStore, OrderStore>();
+        services.AddScoped<IFinanceStore, FinanceStore>();
+
+        // OD-03 is open: the verifier is provider-neutral and reads its secret from configuration.
+        services.AddSingleton<IPaymentWebhookVerifier, HmacPaymentWebhookVerifier>();
         services.AddSingleton<ICatalogSettings, Configuration.CatalogSettings>();
         services.AddScoped<IFileAssetStore, FileAssetStore>();
 

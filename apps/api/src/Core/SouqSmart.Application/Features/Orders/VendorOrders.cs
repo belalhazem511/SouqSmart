@@ -3,6 +3,7 @@ using SouqSmart.Application.Common.Abstractions;
 using SouqSmart.Application.Common.Authorization;
 using SouqSmart.Application.Common.Models;
 using SouqSmart.Application.Features.Catalog.Governance;
+using SouqSmart.Application.Features.Finance;
 using SouqSmart.Domain.Enums;
 using SouqSmart.Domain.Exceptions;
 using SouqSmart.Domain.Localization;
@@ -52,6 +53,7 @@ public sealed record UpdateVendorOrderStatusCommand(Guid Id, string Status, stri
 
 public sealed class UpdateVendorOrderStatusHandler(
     IOrderStore orders,
+    IFinanceStore finance,
     ICompanyStore companies,
     ICallerContextAccessor callers,
     TimeProvider clock) : IRequestHandler<UpdateVendorOrderStatusCommand, VendorOrderSummaryDto>
@@ -113,10 +115,11 @@ public sealed class UpdateVendorOrderStatusHandler(
         // Recompute the parent order status in the same transaction (INV-36). The sibling read is
         // AsNoTracking and sees our conditional update inside the same transaction.
         var parent = await orders.FindByIdAsync(vo.OrderId, cancellationToken);
+        var derived = parent?.Status ?? OrderStatus.PendingPayment;
         if (parent is not null)
         {
             var siblings = await orders.ListVendorOrdersByOrderAsync(vo.OrderId, cancellationToken);
-            var derived = Order.DeriveStatusFromVendorOrders(siblings.Select(s => s.Status).ToArray());
+            derived = Order.DeriveStatusFromVendorOrders(siblings.Select(s => s.Status).ToArray());
             if (parent.Status != derived)
             {
                 var parentFrom = parent.Status.ToString();
@@ -131,6 +134,21 @@ public sealed class UpdateVendorOrderStatusHandler(
                         OrderStatusHistory.ForOrder(parent.Id, parentFrom, derived.ToString(), caller.UserId, request.Reason, now),
                         cancellationToken);
                 }
+            }
+        }
+
+        // COD is collected when the last parcel is delivered: the vendor that moved the order to
+        // Delivered triggers the capture in this same transaction. The company comes from the
+        // membership session, never from the body.
+        if (status == VendorOrderStatus.Delivered && derived == OrderStatus.Delivered)
+        {
+            var group = await finance.FindPaymentGroupForOrderAsync(vo.OrderId, cancellationToken);
+            var pending = group is null ? null : await finance.FindPendingPaymentAsync(group.Id, cancellationToken);
+
+            if (pending is { Method: PaymentMethod.Cod })
+            {
+                await PaymentCapture.ApplyAsync(
+                    finance, orders, pending, caller.UserId, $"COD:{pending.Id}", null, now, cancellationToken);
             }
         }
 

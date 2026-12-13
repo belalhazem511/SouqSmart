@@ -26,6 +26,9 @@ public sealed class PaymentGroupConfiguration : IEntityTypeConfiguration<Payment
 
         builder.HasIndex(x => x.GroupNumber).IsUnique().HasDatabaseName("ux_payment_groups_number");
         builder.HasIndex(x => new { x.OrderId, x.Status }).HasDatabaseName("ix_payment_groups_order_status");
+        // INV-40: at most one paid attempt per order.
+        builder.HasIndex(x => x.OrderId).IsUnique().HasFilter("status = 'Paid'")
+            .HasDatabaseName("ux_payment_groups_one_paid");
 
         builder.HasOne<Order>().WithMany().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
     }
@@ -51,12 +54,26 @@ public sealed class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         builder.Property(x => x.ReceivedById).HasColumnName("received_by_id");
         builder.Property(x => x.ProofFileId).HasColumnName("proof_file_id");
         builder.Property(x => x.IdempotencyRecordId).HasColumnName("idempotency_record_id");
+        builder.Property(x => x.ProviderEventId).HasColumnName("provider_event_id").HasMaxLength(120);
+        builder.Property(x => x.TransferReference).HasColumnName("transfer_reference").HasMaxLength(120);
+        builder.Property(x => x.TransferDeclaredAmount).HasColumnName("transfer_declared_amount").HasPrecision(18, 2);
+        builder.Property(x => x.TransferDate).HasColumnName("transfer_date");
+        builder.Property(x => x.TransferSenderBank).HasColumnName("transfer_sender_bank").HasMaxLength(120);
+        builder.Property(x => x.TransferSubmittedAt).HasColumnName("transfer_submitted_at");
         builder.Property(x => x.Version).HasColumnName("xmin").IsRowVersion();
         builder.Property(x => x.CreatedAt).HasColumnName("created_at");
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at");
 
         builder.HasIndex(x => new { x.PaymentGroupId, x.Status }).HasDatabaseName("ix_payments_group_status");
         builder.HasIndex(x => new { x.Status, x.CreatedAt }).HasDatabaseName("ix_payments_status_created");
+        // INV-42: a provider reference is applied once, whatever a webhook replay sends.
+        builder.HasIndex(x => new { x.Provider, x.ProviderReference })
+            .IsUnique()
+            .HasFilter("provider_reference IS NOT NULL")
+            .HasDatabaseName("ux_payments_provider_reference");
+        builder.HasIndex(x => x.ProviderEventId).IsUnique().HasFilter("provider_event_id IS NOT NULL")
+            .HasDatabaseName("ux_payments_provider_event");
+        builder.ToTable(table => table.HasCheckConstraint("ck_payments_amount", "amount > 0"));
 
         builder.HasOne<PaymentGroup>().WithMany().HasForeignKey(x => x.PaymentGroupId).OnDelete(DeleteBehavior.Cascade);
         builder.HasOne<UserAccount>().WithMany().HasForeignKey(x => x.ReceivedById).OnDelete(DeleteBehavior.Restrict);

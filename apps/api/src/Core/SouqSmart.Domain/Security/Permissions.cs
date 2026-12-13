@@ -58,6 +58,13 @@ public static class Permissions
     /// <summary>S4: the brand/category request queues and their decisions.</summary>
     public const string AdminCatalogManage = "admin.catalog.manage";
 
+    // S8 — payments and finance. A vendor reads only its own ledger projection.
+    public const string PaymentRead = "payment.read";
+    public const string PaymentWrite = "payment.write";
+    public const string VendorFinanceRead = "vendor.finance.read";
+    public const string AdminFinanceRead = "admin.finance.read";
+    public const string AdminFinanceWrite = "admin.finance.write";
+
     public const string FileUpload = "file.upload";
 
     public const string FileRead = "file.read";
@@ -92,10 +99,17 @@ public static class Permissions
         VendorCatalogWrite,
         AdminProductsReview,
         AdminCatalogManage,
+        PaymentRead,
+        PaymentWrite,
+        VendorFinanceRead,
+        AdminFinanceRead,
+        AdminFinanceWrite,
         FileUpload,
         FileRead,
         StaffSupportQueue,
     ];
+
+    /// <summary>Declared for S8; held by Admin and Super Admin only through <see cref="All"/>.</summary>
 
     private static readonly string[] CustomerPermissions =
     [
@@ -112,6 +126,8 @@ public static class Permissions
         OrderWrite,
         WishlistRead,
         WishlistWrite,
+        PaymentRead,
+        PaymentWrite,
     ];
 
     private static readonly string[] StaffPermissions =
@@ -138,6 +154,7 @@ public static class Permissions
         VendorApplicationSubmit,
         VendorCatalogRead,
         VendorCatalogWrite,
+        VendorFinanceRead,
     ];
 
     private static readonly string[] VendorPermissions =

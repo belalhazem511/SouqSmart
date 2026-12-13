@@ -77,6 +77,12 @@ public static class ErrorMessages
             [ErrorCodes.IdempotencyKeyReused] = "The same idempotency key was used with a different request.",
             [ErrorCodes.IdempotencyInProgress] = "A request with this idempotency key is still running.",
             [ErrorCodes.PaymentAmountMismatch] = "The declared amount does not match the amount due.",
+            [ErrorCodes.RefundExceedsCaptured] = "The refund is larger than the captured amount that is left.",
+            [ErrorCodes.WebhookSignatureInvalid] = "The payment notification could not be verified.",
+            [ErrorCodes.WebhookEventUnknown] = "The payment notification is not recognised.",
+            [ErrorCodes.WebhookReplay] = "The payment notification was already processed.",
+            [ErrorCodes.PdfNotAvailable] = "The document is not generated yet.",
+            [ErrorCodes.SettlementPeriodExists] = "A settlement for this company and period already exists.",
         },
         [ArabicLocale] = new()
         {
@@ -146,6 +152,12 @@ public static class ErrorMessages
             [ErrorCodes.IdempotencyKeyReused] = "استُخدم نفس مفتاح الطلب مع طلب مختلف.",
             [ErrorCodes.IdempotencyInProgress] = "لا يزال طلب بنفس مفتاح الطلب قيد التنفيذ.",
             [ErrorCodes.PaymentAmountMismatch] = "المبلغ المُصرَّح به لا يطابق المبلغ المستحق.",
+            [ErrorCodes.RefundExceedsCaptured] = "المبلغ المسترد أكبر من المبلغ المحصَّل المتبقي.",
+            [ErrorCodes.WebhookSignatureInvalid] = "تعذر التحقق من إشعار الدفع.",
+            [ErrorCodes.WebhookEventUnknown] = "إشعار الدفع غير معروف.",
+            [ErrorCodes.WebhookReplay] = "تمت معالجة إشعار الدفع مسبقاً.",
+            [ErrorCodes.PdfNotAvailable] = "المستند لم يتم إصداره بعد.",
+            [ErrorCodes.SettlementPeriodExists] = "توجد تسوية لهذه الشركة عن هذه الفترة بالفعل.",
         },
     };
 

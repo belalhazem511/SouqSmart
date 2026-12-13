@@ -92,4 +92,12 @@ public static class ErrorCodes
     public const string IdempotencyKeyReused = "IDEMPOTENCY_KEY_REUSED";
     public const string IdempotencyInProgress = "IDEMPOTENCY_IN_PROGRESS";
     public const string PaymentAmountMismatch = "PAYMENT_AMOUNT_MISMATCH";
+
+    // Payments, finance and settlements (S8).
+    public const string RefundExceedsCaptured = "REFUND_EXCEEDS_CAPTURED";
+    public const string WebhookSignatureInvalid = "WEBHOOK_SIGNATURE_INVALID";
+    public const string WebhookEventUnknown = "WEBHOOK_EVENT_UNKNOWN";
+    public const string WebhookReplay = "WEBHOOK_REPLAY";
+    public const string PdfNotAvailable = "PDF_NOT_AVAILABLE";
+    public const string SettlementPeriodExists = "SETTLEMENT_PERIOD_EXISTS";
 }
