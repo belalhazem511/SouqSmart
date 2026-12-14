@@ -1,0 +1,116 @@
+.departments {
+  scroll-margin-top: 105px;
+  min-width: 0;
+}
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-evenly;
+  row-gap: 22px;
+}
+.tiles button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 16.666%;
+  cursor: pointer;
+  color: #102139;
+  font-size: clamp(14px, 1.08vw, 18px);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+  text-align: center;
+  padding-inline: 4px;
+}
+.tiles span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  width: min(88%, 122px);
+  border-radius: 50%;
+  background: #d8edff;
+  transition:
+    transform 0.3s,
+    box-shadow 0.3s;
+  overflow: hidden;
+}
+.tiles button:nth-child(6n + 2) span {
+  background: #fff0d0;
+}
+.tiles button:nth-child(6n + 3) span {
+  background: #ece1ff;
+}
+.tiles button:nth-child(6n + 4) span {
+  background: #d1f6ec;
+}
+.tiles button:nth-child(6n + 5) span {
+  background: #fbe4f1;
+}
+.tiles img {
+  width: 78%;
+  height: 78%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  transition: transform 0.32s;
+}
+.tiles button:hover img {
+  transform: scale(1.1);
+}
+.tiles button[aria-pressed="true"] span {
+  box-shadow:
+    0 0 0 3px white,
+    0 0 0 5px #1470e9;
+  transform: translateY(-3px);
+}
+.tiles button[aria-pressed="true"] {
+  color: #095cca;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 14px;
+}
+.links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: white;
+  border: 1px solid #dbe4ee;
+  padding: 8px 12px;
+  font-weight: 700;
+  font-size: 13px;
+  color: #183653;
+  border-radius: 10px;
+}
+.departments .links {
+  margin-block: 20px 0;
+}
+.departments .links a:last-child,
+.links a:hover,
+.links a[aria-current="true"] {
+  background: #0e2b4b;
+  color: white;
+}
+.shelf {
+  display: grid;
+  grid-template-columns: minmax(180px, 17%) minmax(0, 1fr);
+  gap: clamp(16px, 1.5vw, 24px);
+}
+@media (max-width: 1260px) {
+  .shelf {
+    grid-template-columns: 1fr;
+  }
+  .shelf aside {
+    order: 2;
+  }
+}
+@media (max-width: 760px) {
+  .tiles button {
+    width: 33.333%;
+    font-size: 13px;
+  }
+  .tiles span {
+    width: min(88%, 96px);
+  }
+}

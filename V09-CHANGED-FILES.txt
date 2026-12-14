@@ -1,0 +1,9 @@
+tools/visual-qa/test_quotation_selection.py
+apps/storefront/messages/en.json
+apps/storefront/messages/ar.json
+apps/storefront/src/features/customer-experience/components/quotation-selection.module.css
+apps/storefront/src/features/customer-experience/components/QuotationSelectionStages.tsx
+apps/storefront/src/features/customer-experience/components/QuotationWizard.tsx
+apps/storefront/public/images/quotation/ac-controller.webp
+docs/visual-qa/V09-QUOTATION-SELECTION.md
+V09-CHANGED-FILES.txt

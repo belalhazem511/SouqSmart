@@ -11,21 +11,31 @@ export function SecurityPage() {
 
   return (
     <main className={styles.customerPage}>
-      <CustomerPageHeader eyebrow={t("eyebrow")} title={t("title")} description={t("description")} />
+      <CustomerPageHeader
+        eyebrow={t("eyebrow")}
+        title={t("title")}
+        description={t("description")}
+      />
       <CustomerSectionNav />
 
       <section className={styles.securitySettingsList}>
         <article className={styles.securitySetting}>
-          <span className={styles.panelIcon}><KeyRound size={20} /></span>
+          <span className={styles.panelIcon}>
+            <KeyRound size={20} />
+          </span>
           <div>
             <strong>{t("passwordTitle")}</strong>
             <p>{t("passwordDescription")}</p>
           </div>
-          <Link href="/auth/forgot-password" className={serviceStyles.textLink}>{t("passwordAction")}</Link>
+          <Link href="/auth/forgot-password" className={serviceStyles.textLink}>
+            {t("passwordAction")}
+          </Link>
         </article>
 
         <article className={styles.securitySetting}>
-          <span className={styles.panelIcon}><ShieldCheck size={20} /></span>
+          <span className={styles.panelIcon}>
+            <ShieldCheck size={20} />
+          </span>
           <div>
             <strong>{t("twoFactorTitle")}</strong>
             <p>{t("twoFactorDescription")}</p>
@@ -34,7 +44,9 @@ export function SecurityPage() {
         </article>
 
         <article className={styles.securitySetting}>
-          <span className={styles.panelIcon}><LockKeyhole size={20} /></span>
+          <span className={styles.panelIcon}>
+            <LockKeyhole size={20} />
+          </span>
           <div>
             <strong>{t("sessionsTitle")}</strong>
             <p>{t("sessionsDescription")}</p>
@@ -49,8 +61,12 @@ export function SecurityPage() {
       </div>
 
       <div className={serviceStyles.buttonRow}>
-        <Link href="/auth/login" className={serviceStyles.primaryButton}>{t("signInAction")}</Link>
-        <Link href="/auth/register" className={serviceStyles.secondaryButton}>{t("registerAction")}</Link>
+        <Link href="/auth/login" className={serviceStyles.primaryButton}>
+          {t("signInAction")}
+        </Link>
+        <Link href="/auth/register" className={serviceStyles.secondaryButton}>
+          {t("registerAction")}
+        </Link>
       </div>
     </main>
   );

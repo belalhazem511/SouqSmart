@@ -9,12 +9,7 @@ type SectionHeadingProps = {
   action?: { href: string; label: string };
 };
 
-export function SectionHeading({
-  title,
-  description,
-  eyebrow,
-  action,
-}: SectionHeadingProps) {
+export function SectionHeading({ title, description, eyebrow, action }: SectionHeadingProps) {
   return (
     <div className={styles.sectionHeading}>
       <div className={styles.sectionHeadingCopy}>

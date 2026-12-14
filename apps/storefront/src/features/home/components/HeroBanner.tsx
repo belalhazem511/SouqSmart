@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { SmartHome } from "../showroom/SmartHome";
 import { ArrowRight, FileText, LayoutGrid } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -14,7 +14,7 @@ export function HeroBanner() {
         <h1 id="home-hero-title">{t("title")}</h1>
         <p>{t("description")}</p>
         <div className={styles.heroActions}>
-          <Link href="#quotation-assistance" className={styles.heroPrimaryAction}>
+          <Link href="/quotations/new" className={styles.heroPrimaryAction}>
             <FileText size={17} />
             <span>{t("createQuotation")}</span>
             <ArrowRight size={16} className={styles.heroArrow} aria-hidden="true" />
@@ -27,17 +27,7 @@ export function HeroBanner() {
         </div>
       </div>
 
-      <div className={styles.heroVisual}>
-        <Image
-          src="/images/smart-home-hero.png"
-          alt={t("imageAlt")}
-          width={649}
-          height={246}
-          sizes="(max-width: 640px) 100vw, (max-width: 900px) 59vw, 50vw"
-          priority
-        />
-      </div>
-      <div className={styles.heroGlow} aria-hidden="true" />
+      <SmartHome />
     </section>
   );
 }

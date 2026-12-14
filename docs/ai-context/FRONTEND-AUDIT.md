@@ -1,6 +1,8 @@
 # FRONTEND AUDIT — 2026-12-11 (analysis only, pre-redesign)
 
-Scope: storefront, admin, company, packages/ui|types|api-client|config. Code-only unless marked **[V]** (visually verified via Chrome headless: storefront `/en` `/ar` home, admin `/en` `/ar` overview). No source changes.
+Scope at audit time: storefront, admin, company, packages/ui|types|api-client|config. Code-only unless marked **[V]** (visually verified via Chrome headless: storefront `/en` `/ar` home, admin `/en` `/ar` overview). No source changes.
+
+Historical note (2026-12-12): the backend, NestJS/Prisma scaffold, unused API packages, and backend catalog entries described below have been removed. The remaining frontend work is tracked in `TASKS.md`.
 
 ## Design inventory
 

@@ -19,12 +19,7 @@ export const helpFaqs = [
 ] as const;
 
 export type ShipmentEventKey =
-  | "orderConfirmed"
-  | "preparing"
-  | "pickedUp"
-  | "inTransit"
-  | "outForDelivery"
-  | "delivered";
+  "orderConfirmed" | "preparing" | "pickedUp" | "inTransit" | "outForDelivery" | "delivered";
 
 export type ShipmentPreview = {
   id: string;

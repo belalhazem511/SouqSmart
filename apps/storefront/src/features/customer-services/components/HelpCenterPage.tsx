@@ -38,8 +38,7 @@ export function HelpCenterPage() {
     const query = search.trim().toLowerCase();
 
     return helpFaqs.filter((faq) => {
-      const matchesCategory =
-        activeCategory === "all" || faq.category === activeCategory;
+      const matchesCategory = activeCategory === "all" || faq.category === activeCategory;
       const question = t(`faqs.${faq.id}.question`).toLowerCase();
       const answer = t(`faqs.${faq.id}.answer`).toLowerCase();
       const matchesSearch = !query || `${question} ${answer}`.includes(query);
@@ -65,7 +64,9 @@ export function HelpCenterPage() {
 
       <section className={styles.helpHero}>
         <div className={styles.helpHeroCopy}>
-          <span className={styles.helpHeroIcon}><CircleHelp size={25} /></span>
+          <span className={styles.helpHeroIcon}>
+            <CircleHelp size={25} />
+          </span>
           <div>
             <h2>{t("searchTitle")}</h2>
             <p>{t("searchDescription")}</p>
@@ -104,7 +105,9 @@ export function HelpCenterPage() {
                 aria-pressed={active}
               >
                 <span className={styles.helpCategoryTop}>
-                  <span className={styles.helpCategoryIcon}><Icon size={20} /></span>
+                  <span className={styles.helpCategoryIcon}>
+                    <Icon size={20} />
+                  </span>
                   <small className={styles.helpCategoryCount}>
                     {t("categories.questionCount", { count: category.faqIds.length })}
                   </small>
@@ -151,11 +154,7 @@ export function HelpCenterPage() {
                       <span>{t(`faqs.${faq.id}.question`)}</span>
                       <ChevronDown size={17} />
                     </button>
-                    {isOpen && (
-                      <p className={styles.faqAnswer}>
-                        {t(`faqs.${faq.id}.answer`)}
-                      </p>
-                    )}
+                    {isOpen && <p className={styles.faqAnswer}>{t(`faqs.${faq.id}.answer`)}</p>}
                   </article>
                 );
               })}
@@ -191,8 +190,14 @@ export function HelpCenterPage() {
               const Icon = item.icon;
 
               return (
-                <Link href={`/help/policies#${item.id}`} className={styles.policyLink} key={item.id}>
-                  <span className={styles.policyLinkIcon}><Icon size={18} /></span>
+                <Link
+                  href={`/help/policies#${item.id}`}
+                  className={styles.policyLink}
+                  key={item.id}
+                >
+                  <span className={styles.policyLinkIcon}>
+                    <Icon size={18} />
+                  </span>
                   <span>
                     <strong>{t(`policyLinks.${item.id}.title`)}</strong>
                     <small>{t(`policyLinks.${item.id}.description`)}</small>

@@ -10,10 +10,6 @@ const logos: Readonly<Record<string, string>> = {
   "Shelly": "/images/demo/shelly-fallback.svg",
 };
 
-export function getDemoMedia(src: string): string {
-  return src;
-}
-
 export function getDemoLogo(name: string): string | undefined {
   return logos[name];
 }

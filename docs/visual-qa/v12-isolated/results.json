@@ -1,0 +1,338 @@
+{
+  "home": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 9.81,
+    "exact_diff_percent": 93.619
+  },
+  "catalog": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 12.44,
+    "exact_diff_percent": 98.025
+  },
+  "product-details": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 11.59,
+    "exact_diff_percent": 96.961
+  },
+  "companies-directory": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 11.94,
+    "exact_diff_percent": 96.837
+  },
+  "company-profile": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 25.85,
+    "exact_diff_percent": 96.352
+  },
+  "brands": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 23.1,
+    "exact_diff_percent": 99.524
+  },
+  "login": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 21.29,
+    "exact_diff_percent": 98.788
+  },
+  "login-alternate": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 21.29,
+    "exact_diff_percent": 98.788
+  },
+  "register": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 31.2,
+    "exact_diff_percent": 97.24
+  },
+  "forgot": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 9.03,
+    "exact_diff_percent": 98.335
+  },
+  "verify": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 11.63,
+    "exact_diff_percent": 99.031
+  },
+  "reset": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 24.76,
+    "exact_diff_percent": 98.284
+  },
+  "account": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 18.93,
+    "exact_diff_percent": 99.397
+  },
+  "addresses": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 14.37,
+    "exact_diff_percent": 98.628
+  },
+  "notifications": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 12.95,
+    "exact_diff_percent": 99.58
+  },
+  "wishlist": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 17.8,
+    "exact_diff_percent": 97.641
+  },
+  "cart": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 7.2,
+    "exact_diff_percent": 97.988
+  },
+  "checkout": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 10.62,
+    "exact_diff_percent": 97.598
+  },
+  "checkout-success": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 12.37,
+    "exact_diff_percent": 96.511
+  },
+  "orders": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 11.6,
+    "exact_diff_percent": 96.33
+  },
+  "order-details": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 12.19,
+    "exact_diff_percent": 97.049
+  },
+  "order-review": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 15.14,
+    "exact_diff_percent": 98.653
+  },
+  "order-return": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 18.66,
+    "exact_diff_percent": 97.146
+  },
+  "support": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 18.41,
+    "exact_diff_percent": 97.77
+  },
+  "help": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 15.89,
+    "exact_diff_percent": 97.83
+  },
+  "quotations": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 13.2,
+    "exact_diff_percent": 99.341
+  },
+  "quotation-property": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 14.73,
+    "exact_diff_percent": 98.458
+  },
+  "quotation-rooms": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 13.85,
+    "exact_diff_percent": 98.197
+  },
+  "quotation-devices": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 17.69,
+    "exact_diff_percent": 97.137
+  },
+  "quotation-installation": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 16.01,
+    "exact_diff_percent": 96.596
+  },
+  "quotation-brand": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 9.88,
+    "exact_diff_percent": 99.418
+  },
+  "quotation-company": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 15.42,
+    "exact_diff_percent": 98.496
+  },
+  "quotation-review": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 16.18,
+    "exact_diff_percent": 99.161
+  },
+  "quotation-assisted": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 11.94,
+    "exact_diff_percent": 97.383
+  },
+  "quotation-details": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 17.15,
+    "exact_diff_percent": 98.753
+  },
+  "admin-overview": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 17.3,
+    "exact_diff_percent": 99.915
+  },
+  "admin-products": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 15.94,
+    "exact_diff_percent": 99.926
+  },
+  "admin-companies": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 17.29,
+    "exact_diff_percent": 99.449
+  },
+  "admin-quotations": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 14.15,
+    "exact_diff_percent": 99.835
+  },
+  "admin-orders": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 12.63,
+    "exact_diff_percent": 99.927
+  },
+  "admin-payments": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 13.92,
+    "exact_diff_percent": 99.875
+  },
+  "admin-access": {
+    "rendered": true,
+    "errors": [],
+    "overflow": false,
+    "broken_images": [],
+    "diff_gt32_percent": 18.49,
+    "exact_diff_percent": 99.853
+  }
+}

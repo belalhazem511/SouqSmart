@@ -1,4 +1,4 @@
-import { CheckCircle2, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Facebook, Instagram, Linkedin, ShieldCheck, Youtube } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { BrandLogo } from "./BrandLogo";
@@ -37,11 +37,39 @@ export function StorefrontFooter() {
         <span>© 2026 SouqSmart. {t("copyright")}</span>
         <nav aria-label="Footer">
           <span>{t("about")}</span>
+          <span className={styles.footerNavPipe} aria-hidden="true">
+            |
+          </span>
           <Link href="/help">{t("help")}</Link>
+          <span className={styles.footerNavPipe} aria-hidden="true">
+            |
+          </span>
           <Link href="/help/policies#privacy">{t("privacy")}</Link>
+          <span className={styles.footerNavPipe} aria-hidden="true">
+            |
+          </span>
           <Link href="/help/policies#terms">{t("terms")}</Link>
         </nav>
-        <strong>{t("country")}</strong>
+        <div className={styles.footerMeta}>
+          <span className={styles.footerSocials}>
+            <span role="img" aria-label="Facebook">
+              <Facebook size={16} />
+            </span>
+            <span role="img" aria-label="Instagram">
+              <Instagram size={16} />
+            </span>
+            <span role="img" aria-label="YouTube">
+              <Youtube size={16} />
+            </span>
+            <span role="img" aria-label="LinkedIn">
+              <Linkedin size={16} />
+            </span>
+          </span>
+          <strong className={styles.footerCountry}>
+            {t("country")}
+            <span className={styles.footerFlag} aria-hidden="true" />
+          </strong>
+        </div>
       </div>
     </footer>
   );

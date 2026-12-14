@@ -1,0 +1,11 @@
+tools/visual-qa/test_quotation_setup.py
+apps/storefront/messages/en.json
+apps/storefront/messages/ar.json
+apps/storefront/src/features/customer-experience/components/quotation-setup.module.css
+apps/storefront/src/features/customer-experience/components/QuotationSetupSteps.tsx
+apps/storefront/src/features/customer-experience/components/QuotationWizard.tsx
+apps/storefront/public/images/quotation/office.webp
+apps/storefront/public/images/quotation/villa.webp
+apps/storefront/public/images/quotation/apartment.webp
+docs/visual-qa/V08-QUOTATION-SETUP.md
+V08-CHANGED-FILES.txt

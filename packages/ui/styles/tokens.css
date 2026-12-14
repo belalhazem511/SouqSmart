@@ -1,9 +1,35 @@
-/* Shared foundation tokens — scales only.
+@font-face {
+  font-family: Manrope;
+  src: url("./fonts/manrope-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Sans Arabic";
+  src: url("./fonts/noto-sans-arabic-arabic-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+/* Shared scales and recurring palette values.
    Brand/semantic colors stay in each app's token file (blue vs teal identity).
    Import this file before app token files (see each app's globals.css). */
 :root {
-  --ss-font-body: Inter, "Segoe UI", Tahoma, Arial, sans-serif;
-  --ss-font-arabic: Tahoma, "Noto Sans Arabic", Arial, sans-serif;
+  /* Shared palette used by the customer, company and admin layouts. */
+  --ss-brand-blue: #115ce0;
+  --ss-brand-navy: #092b50;
+  --ss-line: #dce3eb;
+  --ss-paper: #f6f8fb;
+  --ss-ink: #101828;
+  --ss-dashboard-blue: #145bd7;
+  --ss-dashboard-navy: #0b213e;
+  --ss-dashboard-ink: #15253b;
+  --ss-dashboard-muted: #53647a;
+  --ss-seller-teal: #006d61;
+  --ss-panel-radius: 18px;
+  --ss-card-radius: 12px;
+
+  --ss-font-body: Manrope, "Noto Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif;
+  --ss-font-arabic: Manrope, "Noto Sans Arabic", Tahoma, Arial, sans-serif;
 
   /* Typography scale */
   --ss-text-xs: 0.75rem;
@@ -74,4 +100,115 @@
   --ss-z-drawer: 200;
   --ss-z-modal: 300;
   --ss-z-toast: 400;
+}
+.ss-orders {
+  margin-block: 16px;
+  padding: clamp(14px, 2vw, 28px);
+  border: 1px solid #c9dbee;
+  background: #fff;
+  border-radius: 18px;
+  color: #132d4b;
+  box-shadow: 0 8px 28px #09275109;
+  font-size: 14px;
+}
+.ss-orders h2 {
+  font-weight: 800;
+  font-size: 20px;
+}
+.ss-orders article {
+  display: grid;
+  grid-template-columns: 1fr 2fr auto;
+  align-items: center;
+  gap: 22px;
+  padding: 20px 0;
+  border-top: 1px solid #dae5ef;
+  margin-top: 12px;
+}
+.ss-orders ol {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+  color: #5f7289;
+}
+.ss-orders li {
+  border-top: 4px solid #e2eaf4;
+  padding-top: 9px;
+}
+.ss-orders li[data-done="true"] {
+  border-color: #1577e9;
+  color: #0759ad;
+}
+.ss-orders li[aria-current] {
+  font-weight: 850;
+}
+.ss-orders button,
+.ss-action {
+  font-size: 14px;
+  font-weight: 750;
+  background: #095eda;
+  color: white;
+  border-radius: 10px;
+  padding: 12px 18px;
+  cursor: pointer;
+}
+.ss-orders button:hover,
+.ss-action:hover {
+  background: #093d91;
+}
+.ss-orders small {
+  color: #596d83;
+}
+@media (max-width: 1080px) {
+  .ss-orders article {
+    grid-template-columns: 1fr;
+  }
+  .ss-orders ol {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+}
+
+:root {
+  --ss-depth: 0 4px 16px #0b294408, 0 1px 2px #0b294404;
+  --ss-hover-depth: 0 13px 30px #0b294414;
+}
+:where(a, button, input, textarea, select):focus-visible {
+  outline: 3px solid #348bf2;
+  outline-offset: 3px;
+}
+:where(button:enabled, a) {
+  -webkit-tap-highlight-color: transparent;
+}
+:where(button:enabled):active {
+  scale: 0.985;
+}
+:lang(ar):is(h1, h2, h3, strong, button, a) {
+  letter-spacing: normal !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  main {
+    animation: ss-enter 0.32s ease-out;
+  }
+  @keyframes ss-enter {
+    from {
+      opacity: 0.3;
+      translate: 0 5px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
 }

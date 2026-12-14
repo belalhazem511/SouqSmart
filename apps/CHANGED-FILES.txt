@@ -1,0 +1,17 @@
+admin/public/images/souqsmart-logo.webp
+admin/src/features/admin-portal/admin-portal.module.css
+admin/src/features/admin-portal/components/AdminPortalShell.tsx
+storefront/messages/ar.json
+storefront/messages/en.json
+storefront/src/app/[locale]/products/page.tsx
+storefront/src/components/customer/customer-navigation.module.css
+storefront/src/components/layout/StorefrontChrome.tsx
+storefront/src/components/layout/storefront-shell.module.css
+storefront/src/features/companies/companies.module.css
+storefront/src/features/customer-experience/customer-experience.module.css
+storefront/src/features/customer-services/components/AuthPage.tsx
+storefront/src/features/customer-services/customer-services.module.css
+storefront/src/features/products/components/CatalogFilters.tsx
+storefront/src/features/products/components/CatalogProductGrid.tsx
+storefront/src/features/products/components/ProductCatalogPage.tsx
+storefront/src/features/products/products.module.css

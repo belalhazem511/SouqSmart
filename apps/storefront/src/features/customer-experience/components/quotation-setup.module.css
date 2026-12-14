@@ -1,0 +1,524 @@
+/* Scoped wizard layout. All cards participate in normal grid/flex flow. */
+.wizard {
+  --quote-border: #d5dce5;
+  --quote-surface: #fcfdfe;
+  --quote-muted: #526174;
+  --quote-radius: 10px;
+  --quote-blue: #0866ff;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px 22px;
+  color: #101828;
+}
+.heading h1 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 750;
+}
+.heading p {
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: var(--quote-muted);
+}
+.headingIcon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 58px;
+  height: 58px;
+  color: var(--quote-blue);
+  background: #deedff;
+  border-radius: 10px;
+}
+.navyHeading {
+  background: linear-gradient(110deg, #08264b, #123b65);
+  border-radius: var(--quote-radius);
+  color: #fff;
+  padding: 14px 42px;
+}
+.navyHeading p {
+  color: #eff7ff;
+}
+.navyHeading .headingIcon {
+  background: #0b385d;
+  color: #fff;
+  border: 1px solid #83caff;
+}
+.quotationWorkspace {
+  min-width: 0;
+}
+.wizard[data-quotation-step="property"] .quotationProgress,
+.wizard[data-quotation-step="rooms"] .quotationProgress,
+.wizard[data-quotation-step="installation"] .quotationProgress {
+  background: var(--quote-surface);
+  border: 1px solid #dce4ed;
+  border-radius: var(--quote-radius);
+  padding: 14px 16px;
+  min-height: 78px;
+}
+.wizard[data-quotation-step="property"] .quotationLayout,
+.wizard[data-quotation-step="installation"] .quotationLayout {
+  grid-template-columns: minmax(0, 1fr);
+}
+.wizard[data-quotation-step="rooms"] .quotationLayout {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 3fr);
+  align-items: start;
+}
+.wizard[data-quotation-step="property"] .quotationStepCard,
+.wizard[data-quotation-step="rooms"] .quotationStepCard,
+.wizard[data-quotation-step="installation"] .quotationStepCard {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  padding: 18px 22px;
+  border-radius: var(--quote-radius);
+  border: 1px solid #dce4ed;
+  background: var(--quote-surface);
+  box-shadow: 0 1px 3px #0a254408;
+}
+.wizard[data-quotation-step="installation"] .quotationStepCard {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+.wizard[data-quotation-step="property"] .quotationStepHeading h2,
+.wizard[data-quotation-step="rooms"] .quotationStepHeading h2,
+.wizard[data-quotation-step="installation"] .quotationStepHeading h2 {
+  font-size: 24px;
+  line-height: 1.2;
+  color: #101828;
+}
+.wizard .quotationStepHeading p {
+  font-size: 14px;
+  color: var(--quote-muted);
+}
+.wizard[data-quotation-step="property"] .wizardFooter {
+  justify-content: flex-end;
+}
+.wizard .wizardFooter {
+  border: 0;
+  padding: 4px 0;
+}
+.wizard .wizardFooter button {
+  min-width: 126px;
+  min-height: 42px;
+  justify-content: center;
+  border-radius: 8px;
+}
+.wizard .formDisclaimer {
+  font-size: 11px;
+  color: var(--quote-muted);
+}
+.wizard .quotationSummaryCard {
+  min-width: 0;
+  border: 1px solid #dce4ed;
+  border-radius: var(--quote-radius);
+}
+.propertyContent,
+.roomsContent,
+.installContent {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.fieldTitle {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.fieldTitle > strong,
+.roomToolbar h3 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.2;
+  color: #101828;
+}
+.fieldTitle > small {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--quote-muted);
+}
+.propertyCards,
+.finishCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.propertyCard,
+.option {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid var(--quote-border);
+  border-radius: 8px;
+  background: #fafbfd;
+  padding: 12px 15px;
+  cursor: pointer;
+  color: #101828;
+}
+.propertyCard {
+  min-height: 118px;
+  position: relative;
+  padding-inline-end: 36px;
+}
+.propertyCard img {
+  width: 38%;
+  max-width: 132px;
+  aspect-ratio: 1.4;
+  object-fit: contain;
+  border-radius: 5px;
+}
+.propertyCard input {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-end: 12px;
+}
+.propertyCard[data-selected="true"],
+.option[data-selected="true"] {
+  border-color: var(--quote-blue);
+  background: #eaf3fd;
+}
+.propertyCard strong,
+.option strong {
+  display: block;
+  font-size: 17px;
+  line-height: 1.25;
+}
+.propertyCard small,
+.option small {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--quote-muted);
+}
+.propertyCard input,
+.option input {
+  accent-color: var(--quote-blue);
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.option {
+  min-height: 62px;
+}
+.twoColumns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.field {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+.inputGroup {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--quote-border);
+  border-radius: 8px;
+  background: #fff;
+  overflow: hidden;
+  min-height: 43px;
+}
+.inputGroup > svg {
+  margin-inline-start: 13px;
+  flex: 0 0 auto;
+}
+.inputGroup input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 10px 12px;
+  font: inherit;
+  color: #101828;
+}
+.unit {
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  padding-inline: 18px;
+  background: #e8edf5;
+  font-size: 14px;
+}
+.roomToolbar,
+.roomActions,
+.rowActions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.roomToolbar {
+  justify-content: space-between;
+}
+.roomActions button,
+.rowActions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  color: var(--quote-blue);
+  border: 1px solid #b7d4fb;
+  background: white;
+  border-radius: 7px;
+  padding: 7px 9px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.danger {
+  color: #cc2836 !important;
+  border-color: #f2c7cd !important;
+}
+.tableWrap {
+  min-width: 0;
+  overflow-x: auto;
+}
+.roomsTable {
+  width: 100%;
+  min-width: 590px;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: start;
+  font-size: 13px;
+  table-layout: fixed;
+}
+.roomsTable thead {
+  background: #e8edf4;
+}
+.roomsTable th {
+  text-align: start;
+  padding: 10px 6px;
+  font-size: 12px;
+}
+.roomsTable th:first-child {
+  width: 6%;
+  border-start-start-radius: 6px;
+  border-end-start-radius: 6px;
+}
+.roomsTable th:nth-child(2) {
+  width: 23%;
+}
+.roomsTable th:nth-child(3) {
+  width: 17%;
+}
+.roomsTable th:nth-child(4) {
+  width: 12%;
+}
+.roomsTable th:nth-child(5) {
+  width: 30%;
+}
+.roomsTable th:last-child {
+  width: 12%;
+  border-start-end-radius: 6px;
+  border-end-end-radius: 6px;
+}
+.roomsTable td {
+  padding: 12px 5px;
+  border-bottom: 1px solid #e8edf4;
+}
+.roomsTable tr:last-child td {
+  border-bottom: 0;
+}
+.roomsTable input {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  border: 1px solid var(--quote-border);
+  border-radius: 6px;
+  background: #f8fafc;
+  padding: 5px 7px;
+  color: #101828;
+  font: inherit;
+}
+.rowNumber {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 35px;
+  border-radius: 7px;
+  background: #e9eef5;
+  font-weight: 700;
+}
+.quantity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  border: 1px solid var(--quote-border);
+  border-radius: 6px;
+  background: #fff;
+}
+.quantity button,
+.fileRow button {
+  color: var(--quote-blue);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  min-height: 30px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+.quantity button:disabled,
+.roomActions button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.rowActions {
+  gap: 3px;
+  flex-wrap: nowrap;
+}
+.rowActions button {
+  border: 0;
+  background: transparent;
+  padding: 3px;
+}
+.panel {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid #dce4ed;
+  border-radius: var(--quote-radius);
+  background: var(--quote-surface);
+  min-width: 0;
+}
+.panel .option {
+  min-height: 48px;
+  padding: 10px 12px;
+  gap: 10px;
+}
+.panel .option > svg {
+  flex: 0 0 auto;
+}
+.panel textarea {
+  width: 100%;
+  min-height: 60px;
+  resize: vertical;
+  border: 1px solid var(--quote-border);
+  border-radius: 7px;
+  background: #f9fbfd;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 13px;
+  color: #101828;
+}
+.upload {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  position: relative;
+  text-align: center;
+  color: var(--quote-blue);
+  border: 1px dashed #74a7f3;
+  border-radius: 8px;
+  background: #f0f7ff;
+  padding: 14px 10px;
+  cursor: pointer;
+}
+.upload small {
+  color: var(--quote-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.upload input {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.upload:focus-within {
+  outline: 2px solid var(--quote-blue);
+  outline-offset: 2px;
+}
+.fileRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1100px) {
+  .wizard[data-quotation-step="rooms"] .quotationLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .propertyCards {
+    gap: 8px;
+  }
+  .propertyCard {
+    padding-inline: 10px 26px;
+    gap: 8px;
+  }
+}
+@media (max-width: 700px) {
+  .heading {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  .heading h1 {
+    font-size: 23px;
+  }
+  .heading p {
+    font-size: 13px;
+  }
+  .headingIcon {
+    flex-basis: 42px;
+    height: 42px;
+  }
+  .headingIcon svg {
+    width: 24px;
+  }
+  .propertyCards,
+  .finishCards,
+  .twoColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .propertyCard {
+    min-height: 85px;
+  }
+  .propertyCard img {
+    width: 94px;
+  }
+  .wizard[data-quotation-step="property"] .quotationStepCard,
+  .wizard[data-quotation-step="rooms"] .quotationStepCard {
+    padding: 12px;
+  }
+  .wizard .wizardFooter button {
+    min-width: 90px;
+  }
+  .panel {
+    padding: 12px;
+  }
+}
+
+.inputGroup:focus-within {
+  outline: 2px solid #0866ff;
+  outline-offset: 2px;
+}
+
+.panel.panel,
+.propertyCard.propertyCard {
+  border-radius: 18px;
+  box-shadow: var(--ss-depth);
+  border-color: #dce5ef;
+  transition:
+    box-shadow 0.23s,
+    border-color 0.23s,
+    transform 0.28s;
+}

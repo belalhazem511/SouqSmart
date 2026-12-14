@@ -1,33 +1,69 @@
-import Image from "@/components/media/DemoImage";
-import { useTranslations } from "next-intl";
+"use client";
+import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { ArrowUpRight } from "lucide-react";
+import { categoryOptions } from "@souq-smart/ui";
 import { Link } from "@/i18n/navigation";
-import { categoryPreviews } from "../data/home.data";
-import { SectionHeading } from "./SectionHeading";
-import styles from "../home.module.css";
+import Image from "@/components/media/DemoImage";
+import { useDepartments, departmentUrl } from "../../products/data/departments";
+import { FeaturedProductsSection } from "./FeaturedProductsSection";
+import { AssistanceCard } from "./AssistanceCard";
+import styles from "./departments.module.css";
 
-export function CategorySection() {
-  const t = useTranslations("Home.categories");
-
+export function CategorySection({ searchTerm }: { searchTerm: string }) {
+  const t = useTranslations("Market");
+  const labels = useTranslations("Catalog.categories");
+  const lang = useLocale() === "ar" ? "ar" : "en";
+  const menu = useDepartments();
+  const [active, setActive] = useState("");
+  const selected = menu.find((item) => item.id === active);
   return (
-    <section id="categories" className={styles.section}>
-      <SectionHeading title={t("title")} description={t("description")} />
-      <div className={styles.categoryGrid}>
-        {categoryPreviews.map((category) => {
-          return (
-            <Link
-              className={styles.categoryCard}
-              data-tone={category.tone}
-              href={`/products?category=${category.key}`}
-              key={category.key}
-            >
-              <span className={styles.categoryIcon}>
-                <Image src={category.image} alt="" width={192} height={192} className={styles.categoryImage} />
-              </span>
-              <strong>{t(category.key)}</strong>
-            </Link>
-          );
-        })}
+    <>
+      {menu.length > 0 && (
+        <section id="categories" aria-label={t("title")} className={styles.departments}>
+          <div className={styles.tiles}>
+            {menu.map((entry) => (
+              <button
+                type="button"
+                key={entry.id}
+                aria-pressed={entry === selected}
+                onClick={() => setActive(entry === selected ? "" : entry.id)}
+              >
+                <span>
+                  <Image
+                    src={categoryOptions[entry.categories[0]].image}
+                    alt=""
+                    width={160}
+                    height={160}
+                  />
+                </span>
+                {entry[lang]}
+              </button>
+            ))}
+          </div>
+          {selected && (
+            <nav className={styles.links} aria-label={selected[lang]}>
+              {selected.categories.map((category) => (
+                <Link key={category} href={"/products?category=" + category}>
+                  {labels(category)}
+                </Link>
+              ))}
+              <Link href={departmentUrl(selected)}>
+                {t("browse")}
+                <ArrowUpRight size={16} />
+              </Link>
+            </nav>
+          )}
+        </section>
+      )}
+      <div className={styles.shelf}>
+        <AssistanceCard />
+        <FeaturedProductsSection
+          department={selected}
+          searchTerm={searchTerm}
+          key={selected?.id ?? "all"}
+        />
       </div>
-    </section>
+    </>
   );
 }

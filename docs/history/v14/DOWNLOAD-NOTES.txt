@@ -1,0 +1,1 @@
+All V14.2 application code, configuration, tests, runtime assets and 42 JPEG references retained. The additional PNG documentation references under docs/design/references are distributed separately in three optional archives. Extract those archives into the same project root if desired. No code changes.

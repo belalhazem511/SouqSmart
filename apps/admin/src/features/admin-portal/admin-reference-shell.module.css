@@ -1,0 +1,80 @@
+.shell {
+  --portal-blue: #115ce0;
+  --portal-canvas: #f6f8fb;
+  --portal-ink: #101828;
+}
+.searchIcon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 100%;
+  flex: 0 0 48px;
+  background: #115ce0;
+  color: #fff;
+}
+@media (min-width: 1261px) {
+  .shell {
+    display: grid;
+    grid-template-columns: 217px minmax(0, 1fr);
+    grid-template-rows: 59px 1fr;
+    column-gap: 24px;
+    padding-inline: 18px;
+  }
+  .shell > aside {
+    position: sticky;
+    inset: auto;
+    top: 72px;
+    grid-row: 2;
+    grid-column: 1;
+    align-self: start;
+    width: 100%;
+    height: auto;
+    min-height: calc(100dvh - 148px);
+    margin-block-start: 13px;
+    z-index: 10;
+  }
+  .shell > div:last-child {
+    display: contents;
+  }
+  .shell header {
+    grid-row: 1;
+    grid-column: 1/-1;
+    width: auto;
+    margin-inline: -18px;
+    padding-inline: 34px;
+    height: 59px;
+  }
+  .shell header label {
+    padding: 0 0 0 12px;
+    overflow: hidden;
+    gap: 0;
+  }
+  .shell header label input {
+    flex: 1;
+  }
+  .shell main {
+    grid-column: 2;
+    grid-row: 2;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    padding: 24px 0 0;
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - 59px);
+  }
+  .shell main > footer {
+    margin-block-start: auto;
+    margin-inline-start: 0;
+    min-height: 42px;
+    background: transparent;
+    color: #526174;
+    border-block-start: 1px solid #dce5ef;
+    border-radius: 0;
+  }
+}
+@media (max-width: 1260px) {
+  .searchIcon {
+    display: none;
+  }
+}

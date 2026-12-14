@@ -1,17 +1,13 @@
 "use client";
 
-import {
-  Bell,
-  ChevronDown,
-  Menu,
-  Search,
-  ShoppingCart,
-  UserRound,
-} from "lucide-react";
+import { Bell, ChevronDown, Menu, ShoppingCart, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useCustomerExperience } from "@/features/customer-experience/state/CustomerExperienceProvider";
+import { useCustomerServices } from "@/features/customer-services/state/CustomerServicesProvider";
 import type { AppLocale } from "@/i18n/routing";
+import { ProductSearch } from "./ProductSearch";
+import { useDemoSession } from "@/features/customer-services/state/demo-session";
 import { BrandLogo } from "./BrandLogo";
 import styles from "./storefront-shell.module.css";
 
@@ -26,7 +22,14 @@ export function SiteHeader({ isMenuOpen, onMenuClick }: SiteHeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { cartCount } = useCustomerExperience();
-  const searchAction = `/${locale}/products`;
+  const { profile } = useCustomerServices();
+
+  const signedIn = useDemoSession();
+  const firstName = signedIn
+    ? locale === "ar"
+      ? "حساب تجريبي"
+      : "Demo buyer"
+    : profile.fullName.trim().split(/\s+/)[0];
 
   function switchLocale(nextLocale: AppLocale) {
     router.replace(`${pathname}${window.location.search}${window.location.hash}`, {
@@ -50,21 +53,7 @@ export function SiteHeader({ isMenuOpen, onMenuClick }: SiteHeaderProps) {
         <BrandLogo />
       </div>
 
-      <form className={styles.searchForm} action={searchAction} method="get" role="search">
-        <label className={styles.visuallyHidden} htmlFor="storefront-search">
-          {t("searchLabel")}
-        </label>
-        <input
-          id="storefront-search"
-          type="search"
-          name="q"
-          placeholder={t("searchPlaceholder")}
-          autoComplete="off"
-        />
-        <button type="submit" aria-label={t("searchLabel")}>
-          <Search size={19} />
-        </button>
-      </form>
+      <ProductSearch key={pathname} />
 
       <div className={styles.headerActions}>
         <div className={styles.languageSwitcher} aria-label={t("language")}>
@@ -101,15 +90,24 @@ export function SiteHeader({ isMenuOpen, onMenuClick }: SiteHeaderProps) {
             <UserRound size={20} />
           </span>
           <span className={styles.accountCopy}>
-            <small>{t("greeting")}</small>
+            <small>{firstName ? t("greetingNamed", { name: firstName }) : t("greeting")}</small>
             <strong>{t("account")}</strong>
           </span>
           <ChevronDown size={16} />
         </Link>
 
-        <Link href="/cart" className={styles.headerIconButton} aria-label={t("cart", { count: cartCount })} title={t("cart", { count: cartCount })}>
+        <Link
+          href="/cart"
+          className={styles.headerIconButton}
+          aria-label={t("cart", { count: cartCount })}
+          title={t("cart", { count: cartCount })}
+        >
           <ShoppingCart size={21} />
-          {cartCount > 0 && <span key={cartCount} className={styles.cartCountBadge}>{cartCount > 99 ? "99+" : cartCount}</span>}
+          {cartCount > 0 && (
+            <span key={cartCount} className={styles.cartCountBadge}>
+              {cartCount > 99 ? "99+" : cartCount}
+            </span>
+          )}
         </Link>
       </div>
     </header>

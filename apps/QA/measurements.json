@@ -1,0 +1,78 @@
+{
+  "viewport": [
+    1487,
+    1058
+  ],
+  "isolated": true,
+  "geometry": {
+    "gallery": {
+      "x": 253,
+      "y": 109,
+      "width": 404,
+      "height": 431
+    },
+    "summary": {
+      "x": 681,
+      "y": 109,
+      "width": 400,
+      "height": 418
+    },
+    "seller": {
+      "x": 1094,
+      "y": 109,
+      "width": 375,
+      "height": 107
+    },
+    "purchase": {
+      "x": 1094,
+      "y": 216,
+      "width": 390,
+      "height": 321
+    },
+    "tabs": {
+      "x": 253,
+      "y": 540,
+      "width": 1216,
+      "height": 43
+    },
+    "specifications": {
+      "x": 253,
+      "y": 595,
+      "width": 535.65625,
+      "height": 334
+    },
+    "reviews": {
+      "x": 804.65625,
+      "y": 595,
+      "width": 664.34375,
+      "height": 334
+    },
+    "cart": {
+      "x": 1249,
+      "y": 345,
+      "width": 220,
+      "height": 37
+    },
+    "variantGrid": {
+      "x": 681,
+      "y": 397,
+      "width": 400,
+      "height": 48
+    },
+    "features": {
+      "x": 681,
+      "y": 307,
+      "width": 400,
+      "height": 49
+    },
+    "quotation": {
+      "x": 1109,
+      "y": 395,
+      "width": 360,
+      "height": 37
+    }
+  },
+  "difference_gt32_percent": 9.833770714698206,
+  "mobile_overflow": false,
+  "approved": false
+}

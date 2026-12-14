@@ -2,23 +2,23 @@
    Shared scales (type, spacing, radii, shadows, motion, fonts) live in
    @souq-smart/ui/styles/tokens.css — imported first by app/globals.css. */
 :root {
-  --ss-color-primary: #0866ff;
-  --ss-color-primary-hover: #0758df;
-  --ss-color-navy: #092b50;
+  --ss-color-primary: var(--ss-brand-blue);
+  --ss-color-primary-hover: #0749b5;
+  --ss-color-navy: var(--ss-brand-navy);
   --ss-color-navy-deep: #061d39;
-  --ss-color-background: #f1f4f8;
+  --ss-color-background: var(--ss-paper);
   --ss-color-surface: #ffffff;
-  --ss-color-surface-muted: #f6f8fb;
+  --ss-color-surface-muted: var(--ss-paper);
   --ss-color-text: #16263b;
   --ss-color-text-muted: #536479;
-  --ss-color-border: #dce3eb;
+  --ss-color-border: var(--ss-line);
   --ss-color-border-strong: #bdcbd9;
   --ss-color-success: #16865b;
   --ss-color-focus: #3679db;
   --ss-color-on-primary: #ffffff;
 
   /* Shell surfaces (storefront) */
-  --ss-color-canvas: #eef4fa;
+  --ss-color-canvas: var(--ss-paper);
   --ss-color-sidebar: #e5eef8;
 
   --ss-header-height: 4.5rem;

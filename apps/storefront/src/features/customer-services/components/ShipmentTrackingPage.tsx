@@ -1,11 +1,4 @@
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  CircleHelp,
-  Package,
-  Truck,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CircleHelp, Package, Truck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { ShipmentEventKey, ShipmentPreview } from "../data/customer-services.data";
@@ -28,36 +21,32 @@ function formatDate(value: string, locale: string) {
   });
 }
 
-function ShipmentCard({
-  shipment,
-  locale,
-}: {
-  shipment: ShipmentPreview;
-  locale: string;
-}) {
+function ShipmentCard({ shipment, locale }: { shipment: ShipmentPreview; locale: string }) {
   const t = useTranslations("Orders.tracking");
   const latestEvent = shipment.events[shipment.events.length - 1];
-  const currentStepIndex = latestEvent
-    ? trackingSteps.indexOf(latestEvent.key)
-    : -1;
+  const currentStepIndex = latestEvent ? trackingSteps.indexOf(latestEvent.key) : -1;
 
   return (
     <section className={`${styles.panel} ${styles.shipmentCard}`}>
       <header className={styles.shipmentCardHeader}>
         <div className={styles.shipmentSeller}>
-          <span className={styles.shipmentSellerIcon}><Package size={20} /></span>
+          <span className={styles.shipmentSellerIcon}>
+            <Package size={20} />
+          </span>
           <span>
             <strong>{shipment.sellerName}</strong>
             <small>{t("sellerShipment")}</small>
           </span>
         </div>
-        <span className={`${styles.statusPill} ${
-          shipment.status === "delivered"
-            ? styles.statusResolved
-            : shipment.status === "inTransit"
-              ? styles.statusOpen
-              : styles.statusReview
-        }`}>
+        <span
+          className={`${styles.statusPill} ${
+            shipment.status === "delivered"
+              ? styles.statusResolved
+              : shipment.status === "inTransit"
+                ? styles.statusOpen
+                : styles.statusReview
+          }`}
+        >
           {t(`statuses.${shipment.status}`)}
         </span>
       </header>
@@ -88,16 +77,10 @@ function ShipmentCard({
               className={`${styles.trackingEvent} ${isDone ? styles.trackingEventDone : ""} ${isCurrent ? styles.trackingEventCurrent : ""}`}
               key={key}
             >
-              <span className={styles.eventMarker}>
-                {isDone ? <Check size={13} /> : index + 1}
-              </span>
+              <span className={styles.eventMarker}>{isDone ? <Check size={13} /> : index + 1}</span>
               <span className={styles.trackingEventCopy}>
                 <strong>{t(`events.${key}.title`)}</strong>
-                <small>
-                  {event
-                    ? t(`locations.${event.location}`)
-                    : t("pendingStep")}
-                </small>
+                <small>{event ? t(`locations.${event.location}`) : t("pendingStep")}</small>
               </span>
               {event && <time dateTime={event.date}>{formatDate(event.date, locale)}</time>}
             </div>
@@ -174,11 +157,7 @@ export function ShipmentTrackingPage({
       </section>
 
       {shipments.map((shipment) => (
-        <ShipmentCard
-          key={shipment.id}
-          shipment={shipment}
-          locale={locale}
-        />
+        <ShipmentCard key={shipment.id} shipment={shipment} locale={locale} />
       ))}
     </main>
   );

@@ -1,10 +1,8 @@
-import { ScrollReveal } from "@/animations/components/ScrollReveal";
 import { BrandSection } from "./BrandSection";
 import { CategorySection } from "./CategorySection";
 import { CompanySection } from "./CompanySection";
-import { FeaturedProductsSection } from "./FeaturedProductsSection";
 import { HeroBanner } from "./HeroBanner";
-import { AssistanceCard } from "./AssistanceCard";
+
 import styles from "../home.module.css";
 
 type HomePageContentProps = {
@@ -16,28 +14,9 @@ export function HomePageContent({ searchTerm }: HomePageContentProps) {
     <div id="top" className={styles.homePage}>
       <HeroBanner />
 
-      <div className={styles.homeSections}>
-        <ScrollReveal delay={0.06}>
-          <CompanySection />
-        </ScrollReveal>
-
-        <ScrollReveal delay={0.1}>
-          <BrandSection />
-        </ScrollReveal>
-
-        <ScrollReveal delay={0.14}>
-          <CategorySection />
-        </ScrollReveal>
-
-        <div className={styles.featuredLayout}>
-          <ScrollReveal className={styles.assistanceReveal} delay={0.06}>
-            <AssistanceCard />
-          </ScrollReveal>
-          <ScrollReveal className={styles.productsReveal} delay={0.12}>
-            <FeaturedProductsSection searchTerm={searchTerm} />
-          </ScrollReveal>
-        </div>
-      </div>
+      <CompanySection />
+      <BrandSection />
+      <CategorySection searchTerm={searchTerm} />
     </div>
   );
 }

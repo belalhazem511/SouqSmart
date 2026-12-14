@@ -67,7 +67,9 @@
   color: #52647a;
   font-size: 0.76rem;
   font-weight: 650;
-  transition: color var(--ss-motion-fast), background-color var(--ss-motion-fast);
+  transition:
+    color var(--ss-motion-fast),
+    background-color var(--ss-motion-fast);
 }
 
 .accountNavLink:hover {
@@ -115,25 +117,147 @@
   }
 }
 
-.pageHeader h1 { font-weight: 750; }
-.accountNavLink { transition: color var(--ss-motion-fast), background-color var(--ss-motion-fast), border-color var(--ss-motion-fast); }
-.accountNavLinkActive { color: white; }
+.pageHeader h1 {
+  font-weight: 750;
+}
+.accountNavLink {
+  transition:
+    color var(--ss-motion-fast),
+    background-color var(--ss-motion-fast),
+    border-color var(--ss-motion-fast);
+}
+.accountNavLinkActive {
+  color: white;
+}
 
 /* Navigation remains in the same row with the original primary action. */
-.accountNav { box-shadow: none; }
-.previewBadge { border-radius: .3rem; }
-.accountNavLinkActive { background: var(--ss-color-primary); color: var(--ss-color-on-primary); }
-.accountNavLinkActive:hover { background: var(--ss-color-primary-hover); }
+.accountNav {
+  box-shadow: none;
+}
+.previewBadge {
+  border-radius: 0.3rem;
+}
+.accountNavLinkActive {
+  background: var(--ss-color-primary);
+  color: var(--ss-color-on-primary);
+}
+.accountNavLinkActive:hover {
+  background: var(--ss-color-primary-hover);
+}
 
 /* J3 — compact account navigation. */
-.accountNav { border-radius: .45rem; }
-.accountNavLink { border-radius: .35rem; }
-.accountNavLinkActive { box-shadow: inset 0 -2px 0 rgba(6,29,57,.18); }
+.accountNav {
+  border-radius: 0.45rem;
+}
+.accountNavLink {
+  border-radius: 0.35rem;
+}
+.accountNavLinkActive {
+  box-shadow: inset 0 -2px 0 rgba(6, 29, 57, 0.18);
+}
 
 /* J4 — account rail inherits the same quiet framing. */
-.accountNav { border-color: #dbe3ed; background: #fcfdff; }
-.accountNavLinkActive { box-shadow: inset 0 -1px 0 rgba(6,29,57,.24), inset 0 1px 0 rgba(255,255,255,.12); }
+.accountNav {
+  border-color: #dbe3ed;
+  background: #fcfdff;
+}
+.accountNavLinkActive {
+  box-shadow:
+    inset 0 -1px 0 rgba(6, 29, 57, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
 
-.accountNav { background: #fff; border-color: #d6e3f0; }
-.accountNavLinkActive { box-shadow: inset 0 1px 0 #ffffff2b; }
-.accountNavLink:not(.accountNavLinkActive):hover { background: #edf5ff; color: var(--ss-color-navy); }
+.accountNav {
+  background: #fff;
+  border-color: #d6e3f0;
+}
+.accountNavLinkActive {
+  box-shadow: inset 0 1px 0 #ffffff2b;
+}
+.accountNavLink:not(.accountNavLinkActive):hover {
+  background: #edf5ff;
+  color: var(--ss-color-navy);
+}
+
+@media (min-width: 1261px) {
+  .pageHeader {
+    padding: 8px 3px 6px;
+    gap: 14px;
+  }
+  .pageHeaderCopy {
+    gap: 3px;
+  }
+  .pageHeader h1 {
+    font-size: 34px;
+    line-height: 1.12;
+    color: #101828;
+  }
+  .pageHeader p {
+    font-size: 14px;
+    line-height: 1.5;
+    color: #525964;
+  }
+  .accountNav {
+    border: 0;
+    padding: 0;
+    gap: 12px;
+    border-radius: 0;
+    background: transparent;
+  }
+  .accountNavLink {
+    min-height: 37px;
+    padding: 8px 15px;
+    border: 1px solid #dce5ef;
+    border-radius: 8px;
+    background: #f7faff;
+    font-size: 13px;
+  }
+  .accountNavLinkActive {
+    border-color: var(--ss-color-primary);
+    background: var(--ss-color-primary);
+  }
+}
+
+.pageHeader.pageHeader {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  padding: clamp(20px, 2.5vw, 38px);
+  background: linear-gradient(115deg, #081f3b, #103966);
+  color: white;
+}
+.pageHeader:before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-inline-end: -4%;
+  top: -180px;
+  width: 430px;
+  aspect-ratio: 1;
+  border-radius: 100%;
+  border: 1px solid #67b4ff42;
+  box-shadow:
+    0 0 0 28px #3284d217,
+    0 0 0 60px #4099fa10,
+    0 0 0 92px #6bb1ff0a;
+}
+.pageHeader .pageHeaderCopy h1 {
+  color: white;
+  font-size: clamp(28px, 2.5vw, 43px);
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+}
+.pageHeader .pageHeaderCopy p {
+  color: #d4e3f4;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.pageHeader .pageEyebrow {
+  color: #a2ceff;
+}
+.pageHeader .previewBadge {
+  background: #10345c;
+  color: #d4e3f4;
+  border: 1px solid #a6cbff4d;
+}

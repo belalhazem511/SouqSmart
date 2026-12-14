@@ -6,7 +6,13 @@ import { getCompanyCopy } from "../data/company-portal.data";
 import { CompanyPortalShell } from "./CompanyPortalShell";
 import { CompanySectionContent } from "./CompanySectionContent";
 
-export function CompanyWorkspace({ locale, section }: { locale: CompanyLocale; section: CompanySection }) {
+export function CompanyWorkspace({
+  locale,
+  section,
+}: {
+  locale: CompanyLocale;
+  section: CompanySection;
+}) {
   const copy = getCompanyCopy(locale);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -18,7 +24,13 @@ export function CompanyWorkspace({ locale, section }: { locale: CompanyLocale; s
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
     >
-      <CompanySectionContent key={section} locale={locale} section={section} copy={copy} query={searchQuery} />
+      <CompanySectionContent
+        key={section}
+        locale={locale}
+        section={section}
+        copy={copy}
+        query={searchQuery}
+      />
     </CompanyPortalShell>
   );
 }

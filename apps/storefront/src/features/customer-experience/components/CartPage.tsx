@@ -1,104 +1,196 @@
 "use client";
+import { MAX_CART_QUANTITY } from "../state/cart-validation";
 
+import { useProductTitle } from "@/features/products/use-product-title";
 import Image from "@/components/media/DemoImage";
-import { ArrowLeft, ArrowRight, Minus, Plus, ShoppingBag, Trash2, Truck } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  Minus,
+  Plus,
+  ShoppingBag,
+  ShoppingCart,
+  Trash2,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { getProductBySlug } from "@/features/products/data/products.data";
+import { companyDirectory } from "@/features/companies/data/companies.data";
+import { groupCartBySeller } from "../state/seller-cart";
 import { useCustomerExperience } from "../state/CustomerExperienceProvider";
 import { formatPrice } from "../utils/format-price";
-import { CustomerPageHeader } from "./CustomerPageHeader";
-import styles from "../customer-experience.module.css";
+import styles from "./cart.module.css";
+import common from "../customer-experience.module.css";
 
 export function CartPage() {
   const t = useTranslations("Cart");
-  const itemT = useTranslations("Catalog.items");
+  const productTitle = useProductTitle();
   const detailT = useTranslations("Catalog.detail");
   const locale = useLocale();
-  const { cartItems, cartSubtotal, updateCartQuantity, removeCartItem } = useCustomerExperience();
-  const BackIcon = locale === "ar" ? ArrowRight : ArrowLeft;
-
-  const rows = cartItems.flatMap((item) => {
-    const product = getProductBySlug(item.productSlug);
-    if (!product) return [];
-    const offer = product.offers.find((candidate) => candidate.id === item.sellerOfferId) ?? product.offers[0];
-    if (!offer) return [];
-    return [{ item, product, offer }];
-  });
-
-  const sellerGroups = [...new Set(rows.map((row) => row.offer.sellerName))].map((sellerName) => ({
-    sellerName,
-    rows: rows.filter((row) => row.offer.sellerName === sellerName),
-  }));
-
+  const { cartItems, cartCount, updateCartQuantity, removeCartItem } = useCustomerExperience();
+  const NextIcon = locale === "ar" ? ArrowLeft : ArrowRight;
+  const { sellerGroups, unavailable } = groupCartBySeller(cartItems);
   return (
-    <main className={styles.customerPage}>
-      <CustomerPageHeader eyebrow={t("eyebrow")} title={t("title")} description={t("description")} />
-
-      {rows.length === 0 ? (
-        <section className={styles.emptyState}>
-          <span className={styles.emptyStateIcon}><ShoppingBag size={30} /></span>
+    <main className={styles.page}>
+      <nav className={styles.breadcrumb} aria-label={t("breadcrumb")}>
+        <Link href="/">{t("home")}</Link>
+        <NextIcon size={12} />
+        <span>{t("cartLabel")}</span>
+      </nav>
+      <header className={styles.heading}>
+        <div>
+          <h1>{t("title")}</h1>
+          <p>{t("description")}</p>
+        </div>
+        <strong>
+          <ShoppingCart size={24} />
+          {t("cartCountLabel", { count: cartCount })}
+        </strong>
+      </header>
+      {unavailable.length > 0 && (
+        <section className={common.contentPanel} role="status">
+          <p>{t("unavailableItems")}</p>
+          {unavailable.map((item) => (
+            <button
+              key={item.id}
+              className={common.secondaryButton}
+              type="button"
+              onClick={() => removeCartItem(item.id)}
+            >
+              {t("remove")} · {item.productSlug}
+            </button>
+          ))}
+        </section>
+      )}
+      {sellerGroups.length === 0 ? (
+        <section className={common.emptyState}>
+          <span className={common.emptyStateIcon}>
+            <ShoppingBag size={30} />
+          </span>
           <h2>{t("emptyTitle")}</h2>
           <p>{t("emptyDescription")}</p>
-          <Link href="/products" className={styles.primaryLink}>{t("browseProducts")} <BackIcon size={16} /></Link>
+          <Link href="/products" className={common.primaryLink}>
+            {t("browseProducts")} <NextIcon size={16} />
+          </Link>
         </section>
       ) : (
-        <div className={styles.cartLayout}>
-          <div className={styles.cartSellerGroups}>
-            <div className={styles.previewNotice}>{t("guestCartNote")}</div>
-            {sellerGroups.map((group) => (
-              <section className={styles.cartSellerGroup} key={group.sellerName}>
-                <header className={styles.cartSellerHeader}>
-                  <div className={styles.sellerIdentity}>
-                    <span className={styles.sellerAvatar}>{group.sellerName.slice(0, 1)}</span>
-                    <div><strong>{group.sellerName}</strong><small>{t("sellerBasket")}</small></div>
-                  </div>
-                  <span>{t("itemCount", { count: group.rows.reduce((sum, row) => sum + row.item.quantity, 0) })}</span>
-                </header>
-                {group.rows.map(({ item, product, offer }) => (
-                  <article className={styles.cartItem} key={item.id}>
-                    <Link href={`/products/${product.slug}`} className={styles.cartItemImage}>
-                      <Image src={product.image} alt={itemT(`${product.messageKey}.title`)} width={116} height={100} />
+        sellerGroups.map((group) => {
+          const company = companyDirectory.find((candidate) => candidate.name === group.sellerName);
+          const { subtotal, available } = group;
+          return (
+            <section className={styles.seller} key={group.sellerName}>
+              <header className={styles.sellerHeader}>
+                <div className={styles.sellerIdentity}>
+                  <Building2 size={30} className={styles.sellerIcon} />
+                  <strong>{group.sellerName}</strong>
+                  <span className={styles.divider} />
+                  <small>{t("soldBy", { name: group.sellerName })}</small>
+                </div>
+                <div className={styles.sellerLinks}>
+                  {group.rows.every((row) => row.offer.trusted) && (
+                    <span>
+                      <CheckCircle2 size={18} />
+                      {t("trustedSeller")}
+                    </span>
+                  )}
+                  {company && (
+                    <Link href={`/companies/${company.slug}`}>
+                      {t("viewStore", { name: group.sellerName })}
+                      <NextIcon size={15} />
                     </Link>
-                    <div className={styles.cartItemInfo}>
-                      <span className={styles.cartItemBrand}>{product.brand} · {offer.sellerName}</span>
-                      <Link href={`/products/${product.slug}`} className={styles.cartItemTitle}>{itemT(`${product.messageKey}.title`)}</Link>
-                      <div className={styles.cartItemOptions}>
-                        {item.variantId && <span>{t("variant", { value: detailT(`variantNames.${product.variants?.find((variant) => variant.id === item.variantId)?.labelKey ?? "threeGang"}`) })}</span>}
-                        {item.color && <span>{detailT(`colors.${item.color}`)}</span>}
-                      </div>
-                      <div className={styles.cartItemControls}>
-                        <div className={styles.quantityControl}>
-                          <button type="button" onClick={() => updateCartQuantity(item.id, item.quantity - 1)} disabled={item.quantity <= 1} aria-label={t("decreaseQuantity")}><Minus size={14} /></button>
-                          <output>{item.quantity}</output>
-                          <button type="button" onClick={() => updateCartQuantity(item.id, item.quantity + 1)} disabled={item.quantity >= 10} aria-label={t("increaseQuantity")}><Plus size={14} /></button>
-                        </div>
-                        <button type="button" className={styles.textActionDanger} onClick={() => removeCartItem(item.id)}><Trash2 size={14} /> {t("remove")}</button>
-                      </div>
+                  )}
+                </div>
+              </header>
+              <div className={styles.tableHead} aria-hidden="true">
+                <span>{t("product")}</span>
+                <span>{t("unitPrice")}</span>
+                <span>{t("quantity")}</span>
+                <span>{t("total")}</span>
+                <span />
+              </div>
+              {group.rows.map(({ item, product, offer, variant }) => (
+                <article className={styles.item} key={item.id}>
+                  <div className={styles.product}>
+                    <Link href={`/products/${product.slug}`} className={styles.image}>
+                      <Image
+                        src={product.image}
+                        alt={productTitle(product, variant)}
+                        width={98}
+                        height={82}
+                      />
+                    </Link>
+                    <div className={styles.productCopy}>
+                      <Link href={`/products/${product.slug}`}>
+                        {productTitle(product, variant)}
+                      </Link>
+                      <small>
+                        {product.connectivity} · {variant?.model ?? product.model}
+                        {item.color ? ` · ${detailT(`colors.${item.color}`)}` : ""}
+                      </small>
+                      <small>
+                        <Building2 size={13} />
+                        {offer.sellerName}
+                      </small>
+                      {!offer.inStock && <small role="status">{t("unavailableItems")}</small>}
                     </div>
-                    <strong className={styles.cartItemPrice}>{formatPrice(item.unitPrice * item.quantity, locale)}</strong>
-                  </article>
-                ))}
-                <footer className={styles.cartSellerFooter}>
-                  <span>{t("sellerSubtotal")}</span>
-                  <strong>{formatPrice(group.rows.reduce((sum, row) => sum + row.item.unitPrice * row.item.quantity, 0), locale)}</strong>
-                </footer>
-              </section>
-            ))}
-            <Link href="/products" className={styles.backLink}><BackIcon size={16} /> {t("continueShopping")}</Link>
-          </div>
-
-          <aside className={styles.summaryCard}>
-            <h2>{t("summaryTitle")}</h2>
-            <div className={styles.summaryRow}><span>{t("itemsSubtotal")}</span><strong>{formatPrice(cartSubtotal, locale)}</strong></div>
-            <div className={styles.summaryRow}><span>{t("shipping")}</span><span>{t("calculatedLater")}</span></div>
-            <div className={styles.summaryRow}><span>{t("taxes")}</span><span>{t("calculatedLater")}</span></div>
-            <div className={styles.summaryTotal}><span>{t("estimatedTotal")}</span><strong>{formatPrice(cartSubtotal, locale)}</strong></div>
-            <p className={styles.summaryFootnote}>{t("totalsNote")}</p>
-            <Link href="/checkout" className={styles.primaryButtonLink}>{t("continueToCheckout")}</Link>
-            <div className={styles.summaryTrust}><Truck size={17} /><span>{t("shippingFlexibility")}</span></div>
-          </aside>
-        </div>
+                  </div>
+                  <strong className={styles.unitPrice}>
+                    {formatPrice(item.unitPrice, locale)}
+                  </strong>
+                  <div className={styles.quantity}>
+                    <button
+                      type="button"
+                      onClick={() => updateCartQuantity(item.id, item.quantity - 1)}
+                      disabled={item.quantity <= 1}
+                      aria-label={t("decreaseQuantity")}
+                    >
+                      <Minus size={15} />
+                    </button>
+                    <output aria-label={t("quantity")}>{item.quantity}</output>
+                    <button
+                      type="button"
+                      onClick={() => updateCartQuantity(item.id, item.quantity + 1)}
+                      disabled={item.quantity >= MAX_CART_QUANTITY}
+                      aria-label={t("increaseQuantity")}
+                    >
+                      <Plus size={15} />
+                    </button>
+                  </div>
+                  <strong className={styles.total}>
+                    {formatPrice(item.unitPrice * item.quantity, locale)}
+                  </strong>
+                  <button
+                    className={styles.remove}
+                    type="button"
+                    onClick={() => removeCartItem(item.id)}
+                    aria-label={`${t("remove")} ${productTitle(product, variant)}`}
+                  >
+                    <Trash2 size={20} />
+                  </button>
+                </article>
+              ))}
+              <footer className={styles.sellerFooter}>
+                <span>{t("subtotalFor", { name: group.sellerName })}</span>
+                <strong>{formatPrice(subtotal, locale)}</strong>
+                {available ? (
+                  <Link
+                    className={styles.checkout}
+                    href={`/checkout?seller=${encodeURIComponent(group.sellerName)}`}
+                  >
+                    <ShoppingCart size={20} />
+                    {t("checkoutWith", { name: group.sellerName })}
+                    <NextIcon size={17} />
+                  </Link>
+                ) : (
+                  <button type="button" className={styles.checkout} disabled>
+                    {t("unavailableItems")}
+                  </button>
+                )}
+              </footer>
+            </section>
+          );
+        })
       )}
     </main>
   );

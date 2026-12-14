@@ -65,10 +65,7 @@ export type ReturnRequestPreview = {
   status: ReturnPreviewStatus;
 };
 
-export type CreateReturnPreviewInput = Omit<
-  ReturnRequestPreview,
-  "id" | "createdAt" | "status"
->;
+export type CreateReturnPreviewInput = Omit<ReturnRequestPreview, "id" | "createdAt" | "status">;
 
 export type CustomerServicesState = {
   profile: CustomerProfile;

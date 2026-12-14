@@ -1,0 +1,296 @@
+[
+  {
+    "id": "home",
+    "reference": "references/storefront/15-home.jpg",
+    "app": "storefront",
+    "route": "/en",
+    "step": null
+  },
+  {
+    "id": "catalog",
+    "reference": "references/storefront/06-products.jpg",
+    "app": "storefront",
+    "route": "/en/products",
+    "step": null
+  },
+  {
+    "id": "product-details",
+    "reference": "references/storefront/39-product-details.jpg",
+    "app": "storefront",
+    "route": "/en/products/avatto-3-gang-smart-switch",
+    "step": null
+  },
+  {
+    "id": "companies-directory",
+    "reference": "references/storefront/38-companies.jpg",
+    "app": "storefront",
+    "route": "/en/companies?visualQA=1",
+    "step": null
+  },
+  {
+    "id": "company-profile",
+    "reference": "references/storefront/40-company-profile.jpg",
+    "app": "storefront",
+    "route": "/en/companies/hazer",
+    "step": null
+  },
+  {
+    "id": "brands",
+    "reference": "references/storefront/36-brands.jpg",
+    "app": "storefront",
+    "route": "/en/brands",
+    "step": null
+  },
+  {
+    "id": "login",
+    "reference": "references/storefront/12-login.jpg",
+    "app": "storefront",
+    "route": "/en/auth/login",
+    "step": null
+  },
+  {
+    "id": "login-alternate",
+    "reference": "references/storefront/11-login-alternate.jpg",
+    "app": "storefront",
+    "route": "/en/auth/login",
+    "step": null
+  },
+  {
+    "id": "register",
+    "reference": "references/storefront/13-register.jpg",
+    "app": "storefront",
+    "route": "/en/auth/register",
+    "step": null
+  },
+  {
+    "id": "forgot",
+    "reference": "references/storefront/08-forgot-password.jpg",
+    "app": "storefront",
+    "route": "/en/auth/forgot-password",
+    "step": null
+  },
+  {
+    "id": "verify",
+    "reference": "references/storefront/09-verify.jpg",
+    "app": "storefront",
+    "route": "/en/auth/verify",
+    "step": null
+  },
+  {
+    "id": "reset",
+    "reference": "references/storefront/10-reset-password.jpg",
+    "app": "storefront",
+    "route": "/en/auth/reset-password",
+    "step": null
+  },
+  {
+    "id": "account",
+    "reference": "references/storefront/32-account.jpg",
+    "app": "storefront",
+    "route": "/en/account",
+    "step": null
+  },
+  {
+    "id": "addresses",
+    "reference": "references/storefront/26-account-addresses.jpg",
+    "app": "storefront",
+    "route": "/en/account/addresses",
+    "step": null
+  },
+  {
+    "id": "notifications",
+    "reference": "references/storefront/14-account-notifications.jpg",
+    "app": "storefront",
+    "route": "/en/account/notifications",
+    "step": null
+  },
+  {
+    "id": "wishlist",
+    "reference": "references/storefront/24-account-wishlist.jpg",
+    "app": "storefront",
+    "route": "/en/account/wishlist",
+    "step": null
+  },
+  {
+    "id": "cart",
+    "reference": "references/storefront/28-cart.jpg",
+    "app": "storefront",
+    "route": "/en/cart",
+    "step": null
+  },
+  {
+    "id": "checkout",
+    "reference": "references/storefront/31-checkout.jpg",
+    "app": "storefront",
+    "route": "/en/checkout?seller=Aura&visualQA=1",
+    "step": null
+  },
+  {
+    "id": "checkout-success",
+    "reference": "references/storefront/37-checkout-success.jpg",
+    "app": "storefront",
+    "route": "/en/checkout/success?visualQA=1",
+    "step": null
+  },
+  {
+    "id": "orders",
+    "reference": "references/storefront/19-orders.jpg",
+    "app": "storefront",
+    "route": "/en/orders",
+    "step": null
+  },
+  {
+    "id": "order-details",
+    "reference": "references/storefront/17-order-details.jpg",
+    "app": "storefront",
+    "route": "/en/orders/SS-10248",
+    "step": null
+  },
+  {
+    "id": "order-review",
+    "reference": "references/storefront/18-order-review.jpg",
+    "app": "storefront",
+    "route": "/en/orders/SS-10219/review",
+    "step": null
+  },
+  {
+    "id": "order-return",
+    "reference": "references/storefront/22-order-return.jpg",
+    "app": "storefront",
+    "route": "/en/orders/SS-10219/return",
+    "step": null
+  },
+  {
+    "id": "support",
+    "reference": "references/storefront/16-support.jpg",
+    "app": "storefront",
+    "route": "/en/support",
+    "step": null
+  },
+  {
+    "id": "help",
+    "reference": "references/storefront/27-help.jpg",
+    "app": "storefront",
+    "route": "/en/help",
+    "step": null
+  },
+  {
+    "id": "quotations",
+    "reference": "references/storefront/20-account-quotations.jpg",
+    "app": "storefront",
+    "route": "/en/account/quotations?visualQA=1",
+    "step": null
+  },
+  {
+    "id": "quotation-property",
+    "reference": "references/storefront/35-quotation-property.jpg",
+    "app": "storefront",
+    "route": "/en/quotations/new?visualQA=1&stage=0",
+    "step": 0
+  },
+  {
+    "id": "quotation-rooms",
+    "reference": "references/storefront/34-quotation-rooms.jpg",
+    "app": "storefront",
+    "route": "/en/quotations/new?visualQA=1&stage=1",
+    "step": 1
+  },
+  {
+    "id": "quotation-devices",
+    "reference": "references/storefront/41-quotation-devices.jpg",
+    "app": "storefront",
+    "route": "/en/quotations/new?visualQA=1&stage=2",
+    "step": 2
+  },
+  {
+    "id": "quotation-installation",
+    "reference": "references/storefront/21-quotation-installation.jpg",
+    "app": "storefront",
+    "route": "/en/quotations/new?visualQA=1&stage=3",
+    "step": 3
+  },
+  {
+    "id": "quotation-brand",
+    "reference": "references/storefront/25-quotation-brand.jpg",
+    "app": "storefront",
+    "route": "/en/quotations/new?visualQA=1&stage=4",
+    "step": 4
+  },
+  {
+    "id": "quotation-company",
+    "reference": "references/storefront/33-quotation-company.jpg",
+    "app": "storefront",
+    "route": "/en/quotations/new?visualQA=1&stage=5",
+    "step": 5
+  },
+  {
+    "id": "quotation-review",
+    "reference": "references/storefront/29-quotation-review.jpg",
+    "app": "storefront",
+    "route": "/en/quotations/new?visualQA=1&stage=6",
+    "step": 6
+  },
+  {
+    "id": "quotation-assisted",
+    "reference": "references/storefront/23-quotation-assisted.jpg",
+    "app": "storefront",
+    "route": "/en/quotations/assisted",
+    "step": null
+  },
+  {
+    "id": "quotation-details",
+    "reference": "references/storefront/30-quotation-details.jpg",
+    "app": "storefront",
+    "route": "/en/account/quotations/SQ1024?visualQA=1",
+    "step": null
+  },
+  {
+    "id": "admin-overview",
+    "reference": "references/admin/05-overview.jpg",
+    "app": "admin",
+    "route": "/en",
+    "step": null
+  },
+  {
+    "id": "admin-products",
+    "reference": "references/admin/04-products.jpg",
+    "app": "admin",
+    "route": "/en/products",
+    "step": null
+  },
+  {
+    "id": "admin-companies",
+    "reference": "references/admin/07-companies.jpg",
+    "app": "admin",
+    "route": "/en/companies",
+    "step": null
+  },
+  {
+    "id": "admin-quotations",
+    "reference": "references/admin/03-quotations.jpg",
+    "app": "admin",
+    "route": "/en/quotations",
+    "step": null
+  },
+  {
+    "id": "admin-orders",
+    "reference": "references/admin/01-orders.jpg",
+    "app": "admin",
+    "route": "/en/orders",
+    "step": null
+  },
+  {
+    "id": "admin-payments",
+    "reference": "references/admin/02-payments.jpg",
+    "app": "admin",
+    "route": "/en/payments",
+    "step": null
+  },
+  {
+    "id": "admin-access",
+    "reference": "references/admin/00-access.jpg",
+    "app": "admin",
+    "route": "/en/access",
+    "step": null
+  }
+]

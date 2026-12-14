@@ -1,0 +1,14 @@
+tools/visual-qa/screens.json
+apps/storefront/messages/en.json
+apps/storefront/messages/ar.json
+apps/storefront/src/app/[locale]/account/quotations/page.tsx
+apps/storefront/src/app/[locale]/account/quotations/[id]/page.tsx
+apps/storefront/src/features/customer-experience/data/quotation-records.data.ts
+apps/storefront/src/features/customer-experience/components/QuotationReviewStage.tsx
+apps/storefront/src/features/customer-experience/components/quotation-records.module.css
+apps/storefront/src/features/customer-experience/components/QuotationDetailsPage.tsx
+apps/storefront/src/features/customer-experience/components/AccountQuotationsPage.tsx
+apps/storefront/src/features/customer-experience/components/QuotationPanels.tsx
+apps/storefront/src/features/customer-experience/components/QuotationWizard.tsx
+docs/visual-qa/V10-QUOTATION-REVIEW-AND-RECORDS.md
+V10-CHANGED-FILES.txt

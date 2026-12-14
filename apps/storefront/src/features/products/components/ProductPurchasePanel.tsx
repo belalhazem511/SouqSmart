@@ -22,10 +22,7 @@ function formatPrice(price: number, locale: string): string {
   }).format(price);
 }
 
-export function ProductPurchasePanel({
-  product,
-  defaultOffer,
-}: ProductPurchasePanelProps) {
+export function ProductPurchasePanel({ product, defaultOffer }: ProductPurchasePanelProps) {
   const t = useTranslations("Catalog.detail");
   const locale = useLocale();
   const [quantity, setQuantity] = useState(1);
@@ -61,7 +58,9 @@ export function ProductPurchasePanel({
     <section className={styles.purchasePanel} aria-label={t("purchaseOptions")}>
       <div className={styles.purchasePriceRow}>
         <strong>{formatPrice(price, locale)}</strong>
-        <span className={`${styles.stockLabel} ${isAvailable ? styles.stockAvailable : styles.stockUnavailable}`}>
+        <span
+          className={`${styles.stockLabel} ${isAvailable ? styles.stockAvailable : styles.stockUnavailable}`}
+        >
           <span aria-hidden="true" />
           {isAvailable ? t("inStock") : t("outOfStock")}
         </span>
@@ -153,8 +152,16 @@ export function ProductPurchasePanel({
           {t("addToQuotation")}
         </Button>
       </div>
-      {feedback === "cart" && <p className={styles.purchaseNote} role="status"><CheckCircle2 size={14} /> {t("addedToCart")}</p>}
-      {feedback === "quotation" && <p className={styles.purchaseNote} role="status"><CheckCircle2 size={14} /> {t("addedToQuotation")}</p>}
+      {feedback === "cart" && (
+        <p className={styles.purchaseNote} role="status">
+          <CheckCircle2 size={14} /> {t("addedToCart")}
+        </p>
+      )}
+      {feedback === "quotation" && (
+        <p className={styles.purchaseNote} role="status">
+          <CheckCircle2 size={14} /> {t("addedToQuotation")}
+        </p>
+      )}
     </section>
   );
 }

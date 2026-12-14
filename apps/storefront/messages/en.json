@@ -1,18 +1,19 @@
 {
   "Metadata": {
-    "title": "Your smarter home starts here",
-    "description": "Discover smart-home solutions, trusted companies and connected living products in Egypt."
+    "title": "Electrical, lighting and smart home",
+    "description": "Explore electrical supplies, lighting, light current and smart home products in Egypt."
   },
   "Brand": {
-    "tagline": "Egypt's Smart-Home Marketplace",
+    "tagline": "Electrical • Lighting • Smart living",
     "homeLabel": "SouqSmart home"
   },
   "Header": {
-    "searchPlaceholder": "Search smart switches, cameras, sensors, hubs...",
+    "searchPlaceholder": "Search products, brands or model numbers",
     "searchLabel": "Search the marketplace",
     "notifications": "Notifications",
     "account": "My Account",
-    "greeting": "Customer space",
+    "greeting": "Welcome",
+    "greetingNamed": "Hello, {name}",
     "cart": "Shopping cart ({count})",
     "comingSoon": "Available in a later storefront phase",
     "openMenu": "Open navigation",
@@ -23,7 +24,7 @@
   "Navigation": {
     "sectionLabel": "Explore",
     "home": "Home",
-    "products": "All Products",
+    "products": "Products",
     "companies": "Companies",
     "brands": "Brands",
     "quotation": "Create Quotation",
@@ -39,25 +40,25 @@
   },
   "Home": {
     "hero": {
-      "eyebrow": "SMARTER LIVING STARTS HERE",
-      "title": "Your smarter home starts here",
-      "description": "Discover smart-home solutions, from smart switches to full home automation, tailored for homes across Egypt.",
-      "createQuotation": "Create Quotation",
-      "browseProducts": "Browse Products",
+      "eyebrow": "Electrical · Lighting · Smart home",
+      "title": "From the first wire to the final light.",
+      "description": "Try the lights, curtains and door. Find the parts for your next project.",
+      "createQuotation": "Build a quote",
+      "browseProducts": "Shop all",
       "imageAlt": "Modern connected home with smart-home device indicators"
     },
     "companies": {
-      "viewAll": "View all companies",
+      "viewAll": "View All Companies",
       "title": "Explore Companies",
-      "description": "Real company examples · demo only, no verified partnership."
+      "description": "Explore services and coverage by location."
     },
     "brands": {
-      "viewAll": "View all brands",
+      "viewAll": "View All Brands",
       "title": "Shop by Brand",
-      "description": "Real brand imagery in an illustrative catalog."
+      "description": "Browse the full range from each brand."
     },
     "categories": {
-      "title": "Explore Categories",
+      "title": "Shop by category",
       "description": "Start with the devices and systems you need.",
       "switches": "Switches",
       "lighting": "Lighting",
@@ -67,40 +68,57 @@
       "hubs": "Hubs"
     },
     "products": {
-      "viewAll": "View all products",
-      "title": "Featured Smart-Home Products",
-      "description": "Real reference images · sample prices, specs and ratings.",
+      "viewAll": "View All Products",
+      "title": "Featured devices",
+      "description": "Compare prices and features before you choose.",
       "previewLabel": "Sample catalog",
       "emptyTitle": "No matching products",
-      "emptyDescription": "Try another search term to explore the sample catalog.",
-      "items": {
-        "switch": {
-          "title": "Smart Touch Switch — 3 Gang",
-          "description": "Wi-Fi · Glass panel · App and voice control"
-        },
-        "bulb": {
-          "title": "Smart Bulb — 10W RGB",
-          "description": "Wi-Fi · 16M colors · Dimmable"
-        },
-        "camera": {
-          "title": "Indoor Camera — 2K",
-          "description": "Pan and tilt · Night vision · Motion alerts"
-        },
-        "lock": {
-          "title": "Smart Door Lock",
-          "description": "Fingerprint · PIN · App control"
-        }
-      }
+      "emptyDescription": "Try another search term to explore the sample catalog."
     },
     "assistance": {
       "eyebrow": "NEED A HAND?",
       "title": "Not sure what you need?",
-      "description": "We'll help you plan a smarter home.",
-      "pointOne": "Find suitable products for your space",
-      "pointTwo": "Get quotation and setup guidance",
-      "pointThree": "Connect with solution specialists",
+      "description": "We’ll help you plan.",
+      "pointOne": "Right products for your home",
+      "pointTwo": "Quotation and setup guidance",
+      "pointThree": "Support from our experts",
       "button": "Get Expert Assistance",
       "comingSoon": "The quotation experience is being prepared."
+    },
+    "demo": {
+      "light": "Lights",
+      "entry": "Door",
+      "curtains": "Curtains",
+      "on": "On",
+      "off": "Off",
+      "locked": "Locked",
+      "unlocked": "Unlocked",
+      "open": "Open",
+      "closed": "Closed",
+      "shop": {
+        "light": "Shop lighting",
+        "entry": "View lock",
+        "curtains": "View motor"
+      },
+      "left": "Rotate left",
+      "right": "Rotate right",
+      "reset": "Reset view",
+      "device": "Interactive 3D device",
+      "villa": "Interactive 3D home",
+      "drag": "Drag to rotate",
+      "fallback": "Image preview",
+      "close": "Close preview",
+      "preview": "View {title} in 3D",
+      "illustration": "Illustrative 3D model. See product details for specifications.",
+      "details": "View details",
+      "cart": "View cart",
+      "try": "Try the devices",
+      "actions": {
+        "avatto-3-gang-smart-switch": "Toggle switch",
+        "rgb-smart-bulb-10w": "Warm light",
+        "indoor-camera-2k": "Pan camera",
+        "smart-door-lock": "Turn handle"
+      }
     }
   },
   "Common": {
@@ -118,10 +136,10 @@
   },
   "Footer": {
     "tagline": "Build a smarter, safer home with SouqSmart.",
-    "description": "Demo only. Reference imagery; no verified prices or partnerships.",
-    "trustOne": "Companies and brands",
-    "trustTwo": "Quotation and project support",
-    "trustThree": "Connected-home solutions",
+    "description": "Explore electrical supplies, lighting, light current and smart home products in Egypt.",
+    "trustOne": "Trusted Companies & Brands",
+    "trustTwo": "Quotation & Project Support",
+    "trustThree": "Official Warranty & After-Sales",
     "copyright": "All rights reserved.",
     "about": "About",
     "help": "Help",
@@ -130,10 +148,10 @@
     "country": "Smarter Homes for Egypt"
   },
   "Catalog": {
-    "metaTitle": "Smart Home Products | SouqSmart",
-    "metaDescription": "Explore smart switches, lighting, security, sensors and connected-home devices from trusted sellers in Egypt.",
+    "metaTitle": "Products | SouqSmart",
+    "metaDescription": "Explore electrical supplies, lighting, light current and smart home products in Egypt.",
     "eyebrow": "THE SOUQSMART CATALOG",
-    "title": "Find the right smart-home products",
+    "title": "Find the right devices for your home",
     "description": "Reference imagery. All specifications, prices and ratings are for demonstration only.",
     "breadcrumb": {
       "label": "Breadcrumb",
@@ -157,7 +175,13 @@
       "maximum": "Maximum",
       "inStockOnly": "In-stock products only",
       "apply": "Apply filters",
-      "clear": "Clear all filters"
+      "clear": "Clear all filters",
+      "company": "Company",
+      "protocol": "Protocol",
+      "needsHub": "Needs Hub",
+      "yes": "Yes",
+      "no": "No",
+      "remove": "Remove filter"
     },
     "sort": {
       "label": "Sort by",
@@ -184,7 +208,15 @@
       "curtains": "Curtain control",
       "sensors": "Sensors",
       "security": "Security",
-      "hubs": "Hubs & controllers"
+      "hubs": "Hubs & controllers",
+      "sockets": "Sockets & extensions",
+      "distribution": "Power distribution",
+      "cables": "Wires & cables",
+      "networking": "Data & networking",
+      "intercom": "Intercom & access",
+      "audio": "Audio systems",
+      "indoor": "Indoor lighting",
+      "outdoor": "Outdoor lighting"
     },
     "card": {
       "badges": {
@@ -203,7 +235,9 @@
       "soldBy": "Sold by {seller}",
       "viewDetails": "View product details",
       "addToCart": "Add to cart",
-      "addedToCart": "Added"
+      "addedToCart": "Added",
+      "needsHub": "Needs Hub",
+      "referenceAddToCart": "Add to Cart"
     },
     "compare": {
       "eyebrow": "SIDE-BY-SIDE",
@@ -238,7 +272,7 @@
       "hubRequiredShort": "Hub required",
       "noHubRequiredShort": "No hub required",
       "purchaseOptions": "Purchase options",
-      "inStock": "In stock",
+      "inStock": "In Stock",
       "outOfStock": "Out of stock",
       "variants": "Variants",
       "variantNames": {
@@ -255,38 +289,63 @@
       "quantity": "Quantity",
       "decreaseQuantity": "Decrease quantity",
       "increaseQuantity": "Increase quantity",
-      "addToCart": "Add to cart",
-      "addToQuotation": "Add to quotation",
+      "addToCart": "Add to Cart",
+      "addToQuotation": "Add to Quotation",
       "comingSoon": "Shopping actions will be enabled in a later phase.",
       "soldBy": "Sold by",
-      "trustedSeller": "Trusted seller",
+      "trustedSeller": "Trusted Seller",
       "sellerRating": "seller rating",
       "defaultSellerNote": "Recommended available offer",
       "otherOffers": "{count} other seller offers",
-      "hubRequirement": "Hub requirement",
+      "hubRequirement": "Hub Requirement",
       "hubRequiredDescription": "A compatible hub is required to connect and control this device.",
       "noHubRequiredDescription": "No hub required. This device connects directly to your home network.",
       "delivery": "Delivery in Egypt",
       "businessDays": "business days",
-      "returns": "Easy returns",
+      "returns": "Easy Returns",
       "returnWindow": "Within 14 days",
-      "warranty": "Official warranty",
+      "warranty": "Official Warranty",
       "warrantyPeriod": "12 months",
       "specifications": "Specifications",
       "modelNumber": "Model: {model}",
-      "customerReviews": "Customer reviews",
+      "customerReviews": "Customer Reviews",
       "illustrativeReviews": "Illustrative preview",
       "outOfFive": "out of 5",
       "reviewOneName": "Ahmed M.",
       "reviewOneText": "The product feels well made and the setup was straightforward. The app controls are easy to understand.",
       "reviewTwoName": "Nour H.",
       "reviewTwoText": "A useful addition to the home. The main features work as expected and the design is clean.",
-      "verifiedPurchase": "Verified purchase",
+      "verifiedPurchase": "Verified Purchase",
       "browseMoreProducts": "Browse more products",
       "allOffersUnavailable": "All sample seller offers are currently marked as unavailable. Stock information is illustrative.",
       "previewData": "Demo specs & prices",
       "addedToCart": "Added to cart",
-      "addedToQuotation": "Added to quotation"
+      "addedToQuotation": "Added to quotation",
+      "touchControl": "Touch Control",
+      "voiceControl": "Voice Control",
+      "appControl": "App Control",
+      "wishlistAction": "Toggle wishlist",
+      "previousImage": "Previous image",
+      "nextImage": "Next image",
+      "viewStore": "View Store",
+      "detailTabs": "Product details",
+      "reviewsTab": "Reviews ({count})",
+      "questions": "Questions",
+      "brandLabel": "Brand",
+      "modelLabel": "Model",
+      "writeReview": "Write a Review",
+      "reviewOrderPrompt": "Review a purchased product from My Orders",
+      "reviewOneDate": "3 days ago",
+      "reviewTwoDate": "1 week ago",
+      "reviewActions": "Review information",
+      "allReviews": "View All {count} Reviews",
+      "questionsEmpty": "No questions are available for this product yet.",
+      "questionSupport": "Contact support",
+      "switchHubDescription": "No hub required. Works over your home Wi-Fi (2.4 GHz).",
+      "switchDescription": "Control your lights by touch, app or voice over Wi-Fi.",
+      "switchReviewOneText": "Excellent build quality and very responsive touch. Setup was easy with the Smart Life app, and it works perfectly with Alexa.",
+      "switchReviewTwoText": "Looks premium and works well. The touch is smooth and the app is stable.",
+      "variantTitle": "{name} — {variant}"
     },
     "specs": {
       "type": "Type",
@@ -322,7 +381,8 @@
     "items": {
       "avattoSwitch": {
         "title": "AVATTO Smart Touch Switch — 3 Gang",
-        "description": "Wi-Fi smart wall switch with touch control for three circuits, app access and voice assistant support."
+        "description": "Wi-Fi smart wall switch with touch control for three circuits, app access and voice assistant support.",
+        "baseTitle": "AVATTO Smart Touch Switch"
       },
       "rgbBulb": {
         "title": "SONOFF Smart Bulb — 10W RGB",
@@ -351,18 +411,115 @@
       "videoDoorbell": {
         "title": "Aqara 2K Video Doorbell",
         "description": "Connected doorbell with two-way audio, motion detection and clear day-and-night video."
+      },
+      "socket": {
+        "title": "Flush wall socket",
+        "description": "Single round outlet in a slim ivory frame."
+      },
+      "strip": {
+        "title": "Four-outlet power strip",
+        "description": "Four recessed outlets with a single blue switch."
+      },
+      "breaker": {
+        "title": "Two-pole circuit breaker",
+        "description": "A two-module breaker with a linked blue handle."
+      },
+      "board": {
+        "title": "Distribution board",
+        "description": "Compact distribution enclosure with a tinted front cover."
+      },
+      "wire": {
+        "title": "Insulated wire coil",
+        "description": "Blue insulated wire supplied as a single coil."
+      },
+      "network": {
+        "title": "8-port Ethernet switch",
+        "description": "Compact desktop network switch with eight ports."
+      },
+      "patch": {
+        "title": "Cat 6 patch cable",
+        "description": "A flexible blue patch lead with connectors on both ends."
+      },
+      "intercom": {
+        "title": "Video intercom monitor",
+        "description": "Indoor video entry display with physical call controls."
+      },
+      "reader": {
+        "title": "Access keypad reader",
+        "description": "A slim entry reader with a backlit keypad."
+      },
+      "audio": {
+        "title": "Flush ceiling speaker",
+        "description": "Round recessed speaker with a perforated grille."
+      },
+      "downlight": {
+        "title": "Recessed LED downlight",
+        "description": "A white bezel surrounds a warm recessed light."
+      },
+      "pendant": {
+        "title": "Brass detail pendant",
+        "description": "Matte black pendant with a brushed brass rim."
+      },
+      "track": {
+        "title": "Twin track spotlight",
+        "description": "Two cylindrical spotlights with brass trim."
+      },
+      "desk": {
+        "title": "Disc table lamp",
+        "description": "Low-profile desk lighting with a slender brass stem."
+      },
+      "sconce": {
+        "title": "Up and down wall light",
+        "description": "Cylindrical wall fixture with two light openings."
+      },
+      "flood": {
+        "title": "LED floodlight",
+        "description": "Wide rectangular light with an adjustable bracket."
       }
     },
-    "previewData": "Preview data"
+    "previewData": "Preview data",
+    "reference": {
+      "title": "Explore the catalog",
+      "filters": "Filters",
+      "categories": {
+        "switches": "Switches",
+        "lighting": "Lighting",
+        "sensors": "Sensors",
+        "curtains": "Curtains",
+        "security": "Security",
+        "hubs": "Hubs",
+        "sockets": "Sockets & extensions",
+        "distribution": "Power distribution",
+        "cables": "Wires & cables",
+        "networking": "Data & networking",
+        "intercom": "Intercom & access",
+        "audio": "Audio systems",
+        "indoor": "Indoor lighting",
+        "outdoor": "Outdoor lighting"
+      },
+      "resultCount": "{count} products",
+      "price": "Price",
+      "clear": "Clear All",
+      "sortBy": "Sort by:",
+      "bestMatch": "Best Match",
+      "showMore": "Show More",
+      "showLess": "Show Less",
+      "hubHelp": "Whether a separate smart-home hub is required.",
+      "inStock": "In-stock",
+      "stockHint": "Show only in-stock products",
+      "pagination": "Product pages",
+      "previous": "Previous",
+      "next": "Next"
+    }
   },
   "Companies": {
-    "metaTitle": "Trusted Smart-Home Companies in Egypt | SouqSmart",
-    "metaDescription": "Explore smart-home solution providers, their products, supported brands and service coverage across Egypt.",
+    "metaTitle": "Suppliers | SouqSmart",
+    "metaDescription": "Explore electrical supplies, lighting, light current and smart home products in Egypt.",
     "breadcrumbLabel": "Breadcrumb",
     "home": "Home",
     "title": "Companies Directory",
     "eyebrow": "Trusted marketplace partners",
-    "description": "Illustrative directory with real company names. Offers, ratings and coverage are sample data.",
+    "description": "Compare suppliers by service, product range and coverage in Egypt.",
     "verifiedDirectory": "Company listings are based on the current SouqSmart preview catalog.",
     "filters": {
       "title": "Filter companies",
@@ -426,23 +583,23 @@
     "previewNote": "Demo only — no verified partnership. Offers, ratings and service coverage are fictional.",
     "items": {
       "hazer": {
-        "description": "Illustrative smart-home provider listing.",
+        "description": "Electrical distribution, sockets and smart controls.",
         "about": "Listing, services, ratings and offers are fictional demonstration data and do not imply a commercial relationship."
       },
       "aster": {
-        "description": "Illustrative smart-home provider listing.",
+        "description": "Connected lighting and automation for everyday spaces.",
         "about": "Listing, services, ratings and offers are fictional demonstration data and do not imply a commercial relationship."
       },
       "delta": {
-        "description": "Illustrative smart-home provider listing.",
+        "description": "Data networks, intercoms and building access.",
         "about": "Listing, services, ratings and offers are fictional demonstration data and do not imply a commercial relationship."
       },
       "homelink": {
-        "description": "Illustrative smart-home provider listing.",
+        "description": "Smart entry, doorbells and security products.",
         "about": "Listing, services, ratings and offers are fictional demonstration data and do not imply a commercial relationship."
       },
       "smartnest": {
-        "description": "Illustrative smart-home provider listing.",
+        "description": "Architectural lighting and connected controls.",
         "about": "Listing, services, ratings and offers are fictional demonstration data and do not imply a commercial relationship."
       }
     },
@@ -469,23 +626,35 @@
       "requestQuote": "Plan your smart-home project",
       "quoteDescription": "Need help choosing products or planning a project with {company}? Start with SouqSmart assistance.",
       "getAssistance": "Get assistance"
+    },
+    "reference": {
+      "filterTitle": "Filter Companies:",
+      "results": "{count} Companies Found in Egypt",
+      "egypt": "Egypt",
+      "customers": "Customers",
+      "viewProducts": "View Products",
+      "quotation": "Request Quotation",
+      "pagination": "Company pages",
+      "previous": "Previous page",
+      "next": "Next page",
+      "verified": "Verified company"
     }
   },
   "Brands": {
-    "metaTitle": "Smart-Home Brands | SouqSmart",
-    "metaDescription": "Browse smart-home brands represented by products in the SouqSmart preview catalog.",
+    "metaTitle": "Brands | SouqSmart",
+    "metaDescription": "Explore electrical supplies, lighting, light current and smart home products in Egypt.",
     "breadcrumbLabel": "Breadcrumb",
     "home": "Home",
     "eyebrow": "Explore the ecosystem",
-    "title": "Smart-Home Brands",
-    "description": "Discover smart-home brands, compare their available products and find the right solutions for your Egyptian home.",
-    "allBrands": "All brands",
+    "title": "Brands",
+    "description": "Explore brands across electrical supplies, lighting and connected devices.",
+    "allBrands": "All Brands",
     "availableCount": "{count} brands represented in the catalog",
     "previewData": "Preview catalog",
     "products": "Products",
     "categories": "Categories",
     "availableFrom": "Available from",
-    "viewProducts": "View products",
+    "viewProducts": "View Products",
     "previewNote": "Brand listings are derived from products currently included in the SouqSmart preview catalog.",
     "items": {
       "avatto": {
@@ -503,6 +672,30 @@
       "shelly": {
         "description": "Connected sensors and automation devices.",
         "imageAlt": "Shelly illustrative product image"
+      },
+      "voltline": {
+        "description": "Electrical · Wires & cables",
+        "imageAlt": "Insulated wire coil"
+      },
+      "arcwell": {
+        "description": "Electrical · Power distribution",
+        "imageAlt": "Distribution board"
+      },
+      "nexora": {
+        "description": "Light current · Intercom & access",
+        "imageAlt": "Access keypad reader"
+      },
+      "sonara": {
+        "description": "Light current · Audio systems",
+        "imageAlt": "Flush ceiling speaker"
+      },
+      "lucent": {
+        "description": "Lighting · Indoor lighting",
+        "imageAlt": "Twin track spotlight"
+      },
+      "solenne": {
+        "description": "Lighting · Outdoor lighting",
+        "imageAlt": "LED floodlight"
       }
     },
     "trust": {
@@ -514,14 +707,21 @@
       "deliveryText": "Delivery options vary by seller",
       "support": "Expert support",
       "supportText": "Get help choosing a solution"
+    },
+    "reference": {
+      "subtitle": "Compare ranges and find a supplier.",
+      "sort": "Sort by:",
+      "featured": "Featured",
+      "productCount": "Product count",
+      "name": "Name"
     }
   },
   "Cart": {
     "eyebrow": "SHOPPING",
-    "title": "Your cart",
-    "description": "Review your selections. Items are grouped by seller so each offer stays clear.",
+    "title": "Your Cart",
+    "description": "Review the items in your cart. Each seller is checked out separately.",
     "emptyTitle": "Your cart is waiting",
-    "emptyDescription": "Explore the catalog and add the smart-home products you need.",
+    "emptyDescription": "Explore the catalog and add the products you need.",
     "browseProducts": "Browse products",
     "guestCartNote": "Guest cart preview · Your selections stay on this device until you sign in.",
     "sellerBasket": "Seller basket",
@@ -540,7 +740,21 @@
     "estimatedTotal": "Estimated subtotal",
     "totalsNote": "Shipping, taxes, availability and final totals are confirmed during the real checkout.",
     "continueToCheckout": "Continue to checkout",
-    "shippingFlexibility": "Flexible delivery through Souq Smart or eligible sellers."
+    "shippingFlexibility": "Flexible delivery through Souq Smart or eligible sellers.",
+    "breadcrumb": "Breadcrumb",
+    "home": "Home",
+    "cartLabel": "Cart",
+    "cartCountLabel": "Cart ({count, plural, one {# item} other {# items}})",
+    "unavailableItems": "Some items are unavailable",
+    "soldBy": "Sold by {name}",
+    "trustedSeller": "Trusted Seller",
+    "viewStore": "View {name} Store",
+    "product": "Product",
+    "unitPrice": "Unit Price",
+    "quantity": "Quantity",
+    "total": "Total",
+    "subtotalFor": "Subtotal ({name})",
+    "checkoutWith": "Checkout with {name}"
   },
   "Checkout": {
     "eyebrow": "SECURE CHECKOUT PREVIEW",
@@ -553,7 +767,10 @@
     "steps": {
       "delivery": "Delivery",
       "payment": "Payment",
-      "review": "Review"
+      "review": "Review",
+      "contact": "Contact",
+      "address": "Address",
+      "shipping": "Shipping"
     },
     "deliveryTitle": "Delivery details",
     "deliveryDescription": "Where should the sellers deliver your order?",
@@ -618,6 +835,47 @@
     "totalsNote": "Final shipping, taxes, discounts and payable amount are calculated by the platform before order confirmation.",
     "secureDataNote": "Payment details are not collected or stored in this preview.",
     "noSubmissionNotice": "Preview only. No order is submitted and no payment is processed.",
+    "confirmation": {
+      "breadcrumb": "Breadcrumb",
+      "home": "Home",
+      "title": "Payment Confirmation",
+      "referenceSubtitle": "Your payment has been completed successfully.",
+      "successful": "Payment Successful!",
+      "thanks": "Thank you for your purchase, Ahmed.",
+      "processing": "Your order has been placed and is now being processed.",
+      "number": "Order Number",
+      "amount": "Amount Paid",
+      "company": "Company / Brand",
+      "unavailable": "—",
+      "track": "Track Order",
+      "viewOrders": "View Orders",
+      "receipt": "Download Receipt",
+      "continue": "Continue Shopping",
+      "orderSummary": "Order Summary",
+      "method": "Payment Method",
+      "status": "Payment Status",
+      "paid": "Paid",
+      "notProcessed": "Not processed",
+      "date": "Order Date",
+      "productSummary": "Product Summary",
+      "total": "Total",
+      "product": "Hazer Smart Touch Switch – 3 Gang",
+      "specification": "Wi-Fi · Glass Panel · App & Voice Control",
+      "brand": "Brand",
+      "qty": "Qty",
+      "price": "Price",
+      "noConfirmedOrder": "No confirmed transaction is available.",
+      "next": "What’s Next?",
+      "nextCopy": "We'll prepare your order and notify you once it’s on the way. You can track the latest updates from “Track Order”.",
+      "secure": "Secure Payment",
+      "secureCopy": "Your payment is protected",
+      "fast": "Fast Delivery",
+      "fastCopy": "Across Egypt",
+      "original": "Original Products",
+      "originalCopy": "From trusted brands",
+      "support": "After-Sales Support",
+      "supportCopy": "Expert help when you need it"
+    },
     "results": {
       "eyebrow": "CHECKOUT STATUS PREVIEW",
       "success": {
@@ -635,7 +893,28 @@
       "previewOnly": "Illustrative interface only · No transaction has taken place.",
       "browseProducts": "Continue browsing",
       "backToCart": "Back to cart"
-    }
+    },
+    "quantity": "Qty: {count}",
+    "breadcrumb": "Breadcrumb",
+    "home": "Home",
+    "cartLabel": "Cart",
+    "sellerDescription": "Complete your checkout preview for products from {name}.",
+    "chooseSeller": "Choose a seller",
+    "chooseSellerDescription": "Return to your cart and choose which seller to check out with.",
+    "contactTitle": "Contact Information",
+    "contactDescription": "Who should we contact about this order?",
+    "addressTitle": "Delivery Address",
+    "shippingSection": "Shipping Method",
+    "shippingHint": "Choose how you want to receive your order.",
+    "paymentSection": "Payment Method",
+    "reviewSection": "Review Order",
+    "reviewDescription": "Check your order details before preparing the preview.",
+    "edit": "Edit",
+    "saveAndContinue": "Save and Continue",
+    "sellerOrder": "Order from {name}",
+    "summaryWithCount": "Order summary ({count, plural, one {# item} other {# items}})",
+    "completeRequired": "Complete contact, delivery address and shipping details first.",
+    "otherPaymentMethods": "Other payment methods"
   },
   "Quotation": {
     "eyebrow": "SMART HOME PLANNING",
@@ -789,12 +1068,258 @@
     },
     "summaryNote": "Your final request can be reviewed and edited before it is sent.",
     "freeRequestLabel": "Standard request",
-    "free": "Free"
+    "free": "Free",
+    "layout": {
+      "propertyHeading": "Property Type",
+      "propertyHint": "Select the type of property for your smart-home solution.",
+      "propertyDesc": {
+        "apartment": "A residential unit within a building.",
+        "villa": "A standalone home with private space.",
+        "office": "A commercial workspace for your business."
+      },
+      "areaHeading": "Area",
+      "areaHint": "Select the area (city/district) of your property in Egypt.",
+      "size": "Size",
+      "sizeHint": "Enter the total area of your property.",
+      "finishing": "Finishing Status",
+      "finishingHint": "Tell us the current finishing status of your property.",
+      "finishOptions": {
+        "full": {
+          "title": "Fully Finished",
+          "description": "Ready for smart-home installation."
+        },
+        "semi": {
+          "title": "Semi Finished",
+          "description": "Basic finishing (walls, floors, utilities)."
+        },
+        "shell": {
+          "title": "Core & Shell",
+          "description": "Structural only (no finishing)."
+        }
+      },
+      "next": "Next",
+      "addRoom": "Add Room",
+      "duplicateAll": "Duplicate All",
+      "clearAll": "Clear All",
+      "roomName": "Room Name",
+      "quantity": "Quantity",
+      "roomArea": "Area (m²)",
+      "notes": "Notes (optional)",
+      "actions": "Actions",
+      "duplicate": "Duplicate room",
+      "deleteRoom": "Delete room",
+      "roomsTitle": "Rooms ({count})",
+      "totalArea": "Total Area",
+      "estimatedCost": "Selected Product Cost",
+      "scope": "Scope of Work",
+      "scopeHint": "Choose whether you need supply only or supply and installation.",
+      "supply": "Supply Only",
+      "supplyDesc": "Deliver the selected smart-home products to your address.",
+      "install": "Supply and Install",
+      "installDesc": "Deliver, install, and set up the smart-home solution.",
+      "neutral": "Neutral Wire Available?",
+      "neutralHint": "Do you have a neutral wire at the switch locations?",
+      "yes": "Yes",
+      "no": "No",
+      "unsure": "Not Sure",
+      "existing": "Existing Devices (Optional)",
+      "existingHint": "Do you already have any smart-home devices to include in the installation?",
+      "plans": "Private Plans (Optional)",
+      "plansHint": "Select private plans (e.g., electrical drawings, floor plan, or layout).",
+      "upload": "Select Files",
+      "uploadHint": "PDF, DWG, JPG, PNG (max 20 MB each). Files remain local in this preview.",
+      "fileError": "Use PDF, DWG, JPG or PNG. Up to 5 files, 20 MB per file and 40 MB in total. Duplicates are not added.",
+      "additional": "Additional Notes (Optional)",
+      "additionalHint": "Any other details that can help us prepare your quotation?",
+      "removeFile": "Remove file",
+      "summaryProject": "Project Summary",
+      "unknownCost": "Not yet quoted",
+      "home": "Home",
+      "quoteNumber": "Quotation {number}",
+      "propertyTitle": "Property details",
+      "roomsStepTitle": "Step 2 of 7: Rooms",
+      "installationTitle": "Installation",
+      "roomDefault": "Room {number}",
+      "totalRooms": "Total Rooms",
+      "createTitle": "Create Quotation",
+      "createDescription": "Get a tailored smart-home quotation for your property in Egypt."
+    },
+    "selection": {
+      "devicesTitle": "Quotation – 3 Devices",
+      "devicesHint": "Configure your smart-home quotation by selecting devices, quantities, and rooms.",
+      "devices": "Devices",
+      "brandsModels": "Brands & Models",
+      "quoteDetails": "Quotation Details",
+      "reviewSubmit": "Review & Submit",
+      "selectRooms": "Select Rooms",
+      "selectRoomsHint": "Add devices for each room in your home.",
+      "chooseDevices": "Choose Devices",
+      "chooseDevicesHint": "Select the smart devices and set quantities for {room}.",
+      "noRooms": "Add a room to start planning.",
+      "gang": "Gang (circuits per switch)",
+      "gangValue": "{count} Gang",
+      "circuitCount": "{count, plural, one {# circuit} other {# circuits}}",
+      "circuitFormula": "{quantity} × {gang} = {total} circuits",
+      "notSure": "Not sure?",
+      "summary": "Summary",
+      "devicesSummaryHint": "Your selected devices for this quotation.",
+      "noneDevices": "No devices selected yet.",
+      "catalogRefs": "{count} additional catalog product references",
+      "totalCircuits": "Total Circuits",
+      "circuitsTitle": "Switch circuits",
+      "circuitsHint": "Each gang controls one separate circuit. The total includes the quantities in all rooms.",
+      "homeDetails": "Home Details",
+      "needs": "Needs",
+      "products": "Products",
+      "brand": "Brand",
+      "chooseBrand": "5. Choose Brand",
+      "chooseBrandHint": "Select your preferred smart-home brand, or let us recommend an option.",
+      "helpChoose": "Help me choose",
+      "helpChooseHint": "Not sure which brand fits your needs? Our experts can recommend an option based on your home, needs, and budget.",
+      "optionalBudget": "Optional: Budget",
+      "budgetHint": "Share your estimated budget to help us suggest suitable products and packages.",
+      "budgetNote": "This is optional and helps us tailor a better quotation.",
+      "quotationSummary": "Quotation Summary",
+      "selectionsSoFar": "Your selections so far.",
+      "company": "Company",
+      "companyHeaderHint": "Get competitive offers from smart-home companies in Egypt.",
+      "companyTitle": "Choose a supplier",
+      "companyHint": "Choose the supplier (company) to receive your quotation.",
+      "suppliers": "Available Suppliers",
+      "suppliersHint": "Companies that match the selected brand and service area.",
+      "clearFilters": "Clear Filters",
+      "noSuppliers": "No listed suppliers match these filters. Clear the filters to see other companies.",
+      "companySummaryHint": "A quick overview of your quotation details.",
+      "currentStep": "Current Step",
+      "selectedSupplier": "Selected Supplier",
+      "kind": {
+        "switches": {
+          "title": "Switches",
+          "description": "Smart switches for lighting and power control."
+        },
+        "curtains": {
+          "title": "Curtains",
+          "description": "Smart curtain motors for automated control."
+        },
+        "ac": {
+          "title": "AC (Air Conditioner)",
+          "description": "Smart AC control for remote and automated operation."
+        },
+        "sensors": {
+          "title": "Sensors",
+          "description": "Motion, presence, and environmental sensors."
+        }
+      },
+      "brandCopy": {
+        "avatto": {
+          "description": "Stylish smart-home devices for modern homes.",
+          "feature1": "Wi-Fi products",
+          "feature2": "App control",
+          "feature3": "Product options"
+        },
+        "aqara": {
+          "description": "Smart-home ecosystem with connected devices.",
+          "feature1": "Device ecosystem",
+          "feature2": "Platform compatibility",
+          "feature3": "Connected devices"
+        },
+        "sonoff": {
+          "description": "Smart-home solutions with a range of device options.",
+          "feature1": "Device range",
+          "feature2": "App setup",
+          "feature3": "Product options"
+        }
+      },
+      "pageLabel": "Page {number}",
+      "pageOf": "Page {number} of {total}"
+    },
+    "final": {
+      "requirements": "Smart-Home Requirements",
+      "selectBrand": "Select Brand",
+      "selectCompany": "Select Company",
+      "contact": "Contact",
+      "review": "Review",
+      "myQuotations": "My Quotations",
+      "quotation7": "Quote request",
+      "reviewHint": "Review your smart-home request details before submitting to the selected company.",
+      "propertyDetails": "Property Details",
+      "edit": "Edit",
+      "done": "Done",
+      "propertyType": "Property Type",
+      "location": "Location",
+      "area": "Total Area",
+      "roomRequirements": "Rooms & Requirements",
+      "room": "Room",
+      "preferredBrand": "Preferred Brand",
+      "selectedBrand": "Selected Brand",
+      "brandHint": "Smart switches, lighting, curtains, sensors, and more.",
+      "selectedCompany": "Selected Company",
+      "supplier": "Supplier",
+      "contactInfo": "Contact Information",
+      "name": "Full Name",
+      "phone": "Phone Number",
+      "email": "Email Address",
+      "both": "Phone & Email",
+      "preferredContact": "Preferred Contact",
+      "consentTitle": "Request Sharing Consent",
+      "consent": "Share my quotation details with {company} to receive their final price and a customized smart-home proposal.",
+      "privacy": "Your information will only be shared with the selected company ({company}) for this quotation.",
+      "submit": "Submit Request",
+      "previewOnly": "Preview only. No real request is sent.",
+      "completeContact": "Select a company and complete your contact information.",
+      "prepared": "Quote preview only. No request has been sent.",
+      "all": "All",
+      "submitted": "Submitted",
+      "needsInformation": "Needs Information",
+      "listHint": "Create, track, and manage your smart-home quotations with trusted suppliers.",
+      "createNew": "Create New Quotation",
+      "search": "Search quotations (e.g., SQ1024, Hazer)...",
+      "setupProgress": "Setup Progress",
+      "stepProgress": "Step {step} of 7",
+      "notSaved": "No saved step",
+      "basicDetails": "Basic Details",
+      "productSelection": "Products Selection",
+      "requirementsNotes": "Requirements & Notes",
+      "supplierSelection": "Supplier Selection",
+      "pricingTerms": "Pricing & Terms",
+      "continueDraft": "Continue Draft",
+      "submittedDate": "Submitted",
+      "updatedDate": "Updated",
+      "itemCount": "Items: {count} products",
+      "productPreview": "Product {number}",
+      "noData": "Not available",
+      "totalEstimate": "Total (Est.)",
+      "viewRequest": "View Request",
+      "continue": "Continue",
+      "empty": "No matching quotations.",
+      "awaiting": "Awaiting Company Response",
+      "quotation": "Quotation",
+      "createdOn": "Created on {date}",
+      "projectType": "Project Type",
+      "roomsHint": "Your requested smart-home setup for each room.",
+      "additionalNotes": "Additional Notes",
+      "companyContact": "Company Contact",
+      "companyContactHint": "The company that will respond to your quotation.",
+      "viewProfile": "View Profile",
+      "contactPerson": "Contact Person",
+      "actions": "Actions",
+      "actionsHint": "Get in touch or keep a record of your quotation.",
+      "whatsapp": "Open WhatsApp",
+      "copySummary": "Copy Summary",
+      "unverifiedContact": "No verified WhatsApp contact is available for this preview.",
+      "copied": "Summary copied.",
+      "copyFailed": "Could not copy. Please try again.",
+      "timeline": "Quotation Timeline",
+      "timelineHint": "Track the status and key actions for this quotation.",
+      "recordCreated": "Preview Record Created",
+      "invalidProject": "Add at least one named room with a valid quantity and area, then review the property size.",
+      "print": "Print or save PDF"
+    }
   },
   "Account": {
     "eyebrow": "CUSTOMER SPACE",
-    "title": "My account",
-    "description": "A single place to review your saved items, preferences and customer activity.",
+    "title": "My Account",
+    "description": "Manage your orders, quotations, wishlist, addresses, notifications, and security settings.",
     "guestLabel": "GUEST PREVIEW",
     "welcomeTitle": "Welcome to your customer space",
     "welcomeDescription": "Sign in to connect these tools to your account and manage real orders.",
@@ -830,16 +1355,19 @@
     "wishlist": {
       "eyebrow": "SAVED FOR LATER",
       "title": "Wishlist",
-      "description": "Keep the products you are considering in one convenient place.",
+      "description": "Your saved smart-home products. Add them to your cart anytime.",
       "emptyTitle": "Your wishlist is empty",
       "emptyDescription": "Save products from the catalog to compare them or return later.",
       "browseProducts": "Explore products",
-      "remove": "Remove from wishlist"
+      "remove": "Remove",
+      "clear": "Clear Wishlist",
+      "inStock": "In Stock",
+      "unavailable": "Unavailable"
     },
     "addresses": {
       "eyebrow": "DELIVERY PREFERENCES",
       "title": "Addresses",
-      "description": "Manage address examples for a future authenticated account.",
+      "description": "Manage your delivery addresses for home, office, and more.",
       "savedLabel": "SAVED ADDRESSES",
       "savedTitle": "{count, plural, one {# saved address} other {# saved addresses}}",
       "emptyTitle": "No addresses saved yet",
@@ -849,20 +1377,32 @@
         "work": "Work",
         "other": "Other"
       },
-      "localOnly": "Preview only · This address is kept in this page session, not on an account.",
+      "localOnly": "Preview only. Addresses are held in this tab session and are not saved to an account.",
       "remove": "Remove address",
       "addTitle": "Add an address",
       "addDescription": "Enter a delivery location to preview your saved address list.",
-      "label": "Address label",
+      "label": "Address Type",
       "governorate": "Governorate",
-      "city": "City",
-      "building": "Building / apartment",
+      "city": "Area",
+      "building": "Building No.",
       "street": "Street address",
       "savePreviewAddress": "Save address preview",
       "governorates": {
         "cairo": "Cairo",
         "giza": "Giza",
         "alexandria": "Alexandria"
+      },
+      "reference": {
+        "yourAddresses": "Your Addresses ({count})",
+        "addNew": "Add New Address",
+        "default": "Default",
+        "floor": "Floor",
+        "edit": "Edit",
+        "delete": "Delete",
+        "addEdit": "Add / Edit Address",
+        "phone": "Phone Number",
+        "setDefault": "Set as default address",
+        "save": "Save Address"
       }
     },
     "notifications": {
@@ -883,7 +1423,16 @@
         "accountSecurityDescription": "Review the security settings available in your account."
       },
       "markRead": "Mark as read",
-      "previewNote": "Illustrative notifications only. No live account activity is connected."
+      "previewNote": "Illustrative notifications only. No live account activity is connected.",
+      "all": "All",
+      "unread": "Unread",
+      "preferences": "Notification Preferences",
+      "preferenceLabels": {
+        "orderUpdates": "Order updates",
+        "quotationUpdates": "Quotation updates",
+        "supportUpdates": "Support updates",
+        "productNews": "Product news"
+      }
     },
     "security": {
       "eyebrow": "ACCOUNT PROTECTION",
@@ -918,7 +1467,15 @@
       },
       "offers": "{count} offers",
       "openQuotation": "Open quotation preview",
-      "previewNote": "These are illustrative quotation records. No real request or offer is connected."
+      "previewNote": "These are illustrative quotation records. No real request or offer is connected.",
+      "detailsTitle": "Quotation Details",
+      "propertyLabel": "Property",
+      "statusLabel": "Status",
+      "offerLabel": "Offers",
+      "requirementsLabel": "Room Requirements",
+      "unavailableDetails": "Room requirements are not stored for this preview record.",
+      "recipientsLabel": "Companies",
+      "noRecipients": "No companies selected."
     },
     "signIn": "Sign in",
     "createAccount": "Create account",
@@ -1011,6 +1568,19 @@
       "localOnly": "Saved only in this browser. Do not enter sensitive personal, identity or payment information.",
       "localDataReady": "Local preview data is loaded.",
       "loadingLocalData": "Loading local preview data..."
+    },
+    "reference": {
+      "savedAddresses": "Saved Addresses",
+      "overview": "Customer Overview",
+      "recentOrders": "View and track your recent orders.",
+      "allOrders": "View All Orders",
+      "myProfile": "My Profile",
+      "profileHint": "Keep your personal information up to date.",
+      "editProfile": "Edit Profile",
+      "editProfileHint": "Update your name, email, and phone.",
+      "changePassword": "Change Password",
+      "recentQuotations": "Recent Quotations",
+      "quotationHint": "Your latest quotation requests."
     }
   },
   "Orders": {
@@ -1193,7 +1763,11 @@
       "previewReview": "Preview review",
       "previewSavedTitle": "Review preview ready",
       "previewSavedDescription": "Your feedback is prepared locally and has not been published.",
-      "verifiedOnly": "Reviews will be linked to verified purchases after authentication and order verification are implemented."
+      "verifiedOnly": "Reviews will be linked to verified purchases after authentication and order verification are implemented.",
+      "productRatingTitle": "Rate this product",
+      "companyRatingTitle": "Rate the company and service",
+      "companyReviewLabel": "Company review (optional)",
+      "orderLabel": "Order summary"
     },
     "tracking": {
       "eyebrow": "ORDER {id}",
@@ -1252,41 +1826,46 @@
   },
   "Auth": {
     "common": {
-      "previewNotice": "Frontend preview only. No account is created, no session is opened, and no email is sent.",
-      "fullName": "Full name",
-      "email": "Email address",
+      "previewNotice": "Demo only. Use sample details. No passwords are stored or emails sent.",
+      "fullName": "Full Name",
+      "email": "Email Address",
       "password": "Password",
-      "confirmPassword": "Confirm password",
+      "confirmPassword": "Confirm Password",
       "showPassword": "Show password",
       "hidePassword": "Hide password",
       "google": "Continue with Google",
       "googlePreview": "Google sign-in is not connected in this frontend preview.",
       "or": "OR",
       "backToLogin": "Back to sign in",
-      "backToStore": "Back to Souq Smart",
+      "backToStore": "Continue browsing",
       "notProvided": "not provided"
     },
     "story": {
       "eyebrow": "A smarter home starts here",
       "title": "Your smart-home journey, in one place.",
       "description": "Explore connected devices, compare marketplace offers and keep your project organized with Souq Smart.",
-      "footer": "Customer experience preview · English and Arabic"
+      "footer": "Customer experience preview · English and Arabic",
+      "loginTitle": "Pick up where you left off.",
+      "loginDescription": "Find saved products, compare quotes and follow each delivery.",
+      "registerTitle": "Join SouqSmart",
+      "registerDescription": "Save lighting, electrical supplies and smart devices for your next project."
     },
     "login": {
       "eyebrow": "CUSTOMER ACCESS",
       "title": "Welcome back",
-      "description": "Sign in to review your orders, saved products and project requests.",
-      "submit": "Sign in",
+      "description": "Sign in to your SouqSmart account",
+      "submit": "Sign In",
       "forgot": "Forgot password?",
-      "noAccount": "New to Souq Smart?",
-      "registerLink": "Create an account",
-      "previewOnly": "The sign-in form was validated locally. Authentication and customer sessions are not connected."
+      "noAccount": "Don’t have an account?",
+      "registerLink": "Create account",
+      "previewOnly": "The sign-in form was validated locally. Authentication and customer sessions are not connected.",
+      "remember": "Remember me"
     },
     "register": {
       "eyebrow": "CREATE YOUR ACCOUNT",
-      "title": "Join Souq Smart",
-      "description": "Create an individual or business customer profile to organize your smart-home purchases.",
-      "submit": "Continue to email verification",
+      "title": "Create your account",
+      "description": "Join SouqSmart to shop smart-home products, get quotations, and manage your orders in one place.",
+      "submit": "Create Account",
       "customerType": "Account type",
       "individual": "Individual",
       "business": "Business",
@@ -1298,8 +1877,8 @@
     "verify": {
       "eyebrow": "EMAIL VERIFICATION",
       "title": "Verify your email",
-      "description": "This screen previews the verification step used after registration.",
-      "submit": "Preview verification step",
+      "description": "Enter the 6-digit verification code.",
+      "submit": "Verify Email",
       "code": "Six-digit verification code",
       "codeHint": "Enter any six digits to preview the form. No code has been sent.",
       "previewOnly": "The code format is valid for this preview only. Your email has not been verified and no account has been created.",
@@ -1308,20 +1887,53 @@
     },
     "forgot": {
       "eyebrow": "ACCOUNT RECOVERY",
-      "title": "Reset your password",
-      "description": "Enter the email address associated with your account to preview the recovery flow.",
-      "submit": "Prepare reset preview",
+      "title": "Forgot your password?",
+      "description": "No worries. Enter your email address to prepare a reset request.",
+      "submit": "Send Reset Code",
       "previewOnly": "The recovery form was validated locally. No reset email or recovery link was sent.",
       "openResetPreview": "Open reset form preview"
     },
     "reset": {
       "eyebrow": "CHOOSE A NEW PASSWORD",
-      "title": "Create a new password",
-      "description": "Preview the final step of the password recovery journey.",
-      "submit": "Preview password reset",
+      "title": "Set a new password",
+      "description": "Choose a strong password to keep your SouqSmart account secure.",
+      "submit": "Save New Password",
       "passwordMismatch": "The password fields do not match.",
       "previewOnly": "This form was validated locally. No password was changed and no account credentials were updated.",
       "emailLabel": "Recovery email: {email}"
+    },
+    "reference": {
+      "namePlaceholder": "Enter your full name",
+      "emailPlaceholder": "Enter your email address",
+      "passwordPlaceholder": "Enter your password",
+      "createPassword": "Create a password",
+      "confirmPlaceholder": "Confirm your password",
+      "newPassword": "New password",
+      "show": "Show",
+      "hide": "Hide",
+      "passwordRules": "Your password must include:",
+      "length": "At least 8 characters",
+      "uppercase": "At least one uppercase letter (A–Z)",
+      "lowercase": "Include a lowercase letter (a–z)",
+      "number": "At least one number (0–9)",
+      "passwordRulesError": "Please meet the password requirements.",
+      "agree": "I agree to the",
+      "terms": "Terms of Use",
+      "and": "and",
+      "privacy": "Privacy Policy",
+      "businessOptions": "Business account options",
+      "resend": "Resend code",
+      "changeEmail": "Change email",
+      "verifySent": "Enter the 6-digit code for {email}",
+      "benefit0Title": "Trusted smart-home brands",
+      "benefit0Text": "Discover a wide range of smart-home products.",
+      "benefit1Title": "A simpler buying experience",
+      "benefit1Text": "Compare, get quotations, and order with ease.",
+      "benefit2Title": "Expert support",
+      "benefit2Text": "Get help from smart-home specialists.",
+      "invalidEmail": "Enter a valid email address.",
+      "invalidName": "Enter your name and, for a business account, the company name.",
+      "verifyDraft": "Verification preview for {email}. No verification email has been sent."
     }
   },
   "Help": {
@@ -1538,5 +2150,70 @@
       "title": "Select a ticket",
       "description": "Choose a ticket from the list or create a new one to view its details and add a follow-up."
     }
+  },
+  "AssistedQuotation": {
+    "title": "Assisted Quotation",
+    "description": "Get expert help to plan your smart home and receive a customized quotation from trusted companies in Egypt.",
+    "personal": "Personal Consultation",
+    "tailored": "Tailored Solution",
+    "official": "Official Quotation",
+    "breadcrumb": "Breadcrumb",
+    "home": "Home",
+    "request": "Request an Assisted Quotation",
+    "requestDescription": "Tell us about your property and needs, and our experts will help you choose the right smart-home solution.",
+    "area": "Property Area (m²)",
+    "finishing": "Needs Finishing?",
+    "yesFinishing": "Yes, needs finishing",
+    "noFinishing": "No, ready",
+    "budget": "Budget (Optional)",
+    "chooseBudget": "Select a budget",
+    "budgets": {
+      "under100": "Under EGP 100,000",
+      "100to250": "EGP 100,000 – EGP 250,000",
+      "250to500": "EGP 250,000 – EGP 500,000",
+      "over500": "Over EGP 500,000"
+    },
+    "name": "Your Name",
+    "phone": "Phone Number",
+    "email": "Email",
+    "company": "Preferred Company",
+    "anyCompany": "Any company",
+    "needs": "Tell Us About Your Needs",
+    "needsPlaceholder": "Describe your property and smart-home needs.",
+    "consent": "I agree to be contacted about this quotation if submitted. See the",
+    "privacy": "Privacy Policy",
+    "prepare": "Prepare Consultation Request",
+    "disclaimer": "Preview only. No consultation request or personal details are sent.",
+    "prepared": "Consultation request prepared locally. Nothing has been submitted.",
+    "artAlt": "Smart-home interior",
+    "why": "Why Use Assisted Quotation?",
+    "benefits": {
+      "guidance": {
+        "title": "Expert Guidance",
+        "description": "Get personalized recommendations for your home."
+      },
+      "solution": {
+        "title": "Tailored Quotation",
+        "description": "A solution that fits your space, needs and budget."
+      },
+      "companies": {
+        "title": "Trusted Companies",
+        "description": "Choose a company for your planned quotation."
+      }
+    }
+  },
+  "Market": {
+    "smart": "Smart home",
+    "electrical": "Electrical",
+    "elv": "Light current",
+    "lights": "Lighting",
+    "title": "Shop by department",
+    "browse": "Browse all",
+    "all": "All departments",
+    "more": "More to explore",
+    "featured": "Selected for your project",
+    "recent": "Recently viewed",
+    "clear": "Clear history",
+    "results": "Matching products"
   }
 }

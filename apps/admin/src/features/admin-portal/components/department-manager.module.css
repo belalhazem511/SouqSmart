@@ -1,0 +1,162 @@
+.modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: clamp(16px, 2vw, 30px);
+  box-sizing: border-box;
+  width: min(1020px, 95vw);
+  max-height: 91dvh;
+  overflow: auto;
+  border: 0;
+  border-radius: 22px;
+  color: #102540;
+  background: white;
+  box-shadow: 0 28px 100px #03173540;
+  font-size: 14px;
+}
+.modal::backdrop {
+  background: #06193488;
+  backdrop-filter: blur(5px);
+}
+.modal header,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.modal header {
+  justify-content: space-between;
+  position: static;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  height: auto;
+  box-shadow: none;
+  border: none;
+}
+.modal h2 {
+  font-size: 26px;
+  font-weight: 800;
+}
+.modal h3 {
+  font-size: 18px;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+.modal p,
+.row small {
+  color: #52657e;
+  line-height: 1.5;
+  display: block;
+  font-size: 13px;
+  margin-block: 8px 14px;
+}
+.modal button {
+  border-radius: 9px;
+  cursor: pointer;
+  padding: 8px 10px;
+  background: #edf4ff;
+  color: #115aaa;
+  font-weight: 700;
+  font-size: 13px;
+}
+.modal button:hover {
+  filter: brightness(0.94);
+}
+.modal header button {
+  line-height: 1;
+  font-size: 22px;
+}
+.columns {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+.row {
+  padding-block: 10px;
+  border-top: 1px solid #dbe6f2;
+  min-width: 0;
+}
+.row div {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.row small {
+  margin: 2px 0;
+  font-size: 11px;
+}
+.row span {
+  border-radius: 50%;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  background: #e3effc center/78% auto no-repeat;
+  background-blend-mode: multiply;
+}
+.modal .remove {
+  background: #fff1f1;
+  color: #ad2a3c;
+}
+.modal form {
+  padding: 17px;
+  border-radius: 16px;
+  background: #f3f7fc;
+}
+.modal label {
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.modal form > label input {
+  display: block;
+  width: 100%;
+  border-radius: 9px;
+  background: white;
+  border: 1px solid #ccd9e8;
+  padding: 8px;
+  margin-block: 4px 9px;
+}
+.options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.options label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+}
+.options input {
+  accent-color: #115fe3;
+}
+.modal .add {
+  background: #1161df;
+  color: white;
+  width: 100%;
+  padding: 12px;
+  margin-top: 17px;
+}
+.modal p[role="status"] {
+  color: #ab253c;
+  font-weight: 700;
+  margin-bottom: 0;
+}
+@media (max-width: 800px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .row span {
+    display: none;
+  }
+  .modal button {
+    font-size: 12px;
+    padding: 7px;
+  }
+  .modal form {
+    padding: 12px;
+  }
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { DemoOrders } from "@souq-smart/ui";
 import { ArrowUpRight, PackageCheck, RotateCcw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -31,6 +32,7 @@ export function ReturnsHistoryPage() {
       />
       <CustomerSectionNav />
 
+      <DemoOrders locale={locale} role="buyer" section="returns" />
       {returnRequests.length > 0 ? (
         <section className={styles.panel}>
           <div className={styles.panelHeading}>
@@ -52,12 +54,17 @@ export function ReturnsHistoryPage() {
                 <article className={styles.returnHistoryCard} key={request.id}>
                   <div className={styles.returnHistoryIdentity}>
                     <strong>{productName}</strong>
-                    <small>{t("requestMeta", {
-                      id: request.id,
-                      order: request.orderId,
-                      date: formatDate(request.createdAt, locale),
-                    })}</small>
-                    <small>{t("quantity", { count: request.quantity })} · {returnT(`reasons.${request.reason}`)}</small>
+                    <small>
+                      {t("requestMeta", {
+                        id: request.id,
+                        order: request.orderId,
+                        date: formatDate(request.createdAt, locale),
+                      })}
+                    </small>
+                    <small>
+                      {t("quantity", { count: request.quantity })} ·{" "}
+                      {returnT(`reasons.${request.reason}`)}
+                    </small>
                   </div>
                   <div className={styles.buttonRow}>
                     <span className={styles.statusPill}>{t("preparedLocally")}</span>

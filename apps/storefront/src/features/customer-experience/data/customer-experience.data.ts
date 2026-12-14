@@ -31,12 +31,21 @@ export const sampleOrders: PreviewOrder[] = [
       {
         sellerName: "Aura",
         status: "shipped",
-        items: [{ productSlug: "avatto-3-gang-smart-switch", sellerName: "Aura", quantity: 1, unitPrice: 1450 }],
+        items: [
+          {
+            productSlug: "avatto-3-gang-smart-switch",
+            sellerName: "Aura",
+            quantity: 1,
+            unitPrice: 1450,
+          },
+        ],
       },
       {
         sellerName: "Aqara",
         status: "processing",
-        items: [{ productSlug: "indoor-camera-2k", sellerName: "Aqara", quantity: 1, unitPrice: 1999 }],
+        items: [
+          { productSlug: "indoor-camera-2k", sellerName: "Aqara", quantity: 1, unitPrice: 1999 },
+        ],
       },
     ],
   },
@@ -49,12 +58,21 @@ export const sampleOrders: PreviewOrder[] = [
       {
         sellerName: "AVATTO Egypt",
         status: "delivered",
-        items: [{ productSlug: "rgb-smart-bulb-10w", sellerName: "AVATTO Egypt", quantity: 1, unitPrice: 399 }],
+        items: [
+          {
+            productSlug: "rgb-smart-bulb-10w",
+            sellerName: "AVATTO Egypt",
+            quantity: 1,
+            unitPrice: 399,
+          },
+        ],
       },
       {
         sellerName: "SONOFF",
         status: "delivered",
-        items: [{ productSlug: "smart-door-lock", sellerName: "SONOFF", quantity: 1, unitPrice: 5250 }],
+        items: [
+          { productSlug: "smart-door-lock", sellerName: "SONOFF", quantity: 1, unitPrice: 5250 },
+        ],
       },
     ],
   },
@@ -92,8 +110,32 @@ export const sampleQuotations = [
 ];
 
 export const sampleNotifications = [
-  { id: "notice-1", titleKey: "orderUpdate", descriptionKey: "orderUpdateDescription", date: "2026-12-03", unread: true },
-  { id: "notice-2", titleKey: "quotationOffers", descriptionKey: "quotationOffersDescription", date: "2026-12-02", unread: true },
-  { id: "notice-3", titleKey: "wishlistPrice", descriptionKey: "wishlistPriceDescription", date: "2026-11-30", unread: false },
-  { id: "notice-4", titleKey: "accountSecurity", descriptionKey: "accountSecurityDescription", date: "2026-11-28", unread: false },
+  {
+    id: "notice-1",
+    titleKey: "orderUpdate",
+    descriptionKey: "orderUpdateDescription",
+    date: "2026-12-03",
+    unread: true,
+  },
+  {
+    id: "notice-2",
+    titleKey: "quotationOffers",
+    descriptionKey: "quotationOffersDescription",
+    date: "2026-12-02",
+    unread: true,
+  },
+  {
+    id: "notice-3",
+    titleKey: "wishlistPrice",
+    descriptionKey: "wishlistPriceDescription",
+    date: "2026-11-30",
+    unread: false,
+  },
+  {
+    id: "notice-4",
+    titleKey: "accountSecurity",
+    descriptionKey: "accountSecurityDescription",
+    date: "2026-11-28",
+    unread: false,
+  },
 ];

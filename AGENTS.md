@@ -48,10 +48,8 @@ No source modification may precede this plan. Do not invent paths. Routine in-sc
 
 ## 3. Architecture
 
-- The imported .NET backend supersedes NestJS/Prisma sections of the historical Engineering Standards; the foundation is not a completed business API (`docs/architecture/backend-merge-02j6-handover.md`).
-- One pnpm workspace: `apps/storefront|admin|company` (Next.js + TS + Tailwind), `apps/api` (ASP.NET Core 10 modular monolith, EF Core + Npgsql, REST `/api/v1` + OpenAPI), `packages/ui|types|api-client|config`. Shared packages never import `apps/`.
-- Feature-first; no microservices, event buses, or speculative abstractions; no unplanned refactors. API exception: MediatR/CQRS, repositories, pipeline behaviors per the reference architecture.
-- Solution `apps/api/SouqSmart.slnx`: Domain → Application (CQRS, validators, DTOs) → Infrastructure (EF, providers) → Presentation (HTTP, health, OpenAPI). `global.json` and `Directory.Build.props` are authoritative for SDK/TFM.
+- This repository is a frontend workspace: `apps/storefront|admin|company` (Next.js + TS + Tailwind) and `packages/ui|config`. Shared packages never import `apps/`.
+- Feature-first; avoid speculative abstractions and unplanned refactors. The historical Engineering Standards include backend sections that do not apply to this frontend workspace.
 
 ## 4. Placement
 
@@ -64,13 +62,9 @@ No source modification may precede this plan. Do not invent paths. Routine in-sc
 | Brand tokens, global styles | `apps/<app>/src/styles/` |
 | Arabic and English text | `apps/<app>/messages/` |
 | Static bundled assets | `apps/<app>/public/` |
-| Controllers, feature handlers, DTOs | `apps/api/src/Presentation/<Name>.API/Controllers/`, `apps/api/src/Core/<Name>.Application/Features/<Feature>/` |
-| Middleware, filters, health checks | `apps/api/src/Presentation/<Name>.API/{Middlewares,Filters,HealthChecks}/` |
-| Provider adapters, DbContext, migrations | `apps/api/src/Infrastructure/<Name>.Infrastructure/{<Provider>,Persistence,Persistence/Write/Migrations}` |
-| Public contracts, HTTP transport | `packages/types/`, `packages/api-client/` (one canonical source) |
 | Architecture, requirements, decisions | `docs/` |
 
-Subdirectories only when necessary. Never dump features into route files or generic utilities. Controllers handle HTTP; services own business logic; cross-module work uses exported services.
+Subdirectories only when necessary. Never dump features into route files or generic utilities. Keep feature behavior in its owning feature.
 
 ## 5. Code quality
 
@@ -83,14 +77,11 @@ Subdirectories only when necessary. Never dump features into route files or gene
 
 Full rules: `docs/requirements/business-baseline.md`. Never violate:
 
-- Backend enforces roles, ownership, and account approval; admin 2FA mandatory; one vendor account with authorized role switching.
-- Shared Product → Variant → SellerOffer → Inventory; new products and shared specification/media changes require review; both languages mandatory before publication.
-- Multi-vendor cart → parent + vendor sub-orders; backend validates prices, tax, coupons, commission; fixed-precision money; preserve financial snapshots.
-- One accepted quotation offer per request; private versioned offers; idempotent order conversion; no card data stored; verified payment callbacks with duplicate prevention.
+- Frontend previews must not present local state as a real purchase, approval, payment, or account security action. Preserve bilingual content and the business rules in the baseline.
 - Unapproved policies (subscriptions, commissions, taxes, returns, privacy, guardian consent, provider settlement) stay gated: `docs/requirements/open-decisions.md`.
 
 ## 7. Definition of done
 
-Plan followed or amended first; acceptance criteria met; lint, typecheck, build, and tests run with honest results; authorization, isolation, failure paths, accessibility, and RTL tested as applicable; no unrelated edits or secret leakage; documentation updated; `docs/ai-context/STATE.md` and `TASKS.md` refreshed when state changes.
+Plan followed or amended first; acceptance criteria met; lint, typecheck, build, and relevant tests run with honest results; accessibility and RTL tested as applicable; no unrelated edits or secret leakage; documentation updated; `docs/ai-context/STATE.md` and `TASKS.md` refreshed when state changes.
 
 Prefer the smallest clear solution. Read `docs/ai-context/STATE.md` and `TASKS.md` before starting work.

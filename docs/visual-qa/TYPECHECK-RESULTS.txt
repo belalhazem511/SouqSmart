@@ -1,0 +1,14 @@
+storefront: exit 2
+src/animations/components/ScrollReveal.tsx(3,18): error TS2305: Module '"motion/react"' has no exported member 'useReducedMotion'.
+src/app/[locale]/layout.tsx(2,10): error TS2305: Module '"next-intl"' has no exported member 'hasLocale'.
+src/components/layout/StorefrontChrome.tsx(19,10): error TS2305: Module '"motion/react"' has no exported member 'AnimatePresence'.
+src/i18n/request.ts(2,10): error TS2305: Module '"next-intl"' has no exported member 'hasLocale'.
+
+
+admin: exit 0
+(no diagnostics)
+
+company: exit 0
+(no diagnostics)
+
+shared UI: exit 0

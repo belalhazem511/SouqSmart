@@ -3,15 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --port 3001",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@souq-smart/api-client": "workspace:*",
-    "@souq-smart/types": "workspace:*",
     "@souq-smart/ui": "workspace:*",
     "next": "catalog:",
     "react": "catalog:",

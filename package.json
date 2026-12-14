@@ -1,8 +1,8 @@
 {
   "name": "souq-smart",
-  "version": "0.0.0",
+  "version": "18.0.0",
   "private": true,
-  "description": "Souq Smart monorepo for the smart-home commerce platform.",
+  "description": "Souq Smart frontend workspace for the electrical and smart-home commerce platform.",
   "packageManager": "pnpm@12.26.0",
   "engines": {
     "node": ">=24.23.0 <25"
@@ -11,20 +11,13 @@
     "dev:storefront": "pnpm --filter @souq-smart/storefront dev",
     "dev:admin": "pnpm --filter @souq-smart/admin dev",
     "dev:company": "pnpm --filter @souq-smart/company dev",
-    "dev:api": "cd apps/api && dotnet run --project src/Presentation/SouqSmart.API/SouqSmart.API.csproj",
     "build": "pnpm -r --if-present build",
     "lint": "pnpm -r --if-present lint",
     "typecheck": "pnpm -r --if-present typecheck",
-    "format:check": "prettier --check \"apps/*/next.config.ts\" \"packages/**/*.{ts,tsx,css,mjs}\" \"prettier.config.mjs\" \"docker-compose.yml\" \"pnpm-workspace.yaml\"",
-    "db:up": "docker compose up -d postgres",
-    "db:down": "docker compose down",
-    "db:logs": "docker compose logs -f postgres",
-    "db:migrate:status": "cd apps/api && dotnet ef migrations list --project src/Infrastructure/SouqSmart.Infrastructure --startup-project src/Presentation/SouqSmart.API",
-    "db:migrate": "cd apps/api && dotnet ef database update --project src/Infrastructure/SouqSmart.Infrastructure --startup-project src/Presentation/SouqSmart.API",
-    "db:migrate:add": "cd apps/api && dotnet ef migrations add --project src/Infrastructure/SouqSmart.Infrastructure --startup-project src/Presentation/SouqSmart.API",
-    "restore:api": "cd apps/api && dotnet restore SouqSmart.slnx",
-    "build:api": "cd apps/api && dotnet build SouqSmart.slnx -c Release",
-    "test:api": "cd apps/api && dotnet test SouqSmart.slnx -c Release"
+    "format:check": "prettier --check \"apps/*/next.config.ts\" \"packages/**/*.{ts,tsx,css,mjs}\" \"prettier.config.mjs\" \"pnpm-workspace.yaml\"",
+    "test:workflow": "node --test tools/workflow-qa/validation.test.cjs",
+    "preview": "node tools/preview.mjs",
+    "check": "pnpm test:workflow && pnpm typecheck && pnpm lint && pnpm build"
   },
   "devDependencies": {
     "prettier": "catalog:"

@@ -55,28 +55,34 @@ export function AccountSettingsPage() {
       title: t("notifications.orderUpdates.title"),
       description: t("notifications.orderUpdates.description"),
       checked: notificationPreferences.orderUpdates,
-      toggle: () => updateNotificationPreferences({ orderUpdates: !notificationPreferences.orderUpdates }),
+      toggle: () =>
+        updateNotificationPreferences({ orderUpdates: !notificationPreferences.orderUpdates }),
     },
     {
       key: "quotationUpdates",
       title: t("notifications.quotationUpdates.title"),
       description: t("notifications.quotationUpdates.description"),
       checked: notificationPreferences.quotationUpdates,
-      toggle: () => updateNotificationPreferences({ quotationUpdates: !notificationPreferences.quotationUpdates }),
+      toggle: () =>
+        updateNotificationPreferences({
+          quotationUpdates: !notificationPreferences.quotationUpdates,
+        }),
     },
     {
       key: "supportUpdates",
       title: t("notifications.supportUpdates.title"),
       description: t("notifications.supportUpdates.description"),
       checked: notificationPreferences.supportUpdates,
-      toggle: () => updateNotificationPreferences({ supportUpdates: !notificationPreferences.supportUpdates }),
+      toggle: () =>
+        updateNotificationPreferences({ supportUpdates: !notificationPreferences.supportUpdates }),
     },
     {
       key: "productNews",
       title: t("notifications.productNews.title"),
       description: t("notifications.productNews.description"),
       checked: notificationPreferences.productNews,
-      toggle: () => updateNotificationPreferences({ productNews: !notificationPreferences.productNews }),
+      toggle: () =>
+        updateNotificationPreferences({ productNews: !notificationPreferences.productNews }),
     },
   ] as const;
 
@@ -261,8 +267,12 @@ export function AccountSettingsPage() {
               <CircleHelp size={19} />
             </div>
             <div className={styles.buttonRow}>
-              <Link href="/help" className={styles.textLink}>{t("help.openHelp")}</Link>
-              <Link href="/support" className={styles.textLink}>{t("help.contact")}</Link>
+              <Link href="/help" className={styles.textLink}>
+                {t("help.openHelp")}
+              </Link>
+              <Link href="/support" className={styles.textLink}>
+                {t("help.contact")}
+              </Link>
             </div>
           </section>
 
@@ -270,7 +280,12 @@ export function AccountSettingsPage() {
             <div className={styles.panelHeading}>
               <div>
                 <h2>{t("clear.title")}</h2>
-                <p>{t("clear.description", { tickets: tickets.length, returns: returnRequests.length })}</p>
+                <p>
+                  {t("clear.description", {
+                    tickets: tickets.length,
+                    returns: returnRequests.length,
+                  })}
+                </p>
               </div>
               <Trash2 size={19} />
             </div>

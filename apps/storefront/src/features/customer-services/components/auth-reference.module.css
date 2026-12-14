@@ -1,0 +1,734 @@
+/* Auth owns its layout. Shared shell, tokens and real form controls stay intact. */
+.page {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  position: relative;
+  min-height: 0;
+}
+.shell {
+  display: grid;
+  min-width: 0;
+  width: min(100%, 1210px);
+  margin: 32px auto;
+  gap: var(--ss-space-4);
+  grid-template-columns: minmax(0, 550fr) minmax(0, 635fr);
+}
+.story,
+.panel {
+  min-width: 0;
+  border: 1px solid #dce6f0;
+  border-radius: 15px;
+  overflow: hidden;
+}
+.story {
+  display: flex;
+  flex-direction: column;
+  background: #08294e;
+  color: white;
+  padding: 36px 42px;
+  gap: var(--ss-space-4);
+}
+.storyCopy {
+  position: relative;
+  z-index: 1;
+}
+.storyCopy h2 {
+  font-size: 40px;
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  margin: 0;
+}
+.storyCopy p {
+  font-size: 19px;
+  line-height: 1.3;
+  margin: 9px 0 0;
+}
+.art {
+  min-height: 220px;
+  flex: 1;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+}
+.panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #fcfdff;
+  padding: 28px 48px;
+  box-shadow: 0 5px 16px #092b5008;
+}
+.formWrap {
+  display: grid;
+  width: 100%;
+  max-width: 540px;
+  gap: 14px;
+  min-width: 0;
+}
+.heading {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.heading h1 {
+  font-size: 36px;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  color: var(--ss-ink);
+  font-weight: 800;
+}
+.heading p {
+  font-size: 16px;
+  line-height: 1.35;
+  color: #525964;
+}
+.form {
+  display: grid;
+  gap: 15px;
+}
+.field {
+  display: grid;
+  gap: 5px;
+  color: var(--ss-ink);
+  font-size: 14px;
+  font-weight: 700;
+  min-width: 0;
+}
+.inputBox {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border: 1px solid #cdd7e3;
+  border-radius: 8px;
+  padding: 0 15px;
+  gap: var(--ss-space-3);
+  background: #fbfcfd;
+  color: #667386;
+}
+.inputBox:focus-within {
+  border-color: #006ef5;
+  box-shadow: 0 0 0 2px #006ef51c;
+}
+.inputBox > svg {
+  flex: none;
+}
+.inputBox input {
+  width: 100%;
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  outline: 0;
+  font-size: 14px;
+  color: var(--ss-ink);
+  min-height: 42px;
+}
+.inputBox input::placeholder {
+  color: #667386;
+}
+.passwordToggle,
+.textButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 13px;
+}
+.primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  background: #006ef5;
+  color: white;
+  border: 0;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 8px 12px;
+}
+.primary:hover {
+  background: #005ed8;
+}
+.options,
+.consent {
+  display: flex;
+  align-items: center;
+  gap: var(--ss-space-3);
+  justify-content: space-between;
+  color: var(--ss-ink);
+  font-size: 13px;
+}
+.options label,
+.consent {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.consent {
+  justify-content: flex-start;
+}
+.options input,
+.consent input {
+  width: 19px;
+  height: 19px;
+  accent-color: #006ef5;
+  flex: none;
+}
+.options a,
+.consent a,
+.footerText a,
+.backLink,
+.textButton {
+  color: #0067df;
+  font-weight: 650;
+}
+.rules {
+  display: grid;
+  gap: 4px;
+  color: #414c5d;
+  font-size: 12px;
+}
+.rules p {
+  margin: 0 0 3px;
+  font-size: 13px;
+}
+.rules span {
+  display: flex;
+  align-items: center;
+  gap: var(--ss-space-2);
+}
+.rules svg {
+  color: #8b98a8;
+}
+.rules [data-pass="true"] svg {
+  color: #16a34a;
+}
+.footerText {
+  text-align: center;
+  color: #525964;
+  font-size: 14px;
+}
+.divider {
+  height: 1px;
+  background: #dce3ed;
+  margin: 10px 0;
+}
+.backLink,
+.textButton {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+.notice {
+  border: 1px solid #c6d9f4;
+  border-radius: 7px;
+  background: #eff6ff;
+  color: #25466b;
+  font-size: 13px;
+  padding: 10px;
+}
+.preview {
+  font-size: 10px;
+  line-height: 1.3;
+  color: #657387;
+  text-align: center;
+}
+.business {
+  font-size: 11px;
+  color: #57687d;
+}
+.business summary {
+  cursor: pointer;
+}
+.business label {
+  display: grid;
+  gap: 5px;
+  margin-top: 8px;
+}
+.business input,
+.business select {
+  border: 1px solid #cdd7e3;
+  border-radius: 6px;
+  padding: var(--ss-space-2);
+  min-width: 0;
+}
+.benefits {
+  display: grid;
+  gap: var(--ss-space-4);
+}
+.benefits > div {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.benefits > div > span {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 13px;
+  background: #e9f4ff;
+  color: #006ef5;
+  flex: none;
+}
+.benefits strong {
+  font-size: 18px;
+  color: white;
+}
+.benefits p {
+  font-size: 14px;
+  color: white;
+  margin: 3px 0 0;
+}
+.shell[data-variant="register"] .art {
+  background-image: url("/images/auth/register-house.webp");
+  min-height: 310px;
+  background-size: 100% auto;
+}
+.shell[data-variant="login"] {
+  width: min(100%, 1285px);
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  border: 1px solid #dce6f0;
+  border-radius: 24px;
+  overflow: hidden;
+  min-height: 680px;
+  margin: 72px auto 55px;
+  box-shadow: 0 7px 20px #092b5012;
+}
+.shell[data-variant="login"] .story {
+  border: 0;
+  border-radius: 0;
+  background: #f3f7fd;
+  color: #071c40;
+  padding: 54px 65px 22px;
+}
+.shell[data-variant="login"] .storyCopy h2 {
+  font-size: 48px;
+}
+.shell[data-variant="login"] .storyCopy p {
+  font-size: 21px;
+  color: #525964;
+}
+.shell[data-variant="login"] .art {
+  background-image: url("/images/auth/login-house.webp");
+  background-size: contain;
+  min-height: 310px;
+  margin-inline: -42px;
+}
+.shell[data-variant="login"] .panel {
+  border: 0;
+  border-inline-start: 1px solid #dce6f0;
+  border-radius: 0;
+  padding: 42px 55px;
+  box-shadow: none;
+}
+.shell[data-variant="login"] .heading h1 {
+  font-size: 44px;
+}
+.shell[data-variant="login"] .heading p {
+  font-size: 20px;
+}
+.shell[data-variant="login"] .form {
+  gap: var(--ss-space-6);
+}
+.shell[data-variant="login"] .field {
+  font-size: 17px;
+}
+.shell[data-variant="login"] .inputBox input {
+  font-size: 16px;
+}
+.shell[data-variant="login"] .footerText,
+.shell[data-variant="login"] .options {
+  font-size: 16px;
+}
+.shell[data-variant="login"] .inputBox {
+  min-height: 50px;
+}
+.shell[data-variant="login"] .primary {
+  min-height: 58px;
+  font-size: 20px;
+}
+.shell[data-variant="login"] .formWrap {
+  gap: var(--ss-space-5);
+}
+.shell[data-variant="reset"],
+.shell[data-variant="verify"],
+.shell[data-variant="forgot"] {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid #dce6f0;
+  border-radius: 20px;
+  background: #fcfdff;
+  box-shadow: 0 7px 18px #092b5015;
+  overflow: hidden;
+}
+.shell[data-variant="reset"] {
+  width: min(100%, 902px);
+  padding: 10px;
+  margin-block: 39px;
+  min-height: 754px;
+}
+.shell[data-variant="reset"] .story {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-height: 198px;
+  padding: 24px 38px;
+  gap: 0;
+  background: #08294e;
+  border: 0;
+  border-radius: 10px;
+}
+.shell[data-variant="reset"] .storyCopy {
+  width: 52%;
+  flex: none;
+}
+.shell[data-variant="reset"] .storyCopy h2 {
+  font-size: 36px;
+}
+.shell[data-variant="reset"] .storyCopy p {
+  font-size: 17px;
+}
+.shell[data-variant="reset"] .art {
+  background-image: url("/images/auth/reset-house.webp");
+  min-height: 180px;
+  margin: -20px -28px -20px 0;
+  background-size: cover;
+}
+.shell[data-variant="reset"] .panel {
+  border: 0;
+  box-shadow: none;
+  padding: 27px 36px 30px;
+  flex: 1;
+  align-items: flex-start;
+}
+.shell[data-variant="reset"] .formWrap {
+  max-width: 627px;
+}
+.shell[data-variant="verify"] {
+  width: min(100%, 706px);
+  margin-block: 92px 40px;
+  min-height: 674px;
+}
+.shell[data-variant="verify"] .panel,
+.shell[data-variant="forgot"] .panel {
+  border: 0;
+  box-shadow: none;
+  padding: 44px;
+  flex: 1;
+}
+.shell[data-variant="verify"] .heading {
+  text-align: center;
+  justify-items: center;
+}
+.verifyIcon {
+  display: grid;
+  place-items: center;
+  width: 100px;
+  height: 100px;
+  border-radius: 28px;
+  background: #e1eefc;
+  color: #006ef5;
+  margin-bottom: 11px;
+}
+.otp {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-block: 6px;
+}
+.otpSlots {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--ss-space-3);
+}
+.otpSlots > span {
+  display: grid;
+  place-items: center;
+  height: 74px;
+  border: 1px solid #cdd7e3;
+  border-radius: var(--ss-card-radius);
+  font-size: 30px;
+  font-weight: 650;
+  color: var(--ss-ink);
+}
+.otp:focus-within [data-current="true"] {
+  border: 2px solid #006ef5;
+}
+.otp input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: text;
+}
+.shell[data-variant="forgot"] {
+  width: min(100%, 562px);
+  min-height: 433px;
+  margin-block: 194px 40px;
+  align-self: start;
+}
+.shell[data-variant="forgot"] .heading h1 {
+  font-size: 36px;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (min-width: 1261px) {
+  .shell[data-variant="register"] {
+    min-height: 788px;
+  }
+  .shell[data-variant="register"] .formWrap {
+    gap: 10px;
+  }
+  .shell[data-variant="register"] .form {
+    gap: 14px;
+  }
+  .shell[data-variant="register"] .inputBox {
+    min-height: 44px;
+  }
+  .shell[data-variant="register"] .field {
+    font-size: 16px;
+  }
+  .shell[data-variant="register"] .heading h1 {
+    font-size: 39px;
+  }
+  .shell[data-variant="register"] .story {
+    padding: 42px 42px 36px;
+  }
+  .page[data-auth-screen="forgot"] {
+    padding-inline-end: 220px;
+  }
+  .page[data-auth-screen="forgot"]::after {
+    content: "";
+    width: 230px;
+    height: 230px;
+    background: url("/images/auth/recovery-key.webp") center/contain no-repeat;
+    position: absolute;
+    inset-inline-end: 120px;
+    top: 280px;
+    pointer-events: none;
+  }
+}
+@media (max-width: 1000px) {
+  .shell[data-variant="login"] {
+    margin: 20px auto;
+    min-height: 0;
+  }
+  .shell,
+  .shell[data-variant="login"] {
+    grid-template-columns: 1fr;
+    max-width: 680px;
+  }
+  .story,
+  .shell[data-variant="login"] .story {
+    padding: var(--ss-space-6);
+  }
+  .art,
+  .shell[data-variant="login"] .art,
+  .shell[data-variant="register"] .art {
+    min-height: 180px;
+    margin: 0;
+  }
+  .storyCopy h2,
+  .shell[data-variant="login"] .storyCopy h2 {
+    font-size: 32px;
+  }
+  .panel,
+  .shell[data-variant="login"] .panel {
+    padding: 26px;
+  }
+  .shell[data-variant="forgot"],
+  .shell[data-variant="verify"] {
+    margin-block: 30px;
+  }
+  .shell[data-variant="reset"] .story {
+    padding: 18px;
+  }
+  .shell[data-variant="reset"] .storyCopy {
+    width: 100%;
+  }
+  .shell[data-variant="reset"] .art {
+    display: none;
+  }
+}
+@media (max-width: 580px) {
+  .shell {
+    margin: 12px auto;
+    gap: 10px;
+  }
+  .panel,
+  .shell[data-variant="login"] .panel,
+  .shell[data-variant="verify"] .panel,
+  .shell[data-variant="forgot"] .panel,
+  .shell[data-variant="reset"] .panel {
+    padding: 18px;
+  }
+  .heading h1,
+  .shell[data-variant="login"] .heading h1 {
+    font-size: 30px;
+  }
+  .otpSlots {
+    gap: 5px;
+  }
+  .otpSlots > span {
+    height: 48px;
+    font-size: 22px;
+  }
+  .benefits > div > span {
+    width: 42px;
+    height: 42px;
+  }
+  .benefits strong {
+    font-size: 15px;
+  }
+  .benefits p {
+    font-size: 12px;
+  }
+  .shell[data-variant="login"] .form {
+    gap: 14px;
+  }
+}
+
+/* A switchable pendant in the account window. */
+.page .shell[data-variant] {
+  border-radius: 24px;
+  box-shadow: 0 22px 65px #0d294416;
+  overflow: hidden;
+  gap: 0;
+}
+.page .shell .panel {
+  background: white;
+  border: 0;
+  border-radius: 0;
+}
+.page .shell .story {
+  background: linear-gradient(135deg, #081c33, #123a62);
+  border: 0;
+  border-radius: 0;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.page .shell .story h2,
+.page .shell .story strong {
+  color: #fff;
+}
+.page .shell .story p {
+  color: #d1dfef;
+}
+.page .shell .storyCopy h2 {
+  font-size: clamp(32px, 3vw, 50px);
+  line-height: 1.14;
+  letter-spacing: -0.04em;
+}
+.page .shell .storyCopy p {
+  font-size: 17px;
+  line-height: 1.5;
+  max-width: 37ch;
+}
+.page .shell .art {
+  display: flex;
+  position: relative;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: auto;
+  min-height: 265px;
+  inset: auto;
+  margin: 0;
+  background: none;
+  isolation: isolate;
+  pointer-events: auto;
+}
+.art:before,
+.art:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transition:
+    opacity 0.55s,
+    filter 0.55s;
+}
+.art:before {
+  background: radial-gradient(ellipse at 50% 76%, #fdd59180, transparent 55%);
+  inset: -12% -30% -35%;
+  clip-path: polygon(41% 50%, 59% 50%, 85% 100%, 15% 100%);
+}
+.art:after {
+  background: url("/images/market/pendant.png") no-repeat center top/auto 80%;
+  filter: drop-shadow(0 16px 18px #030c1970);
+}
+.art[data-lit="false"]:before {
+  opacity: 0;
+}
+.art[data-lit="false"]:after {
+  filter: brightness(0.48);
+}
+.art button {
+  cursor: pointer;
+  border: 1px solid #ffffff70;
+  color: white;
+  background: #081831aa;
+  border-radius: 50px;
+  padding: 10px 19px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.art button:before {
+  content: "";
+  height: 9px;
+  width: 9px;
+  border-radius: 50%;
+  background: #96aec7;
+}
+.art button[aria-pressed="true"]:before {
+  background: #ffdc8e;
+  box-shadow: 0 0 12px #ffbf56;
+}
+.page .shell .inputBox {
+  border-radius: 11px;
+  min-height: 50px;
+  background: #f8fafd;
+}
+.page .shell .inputBox:focus-within {
+  border-color: #176be1;
+  box-shadow: 0 0 0 3px #196fe61c;
+}
+.page .shell .primary {
+  border-radius: var(--ss-card-radius);
+  box-shadow: 0 6px 18px #0964d626;
+  background: #115fdb;
+}
+.page .shell .preview {
+  font-size: 12px;
+  line-height: 1.6;
+}
+@media (max-width: 780px) {
+  .page .shell .story .art {
+    display: none;
+  }
+  .page .shell .storyCopy h2 {
+    font-size: 27px;
+  }
+}

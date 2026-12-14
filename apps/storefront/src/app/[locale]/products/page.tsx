@@ -1,3 +1,4 @@
+import { matchesQuery } from "@/features/products/data/search";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getTranslations } from "next-intl/server";
@@ -92,39 +93,31 @@ export default function ProductsPage({ searchParams }: ProductsPageProps) {
 
 async function ProductCatalogContent({ searchParams }: ProductsPageProps) {
   const params = await searchParams;
-  const [t, itemT, categoryT] = await Promise.all([
-    getTranslations("Catalog"),
-    getTranslations("Catalog.items"),
-    getTranslations("Catalog.categories"),
-  ]);
+  const [t, translate] = await Promise.all([getTranslations("Catalog"), getTranslations()]);
 
   const query = firstValue(params.q).trim();
   const brands = getCatalogBrands();
   const categoryFilters = listValues(params.category).filter(isCategory);
   const brandFilters = listValues(params.brand).filter((brand) => brands.includes(brand));
+  const sellers = [
+    ...new Set(
+      productCatalog.flatMap((product) => product.offers.map((offer) => offer.sellerName)),
+    ),
+  ].sort();
+  const sellerFilters = listValues(params.seller).filter((seller) => sellers.includes(seller));
+  const protocols = ["Zigbee", "Wi-Fi", "Bluetooth", "Ethernet", "Wired", "RFID"] as const;
+  const protocolFilters = listValues(params.protocol).filter((protocol) =>
+    protocols.some((option) => option === protocol),
+  );
+  const hubFilters = listValues(params.hub).filter((value) => value === "yes" || value === "no");
   const minPrice = parsePrice(firstValue(params.minPrice));
   const maxPrice = parsePrice(firstValue(params.maxPrice));
   const inStockOnly = firstValue(params.inStock) === "1";
   const requestedSort = firstValue(params.sort);
   const sort: CatalogSort = isSort(requestedSort) ? requestedSort : "recommended";
-  const normalizedQuery = query.toLocaleLowerCase();
-
   const filteredProducts = productCatalog.filter((product) => {
     const defaultOffer = getDefaultOffer(product);
-    const localizedText = [
-      itemT(`${product.messageKey}.title`),
-      itemT(`${product.messageKey}.description`),
-      product.brand,
-      categoryT(product.category),
-      defaultOffer.sellerName,
-      ...product.offers.map((offer) => offer.sellerName),
-    ]
-      .join(" ")
-      .toLocaleLowerCase();
-
-    if (normalizedQuery && !localizedText.includes(normalizedQuery)) {
-      return false;
-    }
+    if (query && !matchesQuery(product, query, translate)) return false;
 
     if (categoryFilters.length > 0 && !categoryFilters.includes(product.category)) {
       return false;
@@ -133,6 +126,24 @@ async function ProductCatalogContent({ searchParams }: ProductsPageProps) {
     if (brandFilters.length > 0 && !brandFilters.includes(product.brand)) {
       return false;
     }
+
+    if (
+      sellerFilters.length &&
+      !product.offers.some((offer) => sellerFilters.includes(offer.sellerName))
+    )
+      return false;
+    const supportedProtocols = [
+      product.connectivity,
+      ...product.specs.filter((spec) => spec.key === "protocols").map((spec) => spec.value),
+    ]
+      .join(" ")
+      .toLowerCase();
+    if (
+      protocolFilters.length &&
+      !protocolFilters.some((protocol) => supportedProtocols.includes(protocol.toLowerCase()))
+    )
+      return false;
+    if (hubFilters.length && !hubFilters.includes(product.hubRequired ? "yes" : "no")) return false;
 
     if (inStockOnly && !isProductInStock(product)) {
       return false;
@@ -176,10 +187,53 @@ async function ProductCatalogContent({ searchParams }: ProductsPageProps) {
     return second.rating - first.rating;
   });
 
+  const counts: Record<string, Record<string, number>> = {
+    category: {},
+    brand: {},
+    seller: {},
+    protocol: {},
+    hub: {},
+  };
+  function increment(group: string, value: string) {
+    counts[group][value] = (counts[group][value] ?? 0) + 1;
+  }
+  for (const product of productCatalog) {
+    increment("category", product.category);
+    increment("brand", product.brand);
+    for (const seller of new Set(product.offers.map((offer) => offer.sellerName)))
+      increment("seller", seller);
+    const supported = [
+      product.connectivity,
+      ...product.specs.filter((spec) => spec.key === "protocols").map((spec) => spec.value),
+    ]
+      .join(" ")
+      .toLowerCase();
+    for (const protocol of protocols)
+      if (supported.includes(protocol.toLowerCase())) increment("protocol", protocol);
+    increment("hub", product.hubRequired ? "yes" : "no");
+  }
+  const prices = productCatalog.map((product) => getDefaultOffer(product).price);
+  const floor = Math.min(300, ...prices);
+  const ceiling = Math.max(6000, ...prices, floor + 1);
+  const pageSize = 9;
+  const pageCount = Math.max(1, Math.ceil(sortedProducts.length / pageSize));
+  const requestedPage = Number(firstValue(params.page));
+  const page = Number.isSafeInteger(requestedPage)
+    ? Math.max(1, Math.min(pageCount, requestedPage))
+    : 1;
+
   return (
     <ProductCatalogPage
-      products={sortedProducts}
+      products={sortedProducts.slice((page - 1) * pageSize, page * pageSize)}
+      page={page}
+      pageCount={pageCount}
+      counts={counts}
+      priceBounds={[floor, ceiling]}
       brands={brands}
+      sellers={sellers}
+      sellerFilters={sellerFilters}
+      protocolFilters={protocolFilters}
+      hubFilters={hubFilters}
       query={query}
       categoryFilters={categoryFilters}
       brandFilters={brandFilters}
@@ -188,18 +242,7 @@ async function ProductCatalogContent({ searchParams }: ProductsPageProps) {
       inStockOnly={inStockOnly}
       sort={sort}
       categories={[...productCategories]}
-      totalProducts={productCatalog.length}
-      trustedSellerCount={
-        new Set(
-          productCatalog.flatMap((product) =>
-            product.offers
-              .filter((offer) => offer.trusted)
-              .map((offer) => offer.sellerName),
-          ),
-        ).size
-      }
-      categoryCount={productCategories.length}
-      resultLabel={t("results.showing", { count: sortedProducts.length })}
+      resultLabel={t("reference.resultCount", { count: sortedProducts.length })}
     />
   );
 }

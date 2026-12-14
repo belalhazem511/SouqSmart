@@ -43,11 +43,12 @@ export function OrderReturnPage({ order }: { order: PreviewOrder }) {
   const product = selectedItem ? getProductBySlug(selectedItem.productSlug) : undefined;
   const productName = product
     ? itemT(`${product.messageKey}.title`)
-    : selectedItem?.productSlug ?? "";
+    : (selectedItem?.productSlug ?? "");
 
   function handleEvidenceChange(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
     setFileError(null);
+    setEvidenceNames([]);
 
     if (files.length > maximumEvidenceFiles) {
       setFileError(t("validation.tooManyFiles"));
@@ -56,7 +57,10 @@ export function OrderReturnPage({ order }: { order: PreviewOrder }) {
     }
 
     const invalidFile = files.find(
-      (file) => file.size > maximumEvidenceSize || !file.type.startsWith("image/"),
+      (file) =>
+        file.size <= 0 ||
+        file.size > maximumEvidenceSize ||
+        !["image/png", "image/jpeg", "image/webp"].includes(file.type),
     );
 
     if (invalidFile) {
@@ -70,7 +74,7 @@ export function OrderReturnPage({ order }: { order: PreviewOrder }) {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selectedItem) return;
+    if (!selectedItem || fileError || createdRequestId || order.status !== "delivered") return;
 
     if (details.trim().length < 15) {
       setFormError(t("validation.detailsTooShort"));
@@ -80,7 +84,7 @@ export function OrderReturnPage({ order }: { order: PreviewOrder }) {
     const requestId = createReturnPreview({
       orderId: order.id,
       productSlug: selectedItem.productSlug,
-      quantity: Math.min(selectedItem.quantity, Math.max(1, quantity)),
+      quantity: Math.min(selectedItem.quantity, Math.max(1, Math.floor(quantity))),
       reason,
       details: details.trim(),
       evidenceNames,
@@ -166,12 +170,7 @@ export function OrderReturnPage({ order }: { order: PreviewOrder }) {
               <div className={styles.returnProduct}>
                 <span className={styles.returnProductImage}>
                   {product && (
-                    <Image
-                      src={product.image}
-                      alt={productName}
-                      width={92}
-                      height={80}
-                    />
+                    <Image src={product.image} alt={productName} width={92} height={80} />
                   )}
                 </span>
                 <span className={styles.returnProductCopy}>
@@ -211,8 +210,12 @@ export function OrderReturnPage({ order }: { order: PreviewOrder }) {
               <label className={styles.field}>
                 <span>{t("reason")}</span>
                 <select value={reason} onChange={(event) => setReason(event.target.value)}>
-                  {(["notAsExpected", "damaged", "missingParts", "wrongItem", "other"] as const).map((key) => (
-                    <option key={key} value={key}>{t(`reasons.${key}`)}</option>
+                  {(
+                    ["notAsExpected", "damaged", "missingParts", "wrongItem", "other"] as const
+                  ).map((key) => (
+                    <option key={key} value={key}>
+                      {t(`reasons.${key}`)}
+                    </option>
                   ))}
                 </select>
               </label>
@@ -235,7 +238,9 @@ export function OrderReturnPage({ order }: { order: PreviewOrder }) {
             </div>
 
             <label className={styles.filePicker}>
-              <span><FileImage size={16} /> {t("evidenceTitle")}</span>
+              <span>
+                <FileImage size={16} /> {t("evidenceTitle")}
+              </span>
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
@@ -247,12 +252,25 @@ export function OrderReturnPage({ order }: { order: PreviewOrder }) {
 
             {evidenceNames.length > 0 && (
               <div className={styles.attachmentNames}>
-                {evidenceNames.map((name) => <span key={name}><FileImage size={12} />{name}</span>)}
+                {evidenceNames.map((name) => (
+                  <span key={name}>
+                    <FileImage size={12} />
+                    {name}
+                  </span>
+                ))}
               </div>
             )}
 
-            {formError && <p className={styles.fieldError} role="alert">{formError}</p>}
-            {fileError && <p className={styles.fieldError} role="alert">{fileError}</p>}
+            {formError && (
+              <p className={styles.fieldError} role="alert">
+                {formError}
+              </p>
+            )}
+            {fileError && (
+              <p className={styles.fieldError} role="alert">
+                {fileError}
+              </p>
+            )}
 
             <button type="submit" className={styles.primaryButton}>
               {t("prepareRequest")}
@@ -269,15 +287,17 @@ export function OrderReturnPage({ order }: { order: PreviewOrder }) {
               </div>
             </div>
             <div className={styles.returnTimeline}>
-              {(["prepare", "review", "arrangement", "inspection", "decision"] as const).map((key, index) => (
-                <div className={styles.returnTimelineStep} key={key}>
-                  <span>{index + 1}</span>
-                  <div>
-                    <strong>{t(`process.${key}.title`)}</strong>
-                    <p>{t(`process.${key}.description`)}</p>
+              {(["prepare", "review", "arrangement", "inspection", "decision"] as const).map(
+                (key, index) => (
+                  <div className={styles.returnTimelineStep} key={key}>
+                    <span>{index + 1}</span>
+                    <div>
+                      <strong>{t(`process.${key}.title`)}</strong>
+                      <p>{t(`process.${key}.description`)}</p>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ),
+              )}
             </div>
             <div className={`${styles.notice} ${styles.noticeWarning}`}>
               <PackageCheck size={17} />
@@ -289,4 +309,3 @@ export function OrderReturnPage({ order }: { order: PreviewOrder }) {
     </main>
   );
 }
-

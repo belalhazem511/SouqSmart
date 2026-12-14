@@ -1,0 +1,17 @@
+apps/storefront/messages/ar.json
+apps/storefront/messages/en.json
+apps/storefront/src/app/[locale]/checkout/page.tsx
+apps/storefront/src/app/[locale]/quotations/assisted/page.tsx
+apps/storefront/src/components/layout/StorefrontChrome.tsx
+apps/storefront/src/features/customer-experience/components/AssistedQuotationPage.tsx
+apps/storefront/src/features/customer-experience/components/CartPage.tsx
+apps/storefront/src/features/customer-experience/components/CheckoutPage.tsx
+apps/storefront/src/features/customer-experience/components/assisted-quotation.module.css
+apps/storefront/src/features/customer-experience/components/cart.module.css
+apps/storefront/src/features/customer-experience/components/checkout.module.css
+apps/storefront/src/features/customer-experience/customer-experience.module.css
+apps/storefront/src/features/home/components/AssistanceCard.tsx
+tools/visual-qa/screens.json
+tools/visual-qa/verify.py
+docs/visual-qa/V07-IMPLEMENTATION-AND-QA.md
+docs/visual-qa/v07-preview/*

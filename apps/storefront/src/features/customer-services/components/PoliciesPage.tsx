@@ -47,7 +47,9 @@ export function PoliciesPage() {
           return (
             <section className={styles.policySection} id={section.id} key={section.id}>
               <div className={styles.policySectionHeading}>
-                <span><Icon size={20} /></span>
+                <span>
+                  <Icon size={20} />
+                </span>
                 <div>
                   <h2>{t(`sections.${section.id}.title`)}</h2>
                   <small className={styles.fieldHint}>{t("draftLabel")}</small>

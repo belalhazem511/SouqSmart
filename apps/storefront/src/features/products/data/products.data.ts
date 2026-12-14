@@ -1,3 +1,4 @@
+import { marketProducts, type MarketKey } from "./market.data";
 export const productCategories = [
   "switches",
   "lighting",
@@ -5,12 +6,21 @@ export const productCategories = [
   "sensors",
   "security",
   "hubs",
+  "sockets",
+  "distribution",
+  "cables",
+  "networking",
+  "intercom",
+  "audio",
+  "indoor",
+  "outdoor",
 ] as const;
 
 export type ProductCategory = (typeof productCategories)[number];
 export type CatalogSort = "recommended" | "price-asc" | "price-desc" | "rating" | "newest";
 
 export type ProductMessageKey =
+  | MarketKey
   | "avattoSwitch"
   | "rgbBulb"
   | "indoorCamera"
@@ -91,6 +101,7 @@ export type CatalogProduct = {
   connectivity: string;
   model: string;
   sortOrder: number;
+  department?: "electrical" | "elv" | "lights";
   colors?: ProductColorKey[];
   variants?: ProductVariant[];
   specs: ProductSpec[];
@@ -131,8 +142,24 @@ export const productCatalog: CatalogProduct[] = [
       { key: "warranty", value: "12 months" },
     ],
     offers: [
-      { id: "hazer-avatto-switch", sellerName: "Aura", sellerRating: 4.8, price: 1450, inStock: true, trusted: true, deliveryDays: "1–3" },
-      { id: "smartnest-avatto-switch", sellerName: "Shelly Egypt", sellerRating: 4.6, price: 1390, inStock: true, trusted: false, deliveryDays: "2–4" },
+      {
+        id: "hazer-avatto-switch",
+        sellerName: "Aura",
+        sellerRating: 4.8,
+        price: 1450,
+        inStock: true,
+        trusted: true,
+        deliveryDays: "1–3",
+      },
+      {
+        id: "smartnest-avatto-switch",
+        sellerName: "Shelly Egypt",
+        sellerRating: 4.6,
+        price: 1390,
+        inStock: true,
+        trusted: false,
+        deliveryDays: "2–4",
+      },
     ],
   },
   {
@@ -140,7 +167,7 @@ export const productCatalog: CatalogProduct[] = [
     messageKey: "rgbBulb",
     brand: "SONOFF",
     category: "lighting",
-    image: "/images/products/rgb-bulb.svg",
+    image: "/images/home/reference/bulb.webp",
     rating: 4.6,
     reviewCount: 84,
     soldCount: 900,
@@ -161,8 +188,24 @@ export const productCatalog: CatalogProduct[] = [
       { key: "warranty", value: "12 months" },
     ],
     offers: [
-      { id: "aster-rgb-bulb", sellerName: "AVATTO Egypt", sellerRating: 4.8, price: 399, inStock: true, trusted: true, deliveryDays: "1–3" },
-      { id: "hazer-rgb-bulb", sellerName: "Aura", sellerRating: 4.6, price: 425, inStock: true, trusted: true, deliveryDays: "2–4" },
+      {
+        id: "aster-rgb-bulb",
+        sellerName: "AVATTO Egypt",
+        sellerRating: 4.8,
+        price: 399,
+        inStock: true,
+        trusted: true,
+        deliveryDays: "1–3",
+      },
+      {
+        id: "hazer-rgb-bulb",
+        sellerName: "Aura",
+        sellerRating: 4.6,
+        price: 425,
+        inStock: true,
+        trusted: true,
+        deliveryDays: "2–4",
+      },
     ],
   },
   {
@@ -170,7 +213,7 @@ export const productCatalog: CatalogProduct[] = [
     messageKey: "indoorCamera",
     brand: "Aqara",
     category: "security",
-    image: "/images/products/indoor-camera.svg",
+    image: "/images/home/reference/camera.webp",
     rating: 4.7,
     reviewCount: 128,
     soldCount: 620,
@@ -190,8 +233,24 @@ export const productCatalog: CatalogProduct[] = [
       { key: "warranty", value: "12 months" },
     ],
     offers: [
-      { id: "hazer-indoor-camera", sellerName: "Aura", sellerRating: 4.8, price: 1999, inStock: true, trusted: true, deliveryDays: "1–3" },
-      { id: "delta-indoor-camera", sellerName: "Aqara", sellerRating: 4.6, price: 1949, inStock: true, trusted: true, deliveryDays: "2–4" },
+      {
+        id: "hazer-indoor-camera",
+        sellerName: "Aura",
+        sellerRating: 4.8,
+        price: 1999,
+        inStock: true,
+        trusted: true,
+        deliveryDays: "1–3",
+      },
+      {
+        id: "delta-indoor-camera",
+        sellerName: "Aqara",
+        sellerRating: 4.6,
+        price: 1949,
+        inStock: true,
+        trusted: true,
+        deliveryDays: "2–4",
+      },
     ],
   },
   {
@@ -199,7 +258,7 @@ export const productCatalog: CatalogProduct[] = [
     messageKey: "smartLock",
     brand: "Aqara",
     category: "security",
-    image: "/images/products/smart-lock.svg",
+    image: "/images/home/reference/lock.webp",
     rating: 4.5,
     reviewCount: 42,
     soldCount: 200,
@@ -219,8 +278,24 @@ export const productCatalog: CatalogProduct[] = [
       { key: "warranty", value: "12 months" },
     ],
     offers: [
-      { id: "homelink-smart-lock", sellerName: "SONOFF", sellerRating: 4.7, price: 5250, inStock: true, trusted: true, deliveryDays: "1–3" },
-      { id: "hazer-smart-lock", sellerName: "Aura", sellerRating: 4.5, price: 5390, inStock: true, trusted: true, deliveryDays: "2–4" },
+      {
+        id: "homelink-smart-lock",
+        sellerName: "SONOFF",
+        sellerRating: 4.7,
+        price: 5250,
+        inStock: true,
+        trusted: true,
+        deliveryDays: "1–3",
+      },
+      {
+        id: "hazer-smart-lock",
+        sellerName: "Aura",
+        sellerRating: 4.5,
+        price: 5390,
+        inStock: true,
+        trusted: true,
+        deliveryDays: "2–4",
+      },
     ],
   },
   {
@@ -248,8 +323,24 @@ export const productCatalog: CatalogProduct[] = [
       { key: "warranty", value: "12 months" },
     ],
     offers: [
-      { id: "hazer-motion-sensor", sellerName: "Aura", sellerRating: 4.8, price: 799, inStock: true, trusted: true, deliveryDays: "1–3" },
-      { id: "delta-motion-sensor", sellerName: "Aqara", sellerRating: 4.6, price: 760, inStock: true, trusted: false, deliveryDays: "2–4" },
+      {
+        id: "hazer-motion-sensor",
+        sellerName: "Aura",
+        sellerRating: 4.8,
+        price: 799,
+        inStock: true,
+        trusted: true,
+        deliveryDays: "1–3",
+      },
+      {
+        id: "delta-motion-sensor",
+        sellerName: "Aqara",
+        sellerRating: 4.6,
+        price: 760,
+        inStock: true,
+        trusted: false,
+        deliveryDays: "2–4",
+      },
     ],
   },
   {
@@ -277,8 +368,24 @@ export const productCatalog: CatalogProduct[] = [
       { key: "warranty", value: "12 months" },
     ],
     offers: [
-      { id: "aster-curtain-motor", sellerName: "AVATTO Egypt", sellerRating: 4.7, price: 3499, inStock: false, trusted: true, deliveryDays: "On request" },
-      { id: "hazer-curtain-motor", sellerName: "Aura", sellerRating: 4.6, price: 3599, inStock: false, trusted: true, deliveryDays: "On request" },
+      {
+        id: "aster-curtain-motor",
+        sellerName: "AVATTO Egypt",
+        sellerRating: 4.7,
+        price: 3499,
+        inStock: false,
+        trusted: true,
+        deliveryDays: "On request",
+      },
+      {
+        id: "hazer-curtain-motor",
+        sellerName: "Aura",
+        sellerRating: 4.6,
+        price: 3599,
+        inStock: false,
+        trusted: true,
+        deliveryDays: "On request",
+      },
     ],
   },
   {
@@ -305,8 +412,24 @@ export const productCatalog: CatalogProduct[] = [
       { key: "warranty", value: "12 months" },
     ],
     offers: [
-      { id: "hazer-smart-hub", sellerName: "Aura", sellerRating: 4.8, price: 1899, inStock: true, trusted: true, deliveryDays: "1–3" },
-      { id: "aster-smart-hub", sellerName: "AVATTO Egypt", sellerRating: 4.5, price: 1950, inStock: true, trusted: true, deliveryDays: "2–4" },
+      {
+        id: "hazer-smart-hub",
+        sellerName: "Aura",
+        sellerRating: 4.8,
+        price: 1899,
+        inStock: true,
+        trusted: true,
+        deliveryDays: "1–3",
+      },
+      {
+        id: "aster-smart-hub",
+        sellerName: "AVATTO Egypt",
+        sellerRating: 4.5,
+        price: 1950,
+        inStock: true,
+        trusted: true,
+        deliveryDays: "2–4",
+      },
     ],
   },
   {
@@ -334,10 +457,27 @@ export const productCatalog: CatalogProduct[] = [
       { key: "warranty", value: "12 months" },
     ],
     offers: [
-      { id: "homelink-video-doorbell", sellerName: "SONOFF", sellerRating: 4.7, price: 2799, inStock: true, trusted: true, deliveryDays: "1–3" },
-      { id: "delta-video-doorbell", sellerName: "Aqara", sellerRating: 4.6, price: 2849, inStock: true, trusted: false, deliveryDays: "2–4" },
+      {
+        id: "homelink-video-doorbell",
+        sellerName: "SONOFF",
+        sellerRating: 4.7,
+        price: 2799,
+        inStock: true,
+        trusted: true,
+        deliveryDays: "1–3",
+      },
+      {
+        id: "delta-video-doorbell",
+        sellerName: "Aqara",
+        sellerRating: 4.6,
+        price: 2849,
+        inStock: true,
+        trusted: false,
+        deliveryDays: "2–4",
+      },
     ],
   },
+  ...marketProducts,
 ];
 
 // Prefer an available approved offer, then the highest rating, then the lower price.

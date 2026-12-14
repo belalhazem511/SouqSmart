@@ -25,22 +25,29 @@ import styles from "./storefront-shell.module.css";
 type NavigationItem = {
   key: string;
   icon: LucideIcon;
-  href?: string;
-  enabled: boolean;
+  href: string;
 };
 
 const navigationItems: NavigationItem[] = [
-  { key: "home", icon: House, href: "/", enabled: true },
-  { key: "products", icon: LayoutGrid, href: "/products", enabled: true },
-  { key: "companies", icon: Building2, href: "/companies", enabled: true },
-  { key: "brands", icon: Tag, href: "/brands", enabled: true },
-  { key: "quotation", icon: FileText, href: "/quotations/new", enabled: true },
-  { key: "orders", icon: Package, href: "/orders", enabled: true },
-  { key: "quotations", icon: ClipboardList, href: "/account/quotations", enabled: true },
-  { key: "wishlist", icon: Heart, href: "/account/wishlist", enabled: true },
-  { key: "account", icon: UserRound, href: "/account", enabled: true },
-  { key: "help", icon: CircleHelp, href: "/help", enabled: true },
+  { key: "home", icon: House, href: "/" },
+  { key: "products", icon: LayoutGrid, href: "/products" },
+  { key: "companies", icon: Building2, href: "/companies" },
+  { key: "brands", icon: Tag, href: "/brands" },
+  { key: "quotation", icon: FileText, href: "/quotations/new" },
+  { key: "orders", icon: Package, href: "/orders" },
+  { key: "quotations", icon: ClipboardList, href: "/account/quotations" },
+  { key: "wishlist", icon: Heart, href: "/account/wishlist" },
+  { key: "account", icon: UserRound, href: "/account" },
+  { key: "help", icon: CircleHelp, href: "/help" },
 ];
+
+// Prefer a specific child page (e.g. wishlist) over its parent (account).
+function activeNavigationKey(path: string) {
+  if (path.startsWith("/quotations/")) return "quotation";
+  return navigationItems
+    .filter(({ href }) => path === href || path.startsWith(href + "/"))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.key;
+}
 
 type StorefrontChromeProps = {
   children: ReactNode;
@@ -50,6 +57,7 @@ type StorefrontChromeProps = {
 export function StorefrontChrome({ children, footer }: StorefrontChromeProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const pathname = usePathname();
+  const activeKey = activeNavigationKey(pathname);
   const t = useTranslations("Navigation");
   const headerT = useTranslations("Header");
 
@@ -69,7 +77,7 @@ export function StorefrontChrome({ children, footer }: StorefrontChromeProps) {
   }
 
   return (
-    <div className={styles.shell}>
+    <div className={styles.shell} data-home={pathname === "/"}>
       <SiteHeader isMenuOpen={isSidebarOpen} onMenuClick={() => setIsSidebarOpen(true)} />
 
       <div className={styles.workspace}>
@@ -94,39 +102,14 @@ export function StorefrontChrome({ children, footer }: StorefrontChromeProps) {
             {navigationItems.map((item) => {
               const Icon = item.icon;
 
-              if (!item.enabled || !item.href) {
-                return (
-                  <button
-                    type="button"
-                    className={styles.navLink}
-                    key={item.key}
-                    disabled
-                    title={t("comingSoon")}
-                  >
-                    <Icon size={18} strokeWidth={1.9} />
-                    <span>{t(item.key)}</span>
-                    <small>{t("soon")}</small>
-                  </button>
-                );
-              }
-
-              const isActive =
-                (item.key === "home" && pathname === "/") ||
-                (item.key === "products" && pathname.startsWith("/products")) ||
-                (item.key === "companies" && pathname.startsWith("/companies")) ||
-                (item.key === "brands" && pathname.startsWith("/brands")) ||
-                (item.key === "quotation" && pathname.startsWith("/quotations")) ||
-                (item.key === "orders" && pathname.startsWith("/orders")) ||
-                (item.key === "quotations" && pathname.startsWith("/account/quotations")) ||
-                (item.key === "wishlist" && pathname.startsWith("/account/wishlist")) ||
-                (item.key === "account" && pathname === "/account") ||
-                (item.key === "help" && pathname.startsWith("/help"));
+              const isActive = item.key === activeKey;
 
               return (
                 <Link
                   href={item.href}
                   className={`${styles.navLink} ${isActive ? styles.navLinkActive : ""}`}
                   key={item.key}
+                  data-section={item.key}
                   onClick={closeSidebar}
                   aria-current={isActive ? "page" : undefined}
                 >
@@ -163,7 +146,7 @@ export function StorefrontChrome({ children, footer }: StorefrontChromeProps) {
           )}
         </AnimatePresence>
 
-        <main className={styles.mainContent}>{children}</main>
+        <div className={styles.mainContent}>{children}</div>
       </div>
 
       {footer}

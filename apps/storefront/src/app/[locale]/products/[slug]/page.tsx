@@ -40,5 +40,5 @@ export default async function ProductPage({ params }: ProductPageProps) {
     notFound();
   }
 
-  return <ProductDetailsPage product={product} />;
+  return <ProductDetailsPage key={product.slug} product={product} />;
 }

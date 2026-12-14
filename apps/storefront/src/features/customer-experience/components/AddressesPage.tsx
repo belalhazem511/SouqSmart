@@ -1,49 +1,217 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { MapPin, Plus, Trash2 } from "lucide-react";
+import { useRef, useState, type FormEvent } from "react";
+import { Building2, House, MapPin, Pencil, Phone, Plus, Save, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { CustomerPageHeader } from "./CustomerPageHeader";
-import { CustomerSectionNav } from "./CustomerSectionNav";
-import styles from "../customer-experience.module.css";
+import { Link } from "@/i18n/navigation";
+import { usePreviewAddresses, type PreviewAddress } from "../state/preview-addresses";
+import styles from "./account-reference.module.css";
 
-type PreviewAddress = { id: number; label: string; governorate: string; city: string; street: string; building: string };
-
+const blank = (): PreviewAddress => ({
+  id: "",
+  label: "home",
+  governorate: "Cairo",
+  city: "",
+  street: "",
+  building: "",
+  floor: "",
+  phone: "",
+  isDefault: false,
+});
 export function AddressesPage() {
   const t = useTranslations("Account.addresses");
-  const [addresses, setAddresses] = useState<PreviewAddress[]>([]);
-  const [label, setLabel] = useState("home");
-  const [governorate, setGovernorate] = useState("Cairo");
-  const [city, setCity] = useState("");
-  const [street, setStreet] = useState("");
-  const [building, setBuilding] = useState("");
-
-  function addAddress(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setAddresses((current) => [...current, { id: Date.now(), label, governorate, city, street, building }]);
-    setCity(""); setStreet(""); setBuilding("");
+  const accountT = useTranslations("Account");
+  const { addresses, save, remove } = usePreviewAddresses();
+  const [draft, setDraft] = useState(blank);
+  const formRef = useRef<HTMLFormElement>(null);
+  const patch = <K extends keyof PreviewAddress>(key: K, value: PreviewAddress[K]) =>
+    setDraft((current) => ({ ...current, [key]: value }));
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    save({
+      ...draft,
+      id:
+        draft.id ||
+        (typeof crypto !== "undefined" && "randomUUID" in crypto
+          ? crypto.randomUUID()
+          : String(Date.now())),
+      isDefault: draft.isDefault || addresses.length === 0,
+    });
+    setDraft(blank());
   }
-
+  function begin(address?: PreviewAddress) {
+    setDraft(address ? { ...address } : blank());
+    formRef.current?.scrollIntoView({ block: "nearest", behavior: "auto" });
+    formRef.current?.querySelector<HTMLInputElement>("input")?.focus();
+  }
   return (
-    <main className={styles.customerPage}>
-      <CustomerPageHeader eyebrow={t("eyebrow")} title={t("title")} description={t("description")} />
-      <CustomerSectionNav />
-      <div className={styles.addressLayout}>
-        <section className={styles.contentPanel}>
-          <div className={styles.panelTitleRow}><div><span className={styles.pageEyebrow}>{t("savedLabel")}</span><h2>{t("savedTitle", { count: addresses.length })}</h2></div></div>
-          {addresses.length === 0 ? <div className={styles.inlineEmpty}><MapPin size={22} /><strong>{t("emptyTitle")}</strong><p>{t("emptyDescription")}</p></div> : <div className={styles.addressList}>{addresses.map((address) => <article className={styles.addressCard} key={address.id}><span className={styles.addressIcon}><MapPin size={19} /></span><div><strong>{t(`labels.${address.label}`)}</strong><p>{address.street}, {address.building}, {address.city}, {t(`governorates.${address.governorate.toLowerCase()}`)}</p><small>{t("localOnly")}</small></div><button type="button" className={styles.iconActionDanger} onClick={() => setAddresses((current) => current.filter((item) => item.id !== address.id))} aria-label={t("remove")}><Trash2 size={16} /></button></article>)}</div>}
+    <main className={styles.page}>
+      <nav className={styles.breadcrumb}>
+        <Link href="/">
+          <House size={16} />
+        </Link>
+        <span>›</span>
+        <Link href="/account">{accountT("title")}</Link>
+        <span>›</span>
+        <strong>{t("title")}</strong>
+      </nav>
+      <header className={styles.heading}>
+        <span className={styles.headingIcon}>
+          <MapPin size={32} />
+        </span>
+        <div>
+          <h1>{t("title")}</h1>
+          <p>{t("description")}</p>
+        </div>
+      </header>
+      <div className={styles.addressGrid}>
+        <section className={styles.panel}>
+          <header className={styles.panelHeader}>
+            <h2>{t("reference.yourAddresses", { count: addresses.length })}</h2>
+            <button type="button" className={styles.primary} onClick={() => begin()}>
+              <Plus size={17} />
+              {t("reference.addNew")}
+            </button>
+          </header>
+          {addresses.length === 0 ? (
+            <div className={styles.empty}>
+              <MapPin size={32} />
+              <strong>{t("emptyTitle")}</strong>
+              <p>{t("emptyDescription")}</p>
+            </div>
+          ) : (
+            <div className={styles.addressList}>
+              {addresses.map((address) => {
+                const Icon = address.label === "work" ? Building2 : House;
+                return (
+                  <article className={styles.addressCard} key={address.id}>
+                    <span className={styles.addressIcon}>
+                      <Icon size={30} />
+                    </span>
+                    <div className={styles.addressCopy}>
+                      <h3>
+                        {t(`labels.${address.label}`)}
+                        {address.isDefault && <small>{t("reference.default")}</small>}
+                      </h3>
+                      <p>
+                        <MapPin size={18} />
+                        <span>
+                          {address.city}, {t(`governorates.${address.governorate.toLowerCase()}`)}
+                          <br />
+                          {address.street} · {address.building}
+                          {address.floor ? ` · ${t("reference.floor")} ${address.floor}` : ""}
+                        </span>
+                      </p>
+                      {address.phone && (
+                        <p>
+                          <Phone size={17} />
+                          {address.phone}
+                        </p>
+                      )}
+                    </div>
+                    <div className={styles.addressActions}>
+                      <button
+                        type="button"
+                        className={styles.secondary}
+                        onClick={() => begin(address)}
+                      >
+                        <Pencil size={15} />
+                        {t("reference.edit")}
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.secondary}
+                        onClick={() => {
+                          remove(address.id);
+                          if (draft.id === address.id) setDraft(blank());
+                        }}
+                      >
+                        <Trash2 size={16} />
+                        {t("reference.delete")}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </section>
-        <form className={styles.formPanel} onSubmit={addAddress}>
-          <div className={styles.panelHeading}><span className={styles.panelIcon}><Plus size={19} /></span><div><h2>{t("addTitle")}</h2><p>{t("addDescription")}</p></div></div>
-          <div className={styles.formGrid}>
-            <label className={styles.formField}><span>{t("label")}</span><select value={label} onChange={(event) => setLabel(event.target.value)}><option value="home">{t("labels.home")}</option><option value="work">{t("labels.work")}</option><option value="other">{t("labels.other")}</option></select></label>
-            <label className={styles.formField}><span>{t("governorate")}</span><select value={governorate} onChange={(event) => setGovernorate(event.target.value)}><option value="Cairo">{t("governorates.cairo")}</option><option value="Giza">{t("governorates.giza")}</option><option value="Alexandria">{t("governorates.alexandria")}</option></select></label>
-            <label className={styles.formField}><span>{t("city")}</span><input required value={city} onChange={(event) => setCity(event.target.value)} /></label>
-            <label className={styles.formField}><span>{t("building")}</span><input value={building} onChange={(event) => setBuilding(event.target.value)} /></label>
-            <label className={`${styles.formField} ${styles.formFieldWide}`}><span>{t("street")}</span><input required value={street} onChange={(event) => setStreet(event.target.value)} /></label>
+        <form className={`${styles.panel} ${styles.addressForm}`} ref={formRef} onSubmit={submit}>
+          <h2>{t("reference.addEdit")}</h2>
+          <fieldset className={styles.field}>
+            <legend>{t("label")}</legend>
+            <div className={styles.typeGrid}>
+              {(["home", "work", "other"] as const).map((label) => (
+                <label key={label}>
+                  <input
+                    type="radio"
+                    name="address-type"
+                    checked={draft.label === label}
+                    onChange={() => patch("label", label)}
+                  />
+                  {label === "work" ? <Building2 size={20} /> : <House size={20} />}{" "}
+                  {t(`labels.${label}`)}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <label className={styles.field}>
+            {t("governorate")}
+            <select
+              value={draft.governorate}
+              onChange={(e) => patch("governorate", e.target.value)}
+            >
+              {["Cairo", "Giza", "Alexandria"].map((g) => (
+                <option key={g} value={g}>
+                  {t(`governorates.${g.toLowerCase()}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={styles.field}>
+            {t("city")}
+            <input required value={draft.city} onChange={(e) => patch("city", e.target.value)} />
+          </label>
+          <label className={styles.field}>
+            {t("street")}
+            <input
+              required
+              value={draft.street}
+              onChange={(e) => patch("street", e.target.value)}
+            />
+          </label>
+          <div className={styles.twoFields}>
+            <label className={styles.field}>
+              {t("building")}
+              <input value={draft.building} onChange={(e) => patch("building", e.target.value)} />
+            </label>
+            <label className={styles.field}>
+              {t("reference.floor")}
+              <input value={draft.floor} onChange={(e) => patch("floor", e.target.value)} />
+            </label>
           </div>
-          <button type="submit" className={styles.primaryButton}>{t("savePreviewAddress")} <Plus size={16} /></button>
-          <p className={styles.formDisclaimer}>{t("localOnly")}</p>
+          <label className={styles.field}>
+            {t("reference.phone")}
+            <input
+              type="tel"
+              value={draft.phone}
+              onChange={(e) => patch("phone", e.target.value)}
+              placeholder="+20"
+            />
+          </label>
+          <label className={styles.check}>
+            <input
+              type="checkbox"
+              checked={draft.isDefault}
+              onChange={(e) => patch("isDefault", e.target.checked)}
+            />
+            {t("reference.setDefault")}
+          </label>
+          <button type="submit" className={styles.primary}>
+            <Save size={18} />
+            {t("reference.save")}
+          </button>
+          <p className={styles.note}>{t("localOnly")}</p>
         </form>
       </div>
     </main>

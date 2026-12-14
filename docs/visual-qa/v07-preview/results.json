@@ -1,0 +1,246 @@
+{
+  "method": "isolated actual React source rendering, mocked framework services",
+  "results": [
+    {
+      "screen": "cart",
+      "errors": [],
+      "overflow": false,
+      "exact_differing_pixels": 1541595,
+      "diff_gt32_percent": 7.1605457760579085,
+      "footer_y": 947,
+      "regions": [
+        {
+          "tag": "NAV",
+          "class": "m2f636172742e6d6f64756c652e637373_breadcrumb",
+          "box": [
+            256,
+            75,
+            1211,
+            20
+          ]
+        },
+        {
+          "tag": "HEADER",
+          "class": "m2f636172742e6d6f64756c652e637373_heading",
+          "box": [
+            256,
+            113,
+            1211,
+            63.078125
+          ]
+        },
+        {
+          "tag": "SECTION",
+          "class": "m2f636172742e6d6f64756c652e637373_seller",
+          "box": [
+            256,
+            194.078125,
+            1211,
+            395
+          ]
+        },
+        {
+          "tag": "SECTION",
+          "class": "m2f636172742e6d6f64756c652e637373_seller",
+          "box": [
+            256,
+            614.078125,
+            1211,
+            287
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "cart",
+      "locale": "en",
+      "width": 390,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "screen": "cart",
+      "locale": "ar",
+      "width": 390,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "screen": "cart",
+      "locale": "en",
+      "width": 768,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "screen": "cart",
+      "locale": "ar",
+      "width": 768,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "screen": "checkout",
+      "errors": [],
+      "overflow": false,
+      "exact_differing_pixels": 1535456,
+      "diff_gt32_percent": 10.662032511126677,
+      "footer_y": 947,
+      "regions": [
+        {
+          "tag": "NAV",
+          "class": "m636b6f75742e6d6f64756c652e637373_breadcrumb",
+          "box": [
+            249,
+            75,
+            1220,
+            20
+          ]
+        },
+        {
+          "tag": "HEADER",
+          "class": "m636b6f75742e6d6f64756c652e637373_heading",
+          "box": [
+            249,
+            110,
+            1220,
+            64.09375
+          ]
+        },
+        {
+          "tag": "DIV",
+          "class": "m636b6f75742e6d6f64756c652e637373_progress",
+          "box": [
+            249,
+            189.09375,
+            1220,
+            48
+          ]
+        },
+        {
+          "tag": "DIV",
+          "class": "m636b6f75742e6d6f64756c652e637373_layout",
+          "box": [
+            249,
+            252.09375,
+            1220,
+            666.421875
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "checkout",
+      "locale": "en",
+      "width": 390,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "screen": "checkout",
+      "locale": "ar",
+      "width": 390,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "screen": "checkout",
+      "locale": "en",
+      "width": 768,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "screen": "checkout",
+      "locale": "ar",
+      "width": 768,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "screen": "assisted",
+      "errors": [],
+      "overflow": false,
+      "exact_differing_pixels": 1532084,
+      "diff_gt32_percent": 11.886634385213755,
+      "footer_y": 947,
+      "regions": [
+        {
+          "tag": "HEADER",
+          "class": "m6174696f6e2e6d6f64756c652e637373_banner",
+          "box": [
+            249,
+            77,
+            1220,
+            130
+          ]
+        },
+        {
+          "tag": "NAV",
+          "class": "m6174696f6e2e6d6f64756c652e637373_breadcrumb",
+          "box": [
+            249,
+            219,
+            1220,
+            24
+          ]
+        },
+        {
+          "tag": "DIV",
+          "class": "m6174696f6e2e6d6f64756c652e637373_layout",
+          "box": [
+            249,
+            255,
+            1220,
+            665.109375
+          ]
+        }
+      ]
+    },
+    {
+      "screen": "assisted",
+      "locale": "en",
+      "width": 390,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "screen": "assisted",
+      "locale": "ar",
+      "width": 390,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "screen": "assisted",
+      "locale": "en",
+      "width": 768,
+      "overflow": false,
+      "errors": []
+    },
+    {
+      "screen": "assisted",
+      "locale": "ar",
+      "width": 768,
+      "overflow": false,
+      "errors": []
+    }
+  ],
+  "interaction_checks": [
+    "PASS cart: quantity update, distinct seller checkout links, remove item",
+    "PASS checkout: selected seller only, edit/save contact, prepare local preview",
+    "PASS consultation: valid form, required consent, prepare local preview",
+    "PASS normal checkout: blank state blocks submission until contact, address and shipping saved; valid preview succeeds"
+  ],
+  "static": {
+    "typescript": 134,
+    "css": 22,
+    "json": 16,
+    "errors": []
+  },
+  "removed_css_rules": {
+    "removed": 61,
+    "trimmed": 35
+  },
+  "reference_hashes_unchanged": true
+}

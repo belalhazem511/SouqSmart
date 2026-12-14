@@ -1,31 +1,7 @@
-﻿node_modules/
+node_modules/
 .next/
-.nuxt/
-dist/
-build/
-coverage/
-.turbo/
-.playwright/
-playwright-report/
-test-results/
-*.log
-.env
-.env.*
-!.env.example
-!.env.*.example
-*.pem
-*.key
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
-# Prisma Client is generated from apps/api/prisma/schema.prisma.
-apps/api/src/generated/prisma/
 *.tsbuildinfo
 *.zip
-
-# .NET build output
-bin/
-obj/
-*.user
-.vs/
+.env*
+!.env.example
+__pycache__/

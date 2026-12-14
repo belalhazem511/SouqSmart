@@ -1,0 +1,77 @@
+{
+  "environment": "Chromium isolated React components, mocked Next.js navigation/translation/localStorage, no network calls or real backend",
+  "cases": {
+    "customer_purchase_preview": {
+      "status": "PASS",
+      "detail": "Variant, color, add/merge, wishlist, quantity, invalid contact, checkout preparation and non-confirmed payment"
+    },
+    "quotation_wizard_preview": {
+      "status": "PASS",
+      "detail": "Property to review, add/duplicate/delete room, select/remove plan, contact validation, consent, preview only"
+    },
+    "registration_preview": {
+      "status": "PASS",
+      "detail": "Registration validation and verification preview; no password persistence or real account created"
+    },
+    "admin_product_draft": {
+      "status": "PASS",
+      "detail": "Admin product draft creation and local table update"
+    },
+    "company_offer_draft": {
+      "status": "PASS",
+      "detail": "Company seller offer draft and stock update without approval"
+    },
+    "admin_all_sections_render": {
+      "status": "PASS",
+      "detail": "11 portal sections rendered"
+    },
+    "company_all_sections_render": {
+      "status": "PASS",
+      "detail": "10 portal sections rendered"
+    },
+    "admin_company_status": {
+      "status": "PASS",
+      "detail": "Local status editing and missing brand data correctly disclosed; no verification/approval server"
+    },
+    "admin_order_transitions": {
+      "status": "PASS",
+      "detail": "Local order dispatch and delivery state progression"
+    },
+    "admin_payment_notes": {
+      "status": "PASS",
+      "detail": "Payment note and refund tab; no provider, real refund or financial operation"
+    },
+    "admin_quotation_assignment": {
+      "status": "PASS",
+      "detail": "Local quotation assignment and internal note"
+    },
+    "admin_access_draft": {
+      "status": "PASS",
+      "detail": "Role-draft UI only; no RBAC/session enforcement"
+    },
+    "company_request_status": {
+      "status": "PASS",
+      "detail": "Quotation request moves to local in-progress state, repeat action blocked"
+    },
+    "company_shipment_transitions": {
+      "status": "PASS",
+      "detail": "Company local dispatch/delivery transitions"
+    },
+    "company_profile_controls": {
+      "status": "PASS",
+      "detail": "Profile editing, brand request message, local selling toggle; no upload or approval"
+    },
+    "customer_support": {
+      "status": "PASS",
+      "detail": "Local support ticket created"
+    },
+    "customer_return": {
+      "status": "PASS",
+      "detail": "Delivered sample order return request prepared locally"
+    },
+    "customer_addresses": {
+      "status": "PASS",
+      "detail": "Add, edit and delete local address"
+    }
+  }
+}

@@ -1,110 +1,83 @@
-# Souq Smart — Engineering Workspace
+# SouqSmart V18
 
-Souq Smart is a bilingual hybrid multi-vendor marketplace for smart systems, supporting B2C and B2B customers, direct sales, quotations, vendor operations and centralized administration.
+**Replacement patch for V17.** Stop the preview. Back up any edits, then merge the ZIP contents into the folder containing the existing package.json and pnpm-workspace.yaml. Keep the existing folders and replace matching files. Both earlier homepage patches are included. No dependency changes are required.
 
-## Workspace
+Start with [the developer guide](docs/DEVELOPER_GUIDE.md) for the new component map, local data flow and testing instructions.
 
-```text
-souq-smart/
-  apps/
-    storefront/   # Customer website
-    admin/        # Platform administration
-    company/      # Vendor portal
-    api/          # ASP.NET Core 10 modular monolith
-  packages/
-    ui/           # Reusable visual primitives
-    types/        # Shared public API contracts
-    api-client/   # Typed HTTP transport
-    config/       # Shared TypeScript and formatting configuration
-  docs/
-  AGENTS.md
-  package.json
-  pnpm-workspace.yaml
+A bilingual marketplace frontend for electrical supplies, light current, lighting and smart home. Open docs/SouqSmart_V17_Folio.pdf for an eleven-page walkthrough. The storefront and the two dashboards use illustrative data. No real payment, order, quote, account or file is transmitted to a business service.
+
+## Explore the interactive homepage
+
+Drag the villa or use the rotation controls. Try the light, curtains and front door, then follow the shopping link. Open 3D on any of the four featured smart home cards to try the device, check its price and add it to the cart. The villa and the four device models are illustrative. The WebGL 2 viewer loads separately and uses a static image on unsupported browsers. No physical device is connected.
+
+The homepage menu sits on the left in English and mirrors in Arabic. Narrow screens use the menu drawer. Companies, brands and departments come directly after the banner. Select a department to update the shelf below it. Try VOL-201 in search to open a matching product.
+
+## Start the local presentation
+
+Use Node 24.23 or newer in the 24.x series and pnpm 12.26.0. Run these commands in the directory containing this README.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+pnpm preview
 ```
 
-## Start here
+On Windows, START-PREVIEW.cmd runs the same steps if Node and pnpm are installed. Leave the terminal open. Use Ctrl+C to stop.
 
-1. Read `AGENTS.md`. Exact file placement must be planned before every implementation change.
-2. Read `docs/architecture/Souq_Smart_Architecture_and_Engineering_Standards.docx`.
-3. Review the approved requirements, entity registry, endpoint registry and design references in `docs/`.
-4. Review the latest phase plan in `docs/architecture/`.
-5. Treat the entity and endpoint registries as draft contracts until the relevant feature is reviewed.
+| App | English | Arabic |
+| --- | --- | --- |
+| Customer | http://127.0.0.1:3000/en | http://127.0.0.1:3000/ar |
+| Admin | http://127.0.0.1:3001/en | http://127.0.0.1:3001/ar |
+| Company | http://127.0.0.1:3002/en | http://127.0.0.1:3002/ar |
 
-## Toolchain
+The local preview launcher binds all three apps to loopback and opts into sample portals for those processes only. Production portal access is blocked by default. Keep the preview private and use fictional contact details. Use a fresh browser profile for presentations. Guest cart and wishlist data can survive reloads.
 
-- Node.js `24.23.x`
-- pnpm `12.26.0`
-- TypeScript `6.0.3`
-- .NET SDK 10 (pinned in `apps/api/global.json`)
-- EF Core 10 with Npgsql
-- PostgreSQL `17` — Supabase (hosted) by default; Docker Compose for offline development
+## Try the order and return flow
 
-Use the versions declared in `pnpm-workspace.yaml` and `apps/api/global.json`; do not install unpinned tooling.
+Keep all three apps open in tabs in the same browser profile. Use the exact 127.0.0.1 addresses above. Allow storage for the demo. Mixing localhost with 127.0.0.1 separates storage.
 
-## Local database setup
+1. Visit http://127.0.0.1:3000/en/auth/login and enter a fictional email and sample password. The form turns on a demo flag. Remember me keeps this flag after closing the tab. Sign out on the account screen. Guest checkout also works.
+2. Add products to the cart. Check out one seller at a time. Enter sample contact and address details and save each step. Select Prepare checkout preview and then Place demo order.
+3. On http://127.0.0.1:3002/en/shipments choose Dispatch and Confirm delivery for the new order.
+4. On http://127.0.0.1:3000/en/orders choose Request return for the delivered order.
+5. On http://127.0.0.1:3002/en/returns choose Receive return.
+6. On http://127.0.0.1:3001/en/refunds choose Simulate refund. The order timeline in My orders updates automatically.
 
-The API is ASP.NET Core 10 with EF Core + Npgsql. It needs PostgreSQL; Supabase is the hosted
-default, and the Docker Compose service remains available for offline work. Endpoints, connection
-syntax and troubleshooting are documented in `docs/database/supabase-connection.md`.
+The local demo panel appears when a matching order exists. Each record includes an ID, seller, item labels and quantities, subtotal and step. The demo refunds the entire merchandise subtotal. Tax, freight, partial refunds, courier integration and real transfers are outside this simulation. A new private browser profile starts a separate demo. Sign-out only clears the demo login flag.
 
-1. Copy repository `.env.example` to `.env` only if you use the local Docker database.
-2. Copy `apps/api/.env.example` to `apps/api/.env` and fill in `DATABASE_URL` and `DIRECT_URL` from
-   Supabase Dashboard → Connect. For a persistent local .NET API, the session pooler (5432) is a practical choice for both values, per the connection guide. Never commit this file. Docker is not required.
-3. From `apps/api`, run `dotnet tool restore` and `dotnet restore SouqSmart.slnx`. Return to the repository root.
-4. Start the API from the repository root with `pnpm dev:api`.
-5. Optional local database: `pnpm db:up`, then set `DATABASE_URL` to
-   `postgresql://souq_smart:souq_smart_local_password@localhost:5432/souq_smart`.
+## Edit the project
 
-The API reads `apps/api/.env` even when started from the repository root. Real environment variables
-always override the file, so deployments inject `DATABASE_URL` directly.
+For hot reload, run pnpm dev:storefront, pnpm dev:company or pnpm dev:admin in separate terminals instead of the built preview. Stop the preview first. Rebuild after editing before using pnpm preview again.
 
-The example credentials are for local development only. Never reuse them in staging or production.
+| Change | Start here |
+| --- | --- |
+| Departments and category links | apps/storefront/src/features/products/data/departments.ts |
+| Sample inventory and prices | apps/storefront/src/features/products/data/market.data.ts |
+| New product renders | apps/storefront/public/images/market/ |
+| Search matching and suggestions | apps/storefront/src/features/products/data/search.ts and apps/storefront/src/components/layout/ProductSearch.tsx |
+| Order timeline and local tab sync | packages/ui/src/services/order-preview.ts, packages/ui/src/demo-orders.tsx and apps/storefront/public/demo-bridge.js |
+| EN and AR text | apps/storefront/messages/en.json and ar.json |
+| Page order | apps/storefront/src/features/home/components/HomePageContent.tsx |
+| Villa, device shapes, interactions and rendering | apps/storefront/src/features/home/showroom/ (villa.ts, devices.ts, SmartHome.tsx and renderer.ts) |
+| 3D controls and dialog | apps/storefront/src/features/home/showroom/showroom.module.css |
+| Hero and cards | apps/storefront/src/features/home/home.module.css |
+| Featured product order | apps/storefront/src/features/home/data/home.data.ts |
+| Product details, images, offers, variants | apps/storefront/src/features/products/data/products.data.ts |
+| Catalog filters and styles | apps/storefront/src/features/products/components/CatalogFilters.tsx and catalog-reference.module.css in its parent feature |
+| Companies | apps/storefront/src/features/companies/data/companies.data.ts |
+| Navigation | apps/storefront/src/components/layout/StorefrontChrome.tsx |
+| App colors and shared fonts | apps/storefront/src/styles/tokens.css and packages/ui/styles/tokens.css |
+| Cart and checkout rules | apps/storefront/src/features/customer-experience/state/cart-validation.ts and seller-cart.ts |
+| Local storage | apps/storefront/src/features/customer-experience/state/customer-storage.ts |
+| Quote screens | apps/storefront/src/features/customer-experience/components/QuotationWizard.tsx |
+| Portal data and components | apps/admin/src/features/admin-portal and apps/company/src/features/company-portal |
 
-### Database commands
+For example, to change the hero, edit Home.hero.title in both message files. Check both languages at phone and desktop widths. To change a price, edit the seller offer and any associated variant prices in the catalog. Featured products and cart validation read from that catalog. Keep slugs stable because saved items use them.
 
-- `pnpm db:migrate` — apply migrations; uses `DIRECT_URL` when set.
-- `pnpm db:migrate:add <Name>` — create a migration after an approved model change.
-- `pnpm db:migrate:status` — list migrations and their state.
-- `pnpm db:up` — start local PostgreSQL.
-- `pnpm db:logs` — follow PostgreSQL logs.
-- `pnpm db:down` — stop containers without deleting the persistent database volume.
+Run pnpm check and pnpm format:check before sharing. See docs/QA.md for interactive tests. Previous releases are documented in docs/history/v14. The original images and reference-matching instructions are retained for history. Earlier visual references are historical. The current walkthrough shows V17.
 
-There are no business models or migrations yet. The 74 candidate entities remain a draft registry
-pending ERD and requirements review; the first migration is created with the first approved feature.
+## Production scope
 
-## API health
+The uploaded V14.2 restore package excluded the API and database. New demo orders are shared in one browser profile on the three preview ports. The existing admin and vendor tables, metrics, seeded orders and quotation records are separate examples. The company portal can handle all demo sellers. There is no user isolation or access control. Sample prices, stock, seller claims, reviews, compatibility, delivery and warranty information need verification. Some preview controls only change local state. A printable quote is a draft.
 
-- `GET /api/v1/health` — liveness; confirms the API process is running.
-- `GET /api/v1/health/ready` — readiness; checks that PostgreSQL accepts a connection.
-- `GET /api/docs` — OpenAPI documentation.
-
-Liveness remains available when PostgreSQL is temporarily down; readiness returns HTTP 503 until the database is reachable.
-
-## Shared package boundaries
-
-- `@souq-smart/ui` contains visual primitives reused by multiple web applications. App-specific screens and styling remain inside their owning app.
-- `@souq-smart/types` contains public contracts shared across the HTTP boundary. It must not contain EF Core entities or private persistence details.
-- `@souq-smart/api-client` contains the shared HTTP transport. Authentication and business workflows are added only when their contracts are approved.
-- `@souq-smart/config` contains shared tooling configuration, not application runtime logic.
-
-Shared packages must never import from `apps/`. Web applications communicate with the API over HTTP; they do not import API internals or database libraries.
-
-## Development commands
-
-Run commands from the repository root:
-
-- `pnpm dev:storefront` — customer website
-- `pnpm dev:admin` — platform administration
-- `pnpm dev:company` — vendor portal
-- `pnpm dev:api` — backend API
-- `pnpm build` — build JavaScript workspaces (does not build the .NET backend)
-- `pnpm restore:api` — restore .NET solution packages
-- `pnpm build:api` — build the .NET solution in Release
-- `pnpm test:api` — execute the .NET solution tests
-- `pnpm typecheck` — type-check JavaScript workspaces; C# compilation is covered by `pnpm build:api`
-- `pnpm lint` — lint all workspaces that define a lint script
-- `pnpm format:check` — verify formatting for application configuration and shared-package source files
-
-The backend-specific NestJS/Prisma sections of the historical Engineering Standards are superseded by the .NET architecture in `AGENTS.md`. See `docs/architecture/backend-merge-02j6-handover.md` for scope and verification.
-
-Follow the repository `AGENTS.md` and Architecture & Engineering Standards. Inspect before changing, plan exact paths, keep code cohesive and straightforward, test the relevant behavior, and report checks honestly.
+Before taking real orders, implement authenticated sessions and role permissions, database-backed product and vendor records, verified inventory and server-side pricing, secure file storage, quote dispatch, order processing, payment and refund handling, and fulfillment. Approve provider contracts, tax rules, content rights and customer policies. Re-test end to end in staging with real service integrations, accessibility checks, operational monitoring and backup recovery. See docs/requirements/open-decisions.md.
