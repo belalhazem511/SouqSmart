@@ -14,7 +14,7 @@ namespace SouqSmart.Tests.S5;
 public sealed class InternalSystemRequestTests
 {
     [Fact]
-    public void Only_the_expiry_sweep_is_an_internal_request()
+    public void Only_the_expiry_sweeps_and_stock_commands_are_internal_requests()
     {
         var internalRequests = typeof(ExpireReservationsCommand).Assembly
             .GetTypes()
@@ -23,9 +23,11 @@ public sealed class InternalSystemRequestTests
                            && typeof(IInternalSystemRequest).IsAssignableFrom(type))
             .ToArray();
 
-        internalRequests.Should().HaveCount(5);
+        // S9 adds the quotation expiry sweep as an internal system request (real DI, no controller).
+        internalRequests.Should().HaveCount(6);
         internalRequests.Should().Contain(typeof(ExpireReservationsCommand));
         internalRequests.Should().Contain(typeof(ExpireUnpaidOrdersCommand));
+        internalRequests.Should().Contain(typeof(SouqSmart.Application.Features.Quotations.ExpireQuotationsCommand));
         internalRequests.Should().Contain(typeof(ReserveStockCommand));
         internalRequests.Should().Contain(typeof(ReleaseStockReservationCommand));
         internalRequests.Should().Contain(typeof(ConfirmStockReservationCommand));

@@ -70,6 +70,18 @@ public sealed class RateLimitOptions
     /// </summary>
     public BucketLimits Webhook { get; set; } = new() { TokensPerMinute = 60, Burst = 60 };
 
+    /// <summary>Quotation creation: creating requests is cheap but not unbounded.</summary>
+    public BucketLimits QuotationCreate { get; set; } = new() { TokensPerMinute = 10, Burst = 20 };
+
+    /// <summary>Vendor quotation offer writes: draft edit, submit, revision, withdraw.</summary>
+    public BucketLimits QuotationOfferWrite { get; set; } = new() { TokensPerMinute = 30, Burst = 60 };
+
+    /// <summary>Accepting an offer creates an order: as tight as checkout.</summary>
+    public BucketLimits QuotationAccept { get; set; } = new() { TokensPerMinute = 10, Burst = 20 };
+
+    /// <summary>Quotation PDF link and stream requests.</summary>
+    public BucketLimits QuotationPdf { get; set; } = new() { TokensPerMinute = 60, Burst = 120 };
+
     /// <summary>The catch-all bucket, looser than every named policy.</summary>
     public BucketLimits Fallback { get; set; } = new() { TokensPerMinute = 600, Burst = 1200 };
 }

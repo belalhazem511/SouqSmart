@@ -75,6 +75,9 @@ public static class Extensions
         services.Configure<HostedServices.IdempotencyCleanupOptions>(
             configuration.GetSection(HostedServices.IdempotencyCleanupOptions.SectionName));
         services.AddHostedService<HostedServices.IdempotencyCleanupService>();
+        services.Configure<HostedServices.QuotationExpiryOptions>(
+            configuration.GetSection(HostedServices.QuotationExpiryOptions.SectionName));
+        services.AddHostedService<HostedServices.QuotationExpiryService>();
 
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);

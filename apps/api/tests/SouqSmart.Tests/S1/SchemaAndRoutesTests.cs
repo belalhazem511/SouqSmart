@@ -195,6 +195,23 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
         "api/v1/admin/payments/{id:guid}/confirm",
         "api/v1/admin/settlements",
         "api/v1/admin/settlements",
+        "api/v1/quotations",
+        "api/v1/quotations",
+        "api/v1/quotations/{id:guid}",
+        "api/v1/quotations/{id:guid}",
+        "api/v1/quotations/{id:guid}/submit",
+        "api/v1/quotations/{id:guid}/cancel",
+        "api/v1/quotations/{id:guid}/offers",
+        "api/v1/quotations/{id:guid}/compare",
+        "api/v1/quotations/{id:guid}/accept-offer",
+        "api/v1/quotation-offers/{id:guid}/pdf",
+        "api/v1/vendor/quotation-requests",
+        "api/v1/vendor/quotation-requests/{id:guid}",
+        "api/v1/vendor/quotation-offers",
+        "api/v1/vendor/quotation-offers/{id:guid}",
+        "api/v1/property-types",
+        "api/v1/room-types",
+        "api/v1/admin/quotations/{id:guid}/assign",
     ];
 
     private readonly S1TestHost _host;
@@ -247,7 +264,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
     }
 
     [Fact]
-    public void Host_serves_exactly_the_hundred_and_eight_shipped_routes()
+    public void Host_serves_exactly_the_hundred_and_twenty_five_shipped_routes()
     {
         var endpoints = _host.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()
@@ -277,10 +294,15 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
                             || route.StartsWith("api/v1/shipping", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/shipments", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/payments", StringComparison.Ordinal)
-                            || route.StartsWith("api/v1/webhooks", StringComparison.Ordinal))
+                            || route.StartsWith("api/v1/webhooks", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/quotations", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/quotation-offers", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/property-types", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/room-types", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/admin/quotations", StringComparison.Ordinal))
             .ToArray();
 
-        endpoints.Should().HaveCount(108);
+        endpoints.Should().HaveCount(125);
         endpoints.Should().BeEquivalentTo(ExpectedRoutes);
     }
 
@@ -293,8 +315,11 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
             .OfType<string>()
             .ToArray();
 
-        // S8 serves payments, webhooks and finance; later slices must not appear.
-        routes.Should().NotContain(route => route.StartsWith("api/v1/quotations", StringComparison.Ordinal));
+        // S9 serves quotations; later slices (S10 installations/consultations and after) must not appear.
+        routes.Should().NotContain(route => route.StartsWith("api/v1/installations", StringComparison.Ordinal));
+        routes.Should().NotContain(route => route.StartsWith("api/v1/consultations", StringComparison.Ordinal));
+        routes.Should().NotContain(route => route.StartsWith("api/v1/vendor/installations", StringComparison.Ordinal));
+        routes.Should().NotContain(route => route.StartsWith("api/v1/vendor/consultations", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/reviews", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/payouts", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/admin/categories", StringComparison.Ordinal));

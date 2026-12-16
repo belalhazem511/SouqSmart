@@ -28,6 +28,14 @@ public static partial class RateLimitPolicies
     public const string PaymentWrite = "payment-write";
 
     public const string Webhook = "webhook";
+
+    public const string QuotationCreate = "quotation-create";
+
+    public const string QuotationOfferWrite = "quotation-offer-write";
+
+    public const string QuotationAccept = "quotation-accept";
+
+    public const string QuotationPdf = "quotation-pdf";
 }
 
 public static class PublicRateLimiting
@@ -124,6 +132,42 @@ public static class PublicRateLimiting
                 return RateLimitPartition.GetTokenBucketLimiter(
                     "webhook:" + provider + ":" + AuthRateLimiting.PartitionKeyForAddress(context, limits.TrustForwardedFor),
                     _ => AuthRateLimiting.Bucket(limits.Enabled, limits.Webhook));
+            });
+
+            options.AddPolicy<string>(RateLimitPolicies.QuotationCreate, context =>
+            {
+                var limits = Limits(context);
+
+                return RateLimitPartition.GetTokenBucketLimiter(
+                    "quotation-create:" + PartitionKeyForCaller(context, limits.TrustForwardedFor),
+                    _ => AuthRateLimiting.Bucket(limits.Enabled, limits.QuotationCreate));
+            });
+
+            options.AddPolicy<string>(RateLimitPolicies.QuotationOfferWrite, context =>
+            {
+                var limits = Limits(context);
+
+                return RateLimitPartition.GetTokenBucketLimiter(
+                    "quotation-offer:" + PartitionKeyForCaller(context, limits.TrustForwardedFor),
+                    _ => AuthRateLimiting.Bucket(limits.Enabled, limits.QuotationOfferWrite));
+            });
+
+            options.AddPolicy<string>(RateLimitPolicies.QuotationAccept, context =>
+            {
+                var limits = Limits(context);
+
+                return RateLimitPartition.GetTokenBucketLimiter(
+                    "quotation-accept:" + PartitionKeyForCaller(context, limits.TrustForwardedFor),
+                    _ => AuthRateLimiting.Bucket(limits.Enabled, limits.QuotationAccept));
+            });
+
+            options.AddPolicy<string>(RateLimitPolicies.QuotationPdf, context =>
+            {
+                var limits = Limits(context);
+
+                return RateLimitPartition.GetTokenBucketLimiter(
+                    "quotation-pdf:" + PartitionKeyForCaller(context, limits.TrustForwardedFor),
+                    _ => AuthRateLimiting.Bucket(limits.Enabled, limits.QuotationPdf));
             });
 
             // The fallback is per caller, not global, so one busy client cannot throttle everyone.

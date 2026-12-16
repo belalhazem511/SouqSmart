@@ -31,10 +31,12 @@ public static class DependencyInjection
         services.AddScoped<IWishlistStore, WishlistStore>();
         services.AddScoped<IOrderStore, OrderStore>();
         services.AddScoped<IFinanceStore, FinanceStore>();
+        services.AddScoped<IQuotationStore, QuotationStore>();
 
         // OD-03 is open: the verifier is provider-neutral and reads its secret from configuration.
         services.AddSingleton<IPaymentWebhookVerifier, HmacPaymentWebhookVerifier>();
         services.AddSingleton<ICatalogSettings, Configuration.CatalogSettings>();
+        services.AddSingleton<IQuotationSettings, Configuration.QuotationSettings>();
         services.AddScoped<IFileAssetStore, FileAssetStore>();
 
         // No storage provider is chosen yet (OD-25): the routes fail closed while this is registered.
