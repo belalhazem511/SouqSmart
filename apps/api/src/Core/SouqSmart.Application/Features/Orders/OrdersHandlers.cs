@@ -87,7 +87,8 @@ public sealed class CancelOrderHandler(IOrderStore orders, IOffersStore offers, 
         var items = await orders.ListOrderItemsAsync(order.Id, cancellationToken);
         foreach (var item in items)
         {
-            var offerRow = await offers.FindPurchasableOfferAsync(item.SellerOfferId, cancellationToken);
+            if (item.SellerOfferId is not { } sellerOfferId) continue;
+            var offerRow = await offers.FindPurchasableOfferAsync(sellerOfferId, cancellationToken);
             if (offerRow is null) continue;
             await stock.TryRecordStockAsync(offerRow.Inventory, item.Quantity, InventoryTransactionType.Return, "Order cancelled", caller.UserId, "Order", order.Id, now, cancellationToken);
         }
@@ -156,7 +157,8 @@ public sealed class ExpireUnpaidOrdersHandler(IOrderStore orders, IOffersStore o
             var items = await orders.ListOrderItemsAsync(order.Id, cancellationToken);
             foreach (var item in items)
             {
-                var offerRow = await offers.FindPurchasableOfferAsync(item.SellerOfferId, cancellationToken);
+                if (item.SellerOfferId is not { } sellerOfferId) continue;
+                var offerRow = await offers.FindPurchasableOfferAsync(sellerOfferId, cancellationToken);
                 if (offerRow is null) continue;
                 await stock.TryRecordStockAsync(offerRow.Inventory, item.Quantity, InventoryTransactionType.Return, "Payment window expired", null, "Order", order.Id, now, cancellationToken);
             }

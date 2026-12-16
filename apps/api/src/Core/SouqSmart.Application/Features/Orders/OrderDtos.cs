@@ -20,8 +20,8 @@ public sealed record OrderSummaryDto(
 public sealed record OrderItemDto(
     Guid Id,
     Guid VendorOrderId,
-    Guid ProductId,
-    Guid VariantId,
+    Guid? ProductId,
+    Guid? VariantId,
     string ProductNameAr,
     string ProductNameEn,
     string VariantNameAr,

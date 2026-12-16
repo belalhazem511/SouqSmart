@@ -106,6 +106,16 @@ public class SouqSmartDbContext(DbContextOptions<SouqSmartDbContext> options) : 
     public DbSet<Refund> Refunds => Set<Refund>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
 
+    // S9 — Quotations.
+    public DbSet<PropertyType> PropertyTypes => Set<PropertyType>();
+    public DbSet<RoomType> RoomTypes => Set<RoomType>();
+    public DbSet<QuotationRequest> QuotationRequests => Set<QuotationRequest>();
+    public DbSet<QuotationRoom> QuotationRooms => Set<QuotationRoom>();
+    public DbSet<QuotationItem> QuotationItems => Set<QuotationItem>();
+    public DbSet<QuotationRecipient> QuotationRecipients => Set<QuotationRecipient>();
+    public DbSet<QuotationOffer> QuotationOffers => Set<QuotationOffer>();
+    public DbSet<QuotationOfferItem> QuotationOfferItems => Set<QuotationOfferItem>();
+
     public DbSet<CartItem> CartItems => Set<CartItem>();
 
     public DbSet<WishlistItem> WishlistItems => Set<WishlistItem>();

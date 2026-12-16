@@ -65,6 +65,13 @@ public static class Permissions
     public const string AdminFinanceRead = "admin.finance.read";
     public const string AdminFinanceWrite = "admin.finance.write";
 
+    // S9 — quotations. Customer side: own requests; vendor side: assigned requests and own offers.
+    public const string QuotationRead = "quotation.read";
+    public const string QuotationWrite = "quotation.write";
+    public const string VendorQuotationRead = "vendor.quotation.read";
+    public const string VendorQuotationWrite = "vendor.quotation.write";
+    public const string AdminQuotationsManage = "admin.quotations.manage";
+
     public const string FileUpload = "file.upload";
 
     public const string FileRead = "file.read";
@@ -104,6 +111,11 @@ public static class Permissions
         VendorFinanceRead,
         AdminFinanceRead,
         AdminFinanceWrite,
+        QuotationRead,
+        QuotationWrite,
+        VendorQuotationRead,
+        VendorQuotationWrite,
+        AdminQuotationsManage,
         FileUpload,
         FileRead,
         StaffSupportQueue,
@@ -128,6 +140,8 @@ public static class Permissions
         WishlistWrite,
         PaymentRead,
         PaymentWrite,
+        QuotationRead,
+        QuotationWrite,
     ];
 
     private static readonly string[] StaffPermissions =
@@ -155,6 +169,8 @@ public static class Permissions
         VendorCatalogRead,
         VendorCatalogWrite,
         VendorFinanceRead,
+        VendorQuotationRead,
+        VendorQuotationWrite,
     ];
 
     private static readonly string[] VendorPermissions =

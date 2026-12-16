@@ -49,6 +49,14 @@ public static class UniqueViolationMapper
         ["ux_category_requests_pending_name"] = ErrorCodes.DuplicateCategory,
         ["ix_compatibility_rules_pair_effective"] = ErrorCodes.Conflict,
         ["ux_product_compatibility_pair"] = ErrorCodes.Conflict,
+        ["ux_quotation_requests_number"] = ErrorCodes.Conflict,
+        ["ux_quotation_requests_accepted_offer"] = ErrorCodes.OfferAlreadyAccepted,
+        ["ux_quotation_requests_converted_order"] = ErrorCodes.OfferAlreadyAccepted,
+        ["ux_quotation_recipients_request_company"] = ErrorCodes.Conflict,
+        ["ux_quotation_offers_request_company_version"] = ErrorCodes.ConcurrencyConflict,
+        ["ux_quotation_offers_one_accepted"] = ErrorCodes.OfferAlreadyAccepted,
+        ["ix_property_types_slug"] = ErrorCodes.Conflict,
+        ["ix_room_types_slug"] = ErrorCodes.Conflict,
     };
 
     /// <summary>

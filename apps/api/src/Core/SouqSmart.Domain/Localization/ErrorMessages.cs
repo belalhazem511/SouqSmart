@@ -83,6 +83,14 @@ public static class ErrorMessages
             [ErrorCodes.WebhookReplay] = "The payment notification was already processed.",
             [ErrorCodes.PdfNotAvailable] = "The document is not generated yet.",
             [ErrorCodes.SettlementPeriodExists] = "A settlement for this company and period already exists.",
+            [ErrorCodes.QuotationNotDraft] = "Only a draft quotation can be changed or submitted.",
+            [ErrorCodes.CompanyNotApproved] = "A selected company is not approved.",
+            [ErrorCodes.OfferAlreadyAccepted] = "Another offer for this quotation was already accepted.",
+            [ErrorCodes.OfferNotLatest] = "A newer version of this offer exists. Reload and review it first.",
+            [ErrorCodes.OfferValidityElapsed] = "This offer has expired.",
+            [ErrorCodes.QuotationExpired] = "This quotation request has expired.",
+            [ErrorCodes.OfferAlreadyDecided] = "This offer is no longer editable.",
+            [ErrorCodes.QuotationPdfTokenInvalid] = "The download link is not valid or has expired.",
         },
         [ArabicLocale] = new()
         {
@@ -158,6 +166,14 @@ public static class ErrorMessages
             [ErrorCodes.WebhookReplay] = "تمت معالجة إشعار الدفع مسبقاً.",
             [ErrorCodes.PdfNotAvailable] = "المستند لم يتم إصداره بعد.",
             [ErrorCodes.SettlementPeriodExists] = "توجد تسوية لهذه الشركة عن هذه الفترة بالفعل.",
+            [ErrorCodes.QuotationNotDraft] = "لا يمكن تغيير أو إرسال طلب عروض الأسعار إلا في حالة المسودة.",
+            [ErrorCodes.CompanyNotApproved] = "إحدى الشركات المختارة غير معتمدة.",
+            [ErrorCodes.OfferAlreadyAccepted] = "تم قبول عرض آخر لهذا الطلب بالفعل.",
+            [ErrorCodes.OfferNotLatest] = "يوجد إصدار أحدث من هذا العرض. أعد التحميل وراجعه أولاً.",
+            [ErrorCodes.OfferValidityElapsed] = "انتهت صلاحية هذا العرض.",
+            [ErrorCodes.QuotationExpired] = "انتهت صلاحية طلب عروض الأسعار.",
+            [ErrorCodes.OfferAlreadyDecided] = "لم يعد هذا العرض قابلاً للتعديل.",
+            [ErrorCodes.QuotationPdfTokenInvalid] = "رابط التحميل غير صالح أو منتهي الصلاحية.",
         },
     };
 
