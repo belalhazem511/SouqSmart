@@ -99,7 +99,14 @@ public sealed class ConfirmTransferHandler(
         }
 
         var reference = "TRANSFER:" + payment.TransferReference;
-        await PaymentCapture.ApplyAsync(finance, orders, payment, caller.UserId, reference, null, now, cancellationToken);
+        var capturedNow = await PaymentCapture.ApplyAsync(
+            finance, orders, payment, caller.UserId, reference, null, now, cancellationToken);
+        if (!capturedNow)
+        {
+            // A parallel confirmation or webhook captured the payment first: the same answer as
+            // repeating the call after it is already Paid, and no second audit row.
+            throw new BusinessRuleException(ErrorCodes.IllegalStateTransition);
+        }
 
         await finance.AddAuditAsync(
             AuditLog.Record(
