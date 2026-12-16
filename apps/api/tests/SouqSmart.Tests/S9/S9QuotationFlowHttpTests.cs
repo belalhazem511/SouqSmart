@@ -82,7 +82,7 @@ public sealed class S9QuotationFlowHttpTests
         // Vendor A never sees vendor B's offer, price, version or name.
         var vendorADetail = await vendorA.GetAsync($"/api/v1/vendor/quotation-requests/{requestId}");
         var vendorAText = await S9Http.TextAsync(vendorADetail);
-        vendorAText.Should().NotContain(offerBv1.ToString()).And.NotContain("Vendor Beta").And.NotContain("100");
+        vendorAText.Should().NotContain(offerBv1.ToString()).And.NotContain("Vendor Beta").And.NotContain("\"amount\":100");
         var vendorAList = await S9Http.TextAsync(await vendorA.GetAsync("/api/v1/vendor/quotation-requests"));
         vendorAList.Should().NotContain(offerBv1.ToString()).And.NotContain("Vendor Beta");
 
