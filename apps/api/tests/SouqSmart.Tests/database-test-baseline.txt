@@ -15,4 +15,4 @@
 # S8 = 7 (one capture out of twenty, one payment out of twenty initiations, webhook replay and a
 # late capture, paid/expired payment windows, the retention job, the settlement formula and the
 # refund cap).
-87
+100

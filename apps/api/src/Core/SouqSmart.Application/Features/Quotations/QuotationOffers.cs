@@ -331,16 +331,17 @@ public sealed record CreateQuotationOfferCommand(
     DateTimeOffset? ValidUntil,
     string? NotesAr,
     string? NotesEn,
-    bool Submit) : IRequireAuthenticatedCaller, IRequest<QuotationOfferDetailDto>;
+    bool Submit) : IRequireAuthenticatedCaller, IRequest<QuotationOfferWriteResult>;
 
 public sealed class CreateQuotationOfferHandler(
     IQuotationStore store,
     ICallerContextAccessor callers,
-    TimeProvider clock) : IRequestHandler<CreateQuotationOfferCommand, QuotationOfferDetailDto>
+    TimeProvider clock) : IRequestHandler<CreateQuotationOfferCommand, QuotationOfferWriteResult>
 {
-    public async Task<QuotationOfferDetailDto> Handle(CreateQuotationOfferCommand request, CancellationToken cancellationToken)
+    public async Task<QuotationOfferWriteResult> Handle(CreateQuotationOfferCommand request, CancellationToken cancellationToken)
     {
-        _ = callers.Caller ?? throw new UnAuthorizedException();
+        var caller = callers.Caller ?? throw new UnAuthorizedException();
+        if (!caller.Has(Permissions.VendorQuotationWrite)) throw new ForbiddenException();
         if (request.QuotationRequestId is not { } requestId || requestId == Guid.Empty)
         {
             throw new BusinessRuleException(ErrorCodes.ValidationError);
@@ -408,7 +409,7 @@ public sealed class CreateQuotationOfferHandler(
                 .Single(offer => offer.Id == draft.Id);
             var detail = QuotationMapping.ToOfferDetail(saved, company, true, items);
             await transaction.CommitAsync(cancellationToken);
-            return detail;
+            return new QuotationOfferWriteResult(detail, saved.VersionToken);
         }
 
         var maxVersion = await store.MaxOfferVersionAsync(req.Id, companyId, cancellationToken);
@@ -438,7 +439,7 @@ public sealed class CreateQuotationOfferHandler(
             cancellationToken);
         await store.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return QuotationMapping.ToOfferDetail(offer, company, true, newItems);
+        return new QuotationOfferWriteResult(QuotationMapping.ToOfferDetail(offer, company, true, newItems), offer.VersionToken);
     }
 
     internal static async Task<Dictionary<Guid, QuotationItem>> LoadRequestItemsAsync(

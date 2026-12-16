@@ -110,7 +110,7 @@ public sealed class QuotationStore(SouqSmartDbContext db) : IQuotationStore
     /// <summary>`SELECT … FOR UPDATE` on the request row (RACE-06/07). Must run inside a transaction.</summary>
     public Task<QuotationRequest?> LockRequestAsync(Guid id, CancellationToken cancellationToken) =>
         db.QuotationRequests
-            .FromSqlInterpolated($"SELECT * FROM quotation_requests WHERE id = {id} FOR UPDATE")
+            .FromSqlInterpolated($"SELECT *, xmin FROM quotation_requests WHERE id = {id} FOR UPDATE")
             .FirstOrDefaultAsync(cancellationToken);
 
     public async Task ReplaceRoomsAsync(

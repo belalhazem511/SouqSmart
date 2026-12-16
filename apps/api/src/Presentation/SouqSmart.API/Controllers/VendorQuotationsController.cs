@@ -63,7 +63,8 @@ public sealed class VendorQuotationsController(IMediator mediator) : ControllerB
                 request.NotesEn,
                 request.Submit ?? true),
             cancellationToken);
-        return StatusCode(StatusCodes.Status201Created, result);
+        Response.Headers.ETag = QuotationEtag.Format(result.Version);
+        return StatusCode(StatusCodes.Status201Created, result.Detail);
     }
 
     [HttpPatch("quotation-offers/{id:guid}")]
