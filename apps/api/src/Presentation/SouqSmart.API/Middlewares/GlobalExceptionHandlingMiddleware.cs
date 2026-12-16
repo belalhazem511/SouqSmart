@@ -178,6 +178,18 @@ public class GlobalExceptionHandlingMiddleware(RequestDelegate next)
         [ErrorCodes.OfferNotActive] = StatusCodes.Status409Conflict,
         [ErrorCodes.OutOfStock] = StatusCodes.Status409Conflict,
         [ErrorCodes.PriceChanged] = StatusCodes.Status409Conflict,
+        [ErrorCodes.CancelNotAllowed] = StatusCodes.Status409Conflict,
+        [ErrorCodes.OrderAlreadyPaid] = StatusCodes.Status409Conflict,
+        [ErrorCodes.PaymentMethodUnavailable] = StatusCodes.Status409Conflict,
+        [ErrorCodes.ShippingUnavailable] = StatusCodes.Status409Conflict,
+        [ErrorCodes.AreaNotCovered] = StatusCodes.Status409Conflict,
+        [ErrorCodes.IdempotencyKeyReused] = StatusCodes.Status409Conflict,
+        [ErrorCodes.IdempotencyInProgress] = StatusCodes.Status409Conflict,
+        [ErrorCodes.PaymentAmountMismatch] = StatusCodes.Status409Conflict,
+        [ErrorCodes.RefundExceedsCaptured] = StatusCodes.Status409Conflict,
+        [ErrorCodes.WebhookSignatureInvalid] = StatusCodes.Status401Unauthorized,
+        [ErrorCodes.PdfNotAvailable] = StatusCodes.Status404NotFound,
+        [ErrorCodes.SettlementPeriodExists] = StatusCodes.Status409Conflict,
     };
 
     private static int MapStatus(AppException exception) => exception switch

@@ -104,11 +104,18 @@ public sealed class CartPersistenceTests(PostgresFixture fixture)
     public async Task One_coupon_usage_per_order_is_a_unique_key()
     {
         var seed = await SeedAsync();
-        var orderId = Guid.NewGuid();
-
         await using var db = fixture.CreateContext();
         db.Coupons.Add(Coupon.Create("USED", CouponDiscountType.Percentage, 5m, null, 0m, null, null, null, Now));
         await db.SaveChangesAsync();
+
+        var profile = CustomerProfile.Create(seed.UserId, "Shopper", "Shopper", Now);
+        db.CustomerProfiles.Add(profile);
+        await db.SaveChangesAsync();
+
+        var order = Order.Create("SS-TEST-" + Guid.NewGuid().ToString("N")[..8], seed.UserId, profile.Id, "EGP", 5m, 0m, 0m, 0m, 5m, null, null, "{}", null, null, null, Now);
+        db.Orders.Add(order);
+        await db.SaveChangesAsync();
+        var orderId = order.Id;
 
         var coupon = await db.Coupons.SingleAsync(candidate => candidate.Code == "USED");
         db.CouponUsages.Add(CouponUsage.Create(coupon.Id, seed.UserId, orderId, 5m, Now));

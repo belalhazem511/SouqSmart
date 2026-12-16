@@ -55,6 +55,21 @@ public sealed class RateLimitOptions
     /// <summary>Coupon attempts are tighter: a code is a small secret and guessing is cheap.</summary>
     public BucketLimits CouponApply { get; set; } = new() { TokensPerMinute = 10, Burst = 20 };
 
+    /// <summary>Checkout confirmation: heavier than a cart write, idempotent by key.</summary>
+    public BucketLimits Checkout { get; set; } = new() { TokensPerMinute = 20, Burst = 40 };
+
+    /// <summary>Order and vendor-order writes (cancel, status update).</summary>
+    public BucketLimits OrderWrite { get; set; } = new() { TokensPerMinute = 30, Burst = 60 };
+
+    /// <summary>Payment writes: initiate, retry, proof and the admin confirmation (S8).</summary>
+    public BucketLimits PaymentWrite { get; set; } = new() { TokensPerMinute = 20, Burst = 40 };
+
+    /// <summary>
+    /// Payment webhooks, keyed by the provider and the caller address: 60/min per the recorded policy.
+    /// The bucket is per provider, so one noisy integration cannot throttle another.
+    /// </summary>
+    public BucketLimits Webhook { get; set; } = new() { TokensPerMinute = 60, Burst = 60 };
+
     /// <summary>The catch-all bucket, looser than every named policy.</summary>
     public BucketLimits Fallback { get; set; } = new() { TokensPerMinute = 600, Burst = 1200 };
 }

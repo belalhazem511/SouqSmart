@@ -30,8 +30,11 @@ public sealed class StockStore(SouqSmartDbContext db) : IStockStore
 
         var key = string.IsNullOrWhiteSpace(idempotencyKey) ? null : idempotencyKey.Trim();
 
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var ownsTransaction = db.Database.CurrentTransaction is null;
+        var transaction = db.Database.CurrentTransaction ?? await db.Database.BeginTransactionAsync(cancellationToken);
 
+        try
+        {
         if (key is not null)
         {
             var existing = await db.InventoryReservations
@@ -40,7 +43,7 @@ public sealed class StockStore(SouqSmartDbContext db) : IStockStore
             if (existing is not null)
             {
                 // A retry of the same hold is the same hold, not a second one.
-                await transaction.CommitAsync(cancellationToken);
+                if (ownsTransaction) await transaction.CommitAsync(cancellationToken);
                 return existing;
             }
         }
@@ -55,7 +58,7 @@ public sealed class StockStore(SouqSmartDbContext db) : IStockStore
 
         if (reserved != 1)
         {
-            await transaction.RollbackAsync(cancellationToken);
+            if (ownsTransaction) await transaction.RollbackAsync(cancellationToken);
             return null;
         }
 
@@ -64,7 +67,7 @@ public sealed class StockStore(SouqSmartDbContext db) : IStockStore
 
         if (inventory.SellerOfferId != offerId)
         {
-            await transaction.RollbackAsync(cancellationToken);
+            if (ownsTransaction) await transaction.RollbackAsync(cancellationToken);
             return null;
         }
 
@@ -75,9 +78,15 @@ public sealed class StockStore(SouqSmartDbContext db) : IStockStore
         db.InventoryReservations.Add(reservation);
 
         await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        if (ownsTransaction) await transaction.CommitAsync(cancellationToken);
 
         return reservation;
+        }
+        catch
+        {
+            if (ownsTransaction) await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
     }
 
     public async Task<bool> ReleaseReservationAsync(
@@ -85,20 +94,29 @@ public sealed class StockStore(SouqSmartDbContext db) : IStockStore
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var ownsTransaction = db.Database.CurrentTransaction is null;
+        var transaction = db.Database.CurrentTransaction ?? await db.Database.BeginTransactionAsync(cancellationToken);
 
+        try
+        {
         var released = await ReleaseSql(reservationId, now, cancellationToken);
 
         if (!released)
         {
-            await transaction.RollbackAsync(cancellationToken);
+            if (ownsTransaction) await transaction.RollbackAsync(cancellationToken);
             return false;
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        if (ownsTransaction) await transaction.CommitAsync(cancellationToken);
 
         return true;
+        }
+        catch
+        {
+            if (ownsTransaction) await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
     }
 
     public async Task<bool> ConfirmReservationAsync(
@@ -106,14 +124,17 @@ public sealed class StockStore(SouqSmartDbContext db) : IStockStore
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var ownsTransaction = db.Database.CurrentTransaction is null;
+        var transaction = db.Database.CurrentTransaction ?? await db.Database.BeginTransactionAsync(cancellationToken);
 
+        try
+        {
         var reservation = await db.InventoryReservations
             .FirstOrDefaultAsync(candidate => candidate.Id == reservationId, cancellationToken);
 
         if (reservation is null)
         {
-            await transaction.RollbackAsync(cancellationToken);
+            if (ownsTransaction) await transaction.RollbackAsync(cancellationToken);
             return false;
         }
 
@@ -138,7 +159,7 @@ public sealed class StockStore(SouqSmartDbContext db) : IStockStore
 
         if (confirmed != 1)
         {
-            await transaction.RollbackAsync(cancellationToken);
+            if (ownsTransaction) await transaction.RollbackAsync(cancellationToken);
             return false;
         }
 
@@ -155,9 +176,15 @@ public sealed class StockStore(SouqSmartDbContext db) : IStockStore
             now));
 
         await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        if (ownsTransaction) await transaction.CommitAsync(cancellationToken);
 
         return true;
+        }
+        catch
+        {
+            if (ownsTransaction) await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
     }
 
     public async Task<ExpirySweepResult> ExpireDueReservationsAsync(
@@ -212,8 +239,11 @@ public sealed class StockStore(SouqSmartDbContext db) : IStockStore
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var ownsTransaction = db.Database.CurrentTransaction is null;
+        var transaction = db.Database.CurrentTransaction ?? await db.Database.BeginTransactionAsync(cancellationToken);
 
+        try
+        {
         var claimed = await db.Database.ExecuteSqlInterpolatedAsync(
             $"""
              UPDATE inventory_reservations
@@ -224,7 +254,7 @@ public sealed class StockStore(SouqSmartDbContext db) : IStockStore
 
         if (claimed != 1)
         {
-            await transaction.RollbackAsync(cancellationToken);
+            if (ownsTransaction) await transaction.RollbackAsync(cancellationToken);
             return false;
         }
 
@@ -267,9 +297,15 @@ public sealed class StockStore(SouqSmartDbContext db) : IStockStore
             "InventoryReservation"));
 
         await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        if (ownsTransaction) await transaction.CommitAsync(cancellationToken);
 
         return true;
+        }
+        catch
+        {
+            if (ownsTransaction) await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
     }
 
     public async Task<int?> TryRecordStockAsync(
@@ -288,8 +324,11 @@ public sealed class StockStore(SouqSmartDbContext db) : IStockStore
             return null;
         }
 
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var ownsTransaction = db.Database.CurrentTransaction is null;
+        var transaction = db.Database.CurrentTransaction ?? await db.Database.BeginTransactionAsync(cancellationToken);
 
+        try
+        {
         // RACE-11 and INV-16 in one predicate: the result can never be negative or below reserved.
         var updated = await db.Database.ExecuteSqlInterpolatedAsync(
             $"""
@@ -303,7 +342,7 @@ public sealed class StockStore(SouqSmartDbContext db) : IStockStore
 
         if (updated != 1)
         {
-            await transaction.RollbackAsync(cancellationToken);
+            if (ownsTransaction) await transaction.RollbackAsync(cancellationToken);
             return null;
         }
 
@@ -325,9 +364,15 @@ public sealed class StockStore(SouqSmartDbContext db) : IStockStore
             referenceType));
 
         await db.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        if (ownsTransaction) await transaction.CommitAsync(cancellationToken);
 
         return after;
+        }
+        catch
+        {
+            if (ownsTransaction) await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
     }
 
     private async Task<bool> ReleaseSql(Guid reservationId, DateTimeOffset now, CancellationToken cancellationToken)

@@ -6,6 +6,7 @@ using MediatR;
 using SouqSmart.Application.Common.Abstractions;
 using SouqSmart.Application.Common.Authorization;
 using SouqSmart.Application.Common.Models;
+using SouqSmart.Application.Features.Catalog;
 using SouqSmart.Domain.Entities;
 using SouqSmart.Domain.Exceptions;
 using SouqSmart.Domain.Localization;
@@ -57,6 +58,7 @@ public sealed class ListWishlistValidator : AbstractValidator<ListWishlistQuery>
 
 public sealed class ListWishlistHandler(
     IWishlistStore wishlist,
+    ICatalogStore catalog,
     ICallerContextAccessor callers) : IRequestHandler<ListWishlistQuery, CursorPage<WishlistItemDto>>
 {
     public async Task<CursorPage<WishlistItemDto>> Handle(
@@ -82,29 +84,42 @@ public sealed class ListWishlistHandler(
             ? WishlistCursor.Encode(page[^1].Item.CreatedAt, page[^1].Item.Id)
             : null;
 
-        return new CursorPage<WishlistItemDto>(page.Select(ToDto).ToArray(), next, limit);
+        var dtos = new List<WishlistItemDto>();
+        foreach (var row in page)
+        {
+            dtos.Add(await ToDto(row, catalog, cancellationToken));
+        }
+        return new CursorPage<WishlistItemDto>(dtos.ToArray(), next, limit);
     }
 
-    internal static WishlistItemDto ToDto(WishlistRow row) => new(
-        row.Item.Id,
-        row.Product.Id,
-        row.Product.Slug,
-        row.Product.NameAr,
-        row.Product.NameEn,
-        row.Variant.Id,
-        row.Variant.Sku,
-        row.Variant.NameAr,
-        row.Variant.NameEn,
-        row.Item.PriceWhenAdded is { } saved
-            ? new Catalog.MoneyDto(saved, row.Item.Currency)
-            : null,
-        row.CurrentPrice is { } current
-            ? new Catalog.MoneyDto(current, row.Item.Currency)
-            : null,
-        row.Item.PriceWhenAdded is { } was && row.CurrentPrice is { } now && now < was,
-        Math.Max(0, row.Available),
-        row.Available > 0,
-        row.Item.CreatedAt);
+    internal static async Task<WishlistItemDto> ToDto(WishlistRow row, ICatalogStore catalog, CancellationToken cancellationToken)
+    {
+        var cardRow = await catalog.FindPublishedProductAsync(row.Product.Id.ToString(), cancellationToken);
+        var productCard = cardRow is null
+            ? new ProductCardDto(row.Product.Id, row.Product.Slug, row.Product.NameAr, row.Product.NameEn, null, new CategoryRefDto(row.Product.CategoryId, string.Empty, string.Empty, string.Empty), null, null, null, "EGP", false, new RatingDto(row.Product.RatingAverage, row.Product.RatingCount), [], 0)
+            : cardRow.ToCard();
+        return new WishlistItemDto(
+            row.Item.Id,
+            row.Product.Id,
+            row.Product.Slug,
+            row.Product.NameAr,
+            row.Product.NameEn,
+            row.Variant.Id,
+            row.Variant.Sku,
+            row.Variant.NameAr,
+            row.Variant.NameEn,
+            productCard,
+            row.Item.PriceWhenAdded is { } saved
+                ? new Catalog.MoneyDto(saved, row.Item.Currency)
+                : null,
+            row.CurrentPrice is { } current
+                ? new Catalog.MoneyDto(current, row.Item.Currency)
+                : null,
+            row.Item.PriceWhenAdded is { } was && row.CurrentPrice is { } now && now < was,
+            Math.Max(0, row.Available),
+            row.Available > 0,
+            row.Item.CreatedAt);
+    }
 }
 
 /// <summary>`POST /wishlist/items` — one row per user and variant; a repeat returns the saved row.</summary>
@@ -124,6 +139,7 @@ public sealed class AddWishlistItemValidator : AbstractValidator<AddWishlistItem
 
 public sealed class AddWishlistItemHandler(
     IWishlistStore wishlist,
+    ICatalogStore catalog,
     ICallerContextAccessor callers,
     TimeProvider clock) : IRequestHandler<AddWishlistItemCommand, AddWishlistItemResult>
 {
@@ -151,9 +167,9 @@ public sealed class AddWishlistItemHandler(
 
         if (existing is not null)
         {
-            var existingRow = await wishlist.FindRowAsync(userId, existing.Id, cancellationToken)
-                ?? throw new NotFoundException();
-            return new AddWishlistItemResult(ListWishlistHandler.ToDto(existingRow), false);
+                    var existingRow = await wishlist.FindRowAsync(userId, existing.Id, cancellationToken)
+            ?? throw new NotFoundException();
+            return new AddWishlistItemResult(await ListWishlistHandler.ToDto(existingRow, catalog, cancellationToken), false);
         }
 
         var price = await wishlist.CheapestActivePriceAsync(variant.Id, cancellationToken);
@@ -164,7 +180,7 @@ public sealed class AddWishlistItemHandler(
         var saved = await wishlist.FindRowAsync(userId, item.Id, cancellationToken)
             ?? throw new NotFoundException();
 
-        return new AddWishlistItemResult(ListWishlistHandler.ToDto(saved), true);
+        return new AddWishlistItemResult(await ListWishlistHandler.ToDto(saved, catalog, cancellationToken), true);
     }
 }
 

@@ -62,6 +62,19 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
         "wishlist_items",
         "coupons",
         "coupon_usages",
+        "orders",
+        "vendor_orders",
+        "order_items",
+        "order_status_history",
+        "payment_groups",
+        "payments",
+        "idempotency_records",
+        "shipments",
+        "shipping_rates",
+        "financial_transactions",
+        "settlements",
+        "refunds",
+        "invoices",
     ];
 
     private static readonly string[] ExpectedRoutes =
@@ -150,6 +163,30 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
         "api/v1/wishlist",
         "api/v1/wishlist/items",
         "api/v1/wishlist/items/{itemId:guid}",
+        "api/v1/checkout/validate",
+        "api/v1/checkout/shipping-options",
+        "api/v1/checkout/confirm",
+        "api/v1/orders",
+        "api/v1/orders/{id:guid}",
+        "api/v1/orders/{id:guid}/cancel",
+        "api/v1/orders/{id:guid}/tracking",
+        "api/v1/vendor/orders",
+        "api/v1/vendor/orders/{id:guid}",
+        "api/v1/vendor/orders/{id:guid}/status",
+        "api/v1/shipping/areas",
+        "api/v1/shipments/{id:guid}/tracking",
+        "api/v1/payments",
+        "api/v1/payments/{id:guid}",
+        "api/v1/payments/{id:guid}/retry",
+        "api/v1/payments/{id:guid}/transfer-proof",
+        "api/v1/webhooks/payments/{provider}",
+        "api/v1/orders/{id:guid}/invoices",
+        "api/v1/vendor/settlements",
+        "api/v1/vendor/transactions",
+        "api/v1/admin/payments",
+        "api/v1/admin/payments/{id:guid}/confirm",
+        "api/v1/admin/settlements",
+        "api/v1/admin/settlements",
     ];
 
     private readonly S1TestHost _host;
@@ -157,7 +194,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
     public SchemaAndRoutesTests(S1TestHost host) => _host = host;
 
     [Fact]
-    public void Model_has_exactly_the_forty_five_shipped_tables()
+    public void Model_has_exactly_the_fifty_eight_shipped_tables()
     {
         using var db = CreateContext();
         var tables = db.Model.GetEntityTypes().Select(type => type.GetTableName()).OfType<string>().ToArray();
@@ -202,7 +239,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
     }
 
     [Fact]
-    public void Host_serves_exactly_the_eighty_four_shipped_routes()
+    public void Host_serves_exactly_the_hundred_and_eight_shipped_routes()
     {
         var endpoints = _host.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()
@@ -217,6 +254,8 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
                             || route.StartsWith("api/v1/admin/products", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/admin/brand-requests", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/admin/category-requests", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/admin/payments", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/admin/settlements", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/compatibility", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/files", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/products", StringComparison.Ordinal)
@@ -224,10 +263,16 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
                             || route.StartsWith("api/v1/brands", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/search", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/cart", StringComparison.Ordinal)
-                            || route.StartsWith("api/v1/wishlist", StringComparison.Ordinal))
+                            || route.StartsWith("api/v1/wishlist", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/checkout", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/orders", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/shipping", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/shipments", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/payments", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/webhooks", StringComparison.Ordinal))
             .ToArray();
 
-        endpoints.Should().HaveCount(84);
+        endpoints.Should().HaveCount(108);
         endpoints.Should().BeEquivalentTo(ExpectedRoutes);
     }
 
@@ -240,13 +285,9 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
             .OfType<string>()
             .ToArray();
 
-        // S5 serves offers, inventory and reservations; S6+'s order and checkout routes must not appear.
-        routes.Should().NotContain(route => route.StartsWith("api/v1/orders", StringComparison.Ordinal));
-        routes.Should().NotContain(route => route.StartsWith("api/v1/checkout", StringComparison.Ordinal));
+        // S8 serves payments, webhooks and finance; later slices must not appear.
         routes.Should().NotContain(route => route.StartsWith("api/v1/quotations", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/reviews", StringComparison.Ordinal));
-        routes.Should().NotContain(route => route.StartsWith("api/v1/payments", StringComparison.Ordinal));
-        routes.Should().NotContain(route => route.StartsWith("api/v1/webhooks", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/payouts", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/admin/categories", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/admin/compatibility-rules", StringComparison.Ordinal));

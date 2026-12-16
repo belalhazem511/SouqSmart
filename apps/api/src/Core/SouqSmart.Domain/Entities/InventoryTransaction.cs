@@ -25,6 +25,10 @@ public sealed class InventoryTransaction : AuditableEntity
     /// <summary>On-hand after the operation — what the reconciliation query checks.</summary>
     public int QuantityAfter { get; private set; }
 
+    /// <summary>Units freed by a `Release` row (S7). Null for legacy rows written before S7;
+    /// zero for every other row type written after S7.</summary>
+    public int? QuantityReleased { get; private set; }
+
     public string? ReferenceType { get; private set; }
 
     public Guid? ReferenceId { get; private set; }
@@ -125,6 +129,7 @@ public sealed class InventoryTransaction : AuditableEntity
             _ => quantity,
         },
         QuantityAfter = quantityAfter,
+        QuantityReleased = type == InventoryTransactionType.Release ? quantity : 0,
         ReferenceType = referenceType ?? (type is InventoryTransactionType.Reservation
             or InventoryTransactionType.Release or InventoryTransactionType.Sale
             ? "InventoryReservation"

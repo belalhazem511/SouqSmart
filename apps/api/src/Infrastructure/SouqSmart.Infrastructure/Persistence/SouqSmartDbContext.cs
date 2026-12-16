@@ -91,6 +91,21 @@ public class SouqSmartDbContext(DbContextOptions<SouqSmartDbContext> options) : 
     // S6 — Shopping.
     public DbSet<Cart> Carts => Set<Cart>();
 
+    // S7 — Orders, payments and fulfilment.
+    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<VendorOrder> VendorOrders => Set<VendorOrder>();
+    public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<OrderStatusHistory> OrderStatusHistories => Set<OrderStatusHistory>();
+    public DbSet<PaymentGroup> PaymentGroups => Set<PaymentGroup>();
+    public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
+    public DbSet<Shipment> Shipments => Set<Shipment>();
+    public DbSet<ShippingRate> ShippingRates => Set<ShippingRate>();
+    public DbSet<FinancialTransaction> FinancialTransactions => Set<FinancialTransaction>();
+    public DbSet<Settlement> Settlements => Set<Settlement>();
+    public DbSet<Refund> Refunds => Set<Refund>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+
     public DbSet<CartItem> CartItems => Set<CartItem>();
 
     public DbSet<WishlistItem> WishlistItems => Set<WishlistItem>();
