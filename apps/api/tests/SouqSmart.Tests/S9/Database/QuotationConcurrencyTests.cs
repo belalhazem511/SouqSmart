@@ -697,6 +697,34 @@ public sealed class QuotationConcurrencyTests(PostgresFixture fixture)
         inventoryB.QuantityReserved.Should().Be(0);
     }
 
+    [Fact]
+    public async Task Proof_an_offer_line_without_a_variant_inherits_the_request_item_variant_and_reserves_stock()
+    {
+        var world = await SeedWorldAsync(2);
+        var stock = await SeedVariantOfferAsync(world.Companies[0].CompanyId, stock: 5, price: 25m);
+        var request = await CreateRequestAsync(world, variantId: stock.VariantId);
+        await SubmitAsync(world, request.RequestId);
+
+        // The vendor prices the item without naming the variant: it inherits the variant the
+        // customer asked for, so an accept reserves that stock (not a description-only line).
+        var offer = await CreateOfferAsync(world, 0, request.RequestId, request.ItemId, 90m);
+        await using (var db = fixture.CreateContext())
+        {
+            var line = await db.QuotationOfferItems.AsNoTracking().SingleAsync(row => row.QuotationOfferId == offer.Id);
+            line.ProductVariantId.Should().Be(stock.VariantId);
+        }
+
+        var accepted = await AcceptAsync(world, request.RequestId, offer.Id, 1, offer.Total.Amount, "inherit-variant");
+        accepted.Ok.Should().BeTrue();
+
+        await using var check = fixture.CreateContext();
+        var item = await check.OrderItems.AsNoTracking().SingleAsync(row => row.OrderId == accepted.Body!.OrderId);
+        item.ProductVariantId.Should().Be(stock.VariantId);
+        item.UnitPrice.Should().Be(90m);
+        (await check.InventoryReservations.AsNoTracking()
+            .CountAsync(row => row.SellerOfferId == stock.OfferId && row.Quantity == 1)).Should().Be(1);
+    }
+
     // -----------------------------------------------------------------------------------------
     // Harness
     // -----------------------------------------------------------------------------------------

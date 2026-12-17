@@ -85,19 +85,22 @@ internal static class QuotationOfferRules
                 throw new BusinessRuleException(ErrorCodes.ValidationError);
             }
 
-            if (input.ProductVariantId is { } variantId
-                && !await store.VariantExistsAsync(variantId, cancellationToken))
+            if (input.ProductVariantId is { } explicitVariant
+                && !await store.VariantExistsAsync(explicitVariant, cancellationToken))
             {
                 throw new BusinessRuleException(ErrorCodes.ValidationError);
             }
 
+            // An offer line that does not name a variant inherits the variant of the request item it
+            // prices, so accepting it reserves that stock instead of turning the line into a service.
+            var variantId = input.ProductVariantId ?? requested.ProductVariantId;
             var descriptionAr = string.IsNullOrWhiteSpace(input.DescriptionAr) ? requested.DescriptionAr : input.DescriptionAr;
             var descriptionEn = string.IsNullOrWhiteSpace(input.DescriptionEn) ? requested.DescriptionEn : input.DescriptionEn;
 
             result.Add(QuotationOfferItem.Create(
                 offerId,
                 quotationItemId,
-                input.ProductVariantId,
+                variantId,
                 descriptionAr,
                 descriptionEn,
                 input.Quantity,

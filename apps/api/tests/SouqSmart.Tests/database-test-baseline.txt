@@ -15,4 +15,4 @@
 # S8 = 7 (one capture out of twenty, one payment out of twenty initiations, webhook replay and a
 # late capture, paid/expired payment windows, the retention job, the settlement formula and the
 # refund cap), S9 = 16 (13 original proofs + slow-clock accept, fast-clock expiry, price integrity after accept, PA-22 assignment idempotency/audit/expired).
-103
+104
