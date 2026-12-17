@@ -23,6 +23,36 @@ public sealed class RowLevelSecurityTests(PostgresFixture fixture)
         ORDER BY c.relname
         """;
 
+    /// <summary>
+    /// Public-schema functions that PUBLIC, anon or authenticated may execute. PostgreSQL grants
+    /// EXECUTE to PUBLIC on new functions, and PostgREST exposes them as RPC endpoints. Empty is the
+    /// only acceptable answer.
+    /// </summary>
+    private const string ExecutablePublicFunctions =
+        """
+        SELECT p.proname AS "Value"
+        FROM pg_proc p
+        JOIN pg_namespace n ON n.oid = p.pronamespace
+        CROSS JOIN LATERAL aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+        LEFT JOIN pg_roles r ON r.oid = a.grantee
+        WHERE n.nspname = 'public'
+          AND p.prokind = 'f'
+          AND a.privilege_type = 'EXECUTE'
+          AND (a.grantee = 0 OR r.rolname IN ('anon', 'authenticated'))
+        ORDER BY p.proname
+        """;
+
+    [Fact]
+    public async Task No_public_function_is_executable_by_public_anon_or_authenticated()
+    {
+        await using var db = fixture.CreateContext();
+
+        var exposed = await db.Database.SqlQueryRaw<string>(ExecutablePublicFunctions).ToListAsync();
+
+        exposed.Should().BeEmpty(
+            "PostgREST exposes public-schema functions as RPC, so only the API role may execute them");
+    }
+
     [Fact]
     public async Task Every_public_table_has_row_level_security_enabled()
     {

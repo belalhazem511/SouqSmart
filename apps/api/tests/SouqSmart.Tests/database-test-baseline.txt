@@ -6,7 +6,7 @@
 # *.Database.* namespace (S1/Database, S2/Database, ...) with their PostgresFixture; the gate
 # checks that every test in the report comes from such a class.
 #
-# Current: S1 = 15, S2 = 7, S3 = 7, S4 = 7, S5 = 22 (3 RLS guard + 11 stock store + 2 catalog price
+# Current: S1 = 15, S2 = 7, S3 = 7, S4 = 7, S5 = 23 (4 RLS guard incl. function execute + 11 stock store + 2 catalog price
 # + 2 write-response + 4 reservation expiry service), S6 = 7 (4 constraints and usage keys + 1 parallel
 # merge (RACE-16) + 1 real-handler response equality + 1 owner-scoped wishlist), S7 = 15
 # (checkout idempotency, cart single-conversion, last-unit race, coupon cap and per-user cap,
@@ -14,5 +14,5 @@
 # transition, response equality, the payment-window worker and its crash-mid-batch recovery),
 # S8 = 7 (one capture out of twenty, one payment out of twenty initiations, webhook replay and a
 # late capture, paid/expired payment windows, the retention job, the settlement formula and the
-# refund cap).
-87
+# refund cap), S9 = 16 (13 original proofs + slow-clock accept, fast-clock expiry, price integrity after accept, PA-22 assignment idempotency/audit/expired).
+105

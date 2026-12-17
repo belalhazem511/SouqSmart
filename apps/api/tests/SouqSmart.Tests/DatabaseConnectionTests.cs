@@ -106,6 +106,37 @@ public sealed class DatabaseConnectionTests
     }
 
     [Fact]
+    public void TransactionPooler_DisablesPoolResetBecausePgBouncerTransactionModeDoesNotRunDiscardAll()
+    {
+        var connection = Parse(
+            "postgresql://postgres.abcdefghijklmnop:pw@xyz.pooler.supabase.com:6543/postgres?sslmode=require");
+
+        connection.NoResetOnClose.Should().BeTrue(
+            "Npgsql sends DISCARD ALL when it reuses a pooled connection; the shared transaction pooler hangs on that reset");
+    }
+
+    [Fact]
+    public void PgbouncerParameter_OnAnotherPort_AlsoDisablesPoolReset()
+    {
+        Parse("postgresql://postgres.abcdefghijklmnop:pw@xyz.pooler.supabase.com:5432/postgres?pgbouncer=true")
+            .NoResetOnClose.Should().BeTrue();
+    }
+
+    [Fact]
+    public void SessionPooler_KeepsPoolResetEnabled()
+    {
+        Parse("postgresql://postgres.abcdefghijklmnop:pw@xyz.pooler.supabase.com:5432/postgres")
+            .NoResetOnClose.Should().BeFalse();
+    }
+
+    [Fact]
+    public void DirectConnection_KeepsPoolResetEnabled()
+    {
+        Parse("postgresql://postgres:pw@db.abcdefghijklmnop.supabase.co:5432/postgres")
+            .NoResetOnClose.Should().BeFalse();
+    }
+
+    [Fact]
     public void CustomPoolerRole_WithProjectRef_IsAccepted()
     {
         Parse("postgresql://app.abcdefghijklmnop:pw@xyz.pooler.supabase.com:5432/postgres")

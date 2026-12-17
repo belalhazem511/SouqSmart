@@ -219,9 +219,10 @@ public sealed class OrderItem : AuditableEntity
 
     public Guid OrderId { get; private set; }
     public Guid VendorOrderId { get; private set; }
-    public Guid SellerOfferId { get; private set; }
-    public Guid ProductId { get; private set; }
-    public Guid ProductVariantId { get; private set; }
+    /// <summary>Null for a quotation line that carries no catalog offer (service/description line).</summary>
+    public Guid? SellerOfferId { get; private set; }
+    public Guid? ProductId { get; private set; }
+    public Guid? ProductVariantId { get; private set; }
     public string ProductNameAr { get; private set; } = string.Empty;
     public string ProductNameEn { get; private set; } = string.Empty;
     public string VariantNameAr { get; private set; } = string.Empty;
@@ -243,9 +244,9 @@ public sealed class OrderItem : AuditableEntity
     public static OrderItem Create(
         Guid orderId,
         Guid vendorOrderId,
-        Guid sellerOfferId,
-        Guid productId,
-        Guid productVariantId,
+        Guid? sellerOfferId,
+        Guid? productId,
+        Guid? productVariantId,
         string productNameAr,
         string productNameEn,
         string variantNameAr,

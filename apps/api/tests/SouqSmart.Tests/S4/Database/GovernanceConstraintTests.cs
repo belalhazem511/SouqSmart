@@ -44,9 +44,9 @@ public sealed class GovernanceConstraintTests(PostgresFixture fixture)
             .SqlQuery<string>($"SELECT \"MigrationId\" AS \"Value\" FROM \"__EFMigrationsHistory\" ORDER BY \"MigrationId\"")
             .ToListAsync();
 
-        // One per slice: S1 (two), S2, S3, S4, the RLS hardening and S5.
-        applied.Should().HaveCount(11);
-        applied[^1].Should().EndWith("FinanceAndSettlements");
+        // One per slice: S1 (two), S2, S3, S4, the RLS hardening, S5, S6, S7 (two), S8, S9 and the function-privilege hardening.
+        applied.Should().HaveCount(13);
+        applied[^1].Should().EndWith("RevokePublicFunctionExecute");
     }
 
     [Fact]

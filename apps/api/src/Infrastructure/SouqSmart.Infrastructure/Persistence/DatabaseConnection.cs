@@ -197,6 +197,18 @@ public static class DatabaseConnection
             builder.SslMode = SslMode.Require;
         }
 
+        // Npgsql resets a reused pooled connection with DISCARD ALL. The shared Supabase
+        // transaction pooler (port 6543, or a URL marked pgbouncer=true) does not run that reset
+        // as a transaction: the first statement on a reused connection waits until it times out
+        // (observed on the hosted test project: /health/ready answered 503 after ~30 s).
+        // Npgsql's PgBouncer guidance is to disable the reset for transaction/statement pooling.
+        // The API keeps no session state on a connection: no SET, no temporary tables, and its
+        // advisory locks are transaction-scoped (pg_advisory_xact_lock).
+        if (port == TransactionPoolerPort || hasPgbouncer)
+        {
+            builder.NoResetOnClose = true;
+        }
+
         return new ParsedConnection(builder.ConnectionString, port, hasPgbouncer);
     }
 

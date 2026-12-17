@@ -100,4 +100,14 @@ public static class ErrorCodes
     public const string WebhookReplay = "WEBHOOK_REPLAY";
     public const string PdfNotAvailable = "PDF_NOT_AVAILABLE";
     public const string SettlementPeriodExists = "SETTLEMENT_PERIOD_EXISTS";
+
+    // Quotations (S9). Codes enter this list only with the slice that raises them.
+    public const string QuotationNotDraft = "QUOTATION_NOT_DRAFT";
+    public const string CompanyNotApproved = "COMPANY_NOT_APPROVED";
+    public const string OfferAlreadyAccepted = "OFFER_ALREADY_ACCEPTED";
+    public const string OfferNotLatest = "OFFER_NOT_LATEST";
+    public const string OfferValidityElapsed = "OFFER_VALIDITY_ELAPSED";
+    public const string QuotationExpired = "QUOTATION_EXPIRED";
+    public const string OfferAlreadyDecided = "OFFER_ALREADY_DECIDED";
+    public const string QuotationPdfTokenInvalid = "QUOTATION_PDF_TOKEN_INVALID";
 }

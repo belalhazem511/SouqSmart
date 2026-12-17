@@ -190,6 +190,14 @@ public class GlobalExceptionHandlingMiddleware(RequestDelegate next)
         [ErrorCodes.WebhookSignatureInvalid] = StatusCodes.Status401Unauthorized,
         [ErrorCodes.PdfNotAvailable] = StatusCodes.Status404NotFound,
         [ErrorCodes.SettlementPeriodExists] = StatusCodes.Status409Conflict,
+        [ErrorCodes.QuotationNotDraft] = StatusCodes.Status409Conflict,
+        [ErrorCodes.CompanyNotApproved] = StatusCodes.Status409Conflict,
+        [ErrorCodes.OfferAlreadyAccepted] = StatusCodes.Status409Conflict,
+        [ErrorCodes.OfferNotLatest] = StatusCodes.Status409Conflict,
+        [ErrorCodes.OfferValidityElapsed] = StatusCodes.Status409Conflict,
+        [ErrorCodes.QuotationExpired] = StatusCodes.Status409Conflict,
+        [ErrorCodes.OfferAlreadyDecided] = StatusCodes.Status409Conflict,
+        [ErrorCodes.QuotationPdfTokenInvalid] = StatusCodes.Status401Unauthorized,
     };
 
     private static int MapStatus(AppException exception) => exception switch

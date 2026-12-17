@@ -207,13 +207,11 @@ public sealed class ConfirmCheckoutHandler(
         var offerRows = await carts.LoadOfferRowsAsync(cartItems.Select(i => i.SellerOfferId).Distinct().ToArray(), cancellationToken);
         var byOffer = offerRows.ToDictionary(r => r.Offer.Id);
 
-        // Validate + reserve
-        var reservationIds = new List<Guid>();
+        // Validate and build the placed lines. Stock is reserved inside the shared placement service,
+        // in one global offer-id order, so opposite-order carts can never deadlock on inventory rows.
+        var lines = new List<OrderPlacementLine>();
         decimal subtotal = 0m;
-        var vendorGroups = new Dictionary<Guid, List<(CartItem Item, CartOfferRow Row)>>();
 
-        // Reserving in one global order (the offer id) gives every checkout the same lock order, so
-        // two carts with the same items in opposite order can never deadlock on the inventory rows.
         foreach (var item in cartItems.OrderBy(item => item.SellerOfferId))
         {
             if (!byOffer.TryGetValue(item.SellerOfferId, out var row)) throw new BusinessRuleException(ErrorCodes.CartItemUnavailable);
@@ -226,32 +224,28 @@ public sealed class ConfirmCheckoutHandler(
                 throw new BusinessRuleException(ErrorCodes.PriceChanged);
             }
 
-            // The hold has its own internal code for "the conditional update found fewer units".
-            // The checkout contract has one stock code (409 OUT_OF_STOCK), so a caller never learns
-            // which of the two paths lost the race: the read above, or the conditional update here.
-            ReservationDto reservation;
-            try
-            {
-                reservation = await mediator.Send(
-                    new ReserveStockCommand(row.Offer.Id, item.Quantity, item.Id.ToString(), null), cancellationToken);
-            }
-            catch (BusinessRuleException exception) when (exception.Code == ErrorCodes.InsufficientStock)
-            {
-                throw new BusinessRuleException(ErrorCodes.OutOfStock);
-            }
-
-            reservationIds.Add(reservation.Id);
-
             var lineTotal = Math.Round(row.Offer.Price * item.Quantity, 2, MidpointRounding.AwayFromZero);
             subtotal += lineTotal;
-            if (!vendorGroups.TryGetValue(row.Company.Id, out var list))
-            {
-                list = new List<(CartItem, CartOfferRow)>();
-                vendorGroups[row.Company.Id] = list;
-            }
-            list.Add((item, row));
+            lines.Add(new OrderPlacementLine(
+                row.Company.Id,
+                row.Offer.Id,
+                row.Offer.Id,
+                row.Product.Id,
+                row.Variant.Id,
+                row.Variant.NameAr,
+                row.Variant.NameEn,
+                row.Variant.NameAr,
+                row.Variant.NameEn,
+                row.Variant.Sku,
+                row.Offer.Price,
+                item.Quantity,
+                0m,
+                lineTotal,
+                "EGP",
+                item.Id.ToString()));
         }
 
+        var reservationIds = await OrderPlacement.ReserveAsync(mediator, lines, cancellationToken);
         faultInjector.ThrowIfRequested("after-reserve");
 
         // Coupon
@@ -297,133 +291,49 @@ public sealed class ConfirmCheckoutHandler(
             if (affected == 0) throw new BusinessRuleException(ErrorCodes.CouponExhausted);
         }
 
-        // Create order number
-        var orderNumber = "SS-" + now.Year + "-" + await orders.NextSequenceAsync("order_numbers", cancellationToken);
-
-        // Create vendor orders
-        var vendorOrders = new List<VendorOrder>();
-        var orderItems = new List<OrderItem>();
-        var history = new List<OrderStatusHistory>();
+        var customerProfile = await identity.FindCustomerProfileAsync(caller.UserId, cancellationToken)
+            ?? throw new BusinessRuleException(ErrorCodes.NotFound);
 
         var addressSnapshot = request.AddressId.HasValue ? JsonSerializer.Serialize(new { addressId = request.AddressId }) : "{}";
 
-        var order = Order.Create(
-            orderNumber,
-            caller.UserId,
-            (await identity.FindCustomerProfileAsync(caller.UserId, cancellationToken)
-                ?? throw new BusinessRuleException(ErrorCodes.NotFound)).Id,
-            "EGP",
-            subtotal,
-            discount,
-            0m,
-            0m,
-            grandTotal,
-            couponId,
-            couponCode,
-            addressSnapshot,
-            null,
-            request.Notes,
-            record.Id,
-            now);
-
-        await orders.AddAsync(order, cancellationToken);
-
-        foreach (var (companyId, lines) in vendorGroups)
-        {
-            var vendorSubtotal = lines.Sum(l => Math.Round(l.Row.Offer.Price * l.Item.Quantity, 2, MidpointRounding.AwayFromZero));
-            var vendorDiscount = 0m; // simplified
-            var voNumber = orderNumber + "-V" + (vendorOrders.Count + 1).ToString("D2");
-            var vo = VendorOrder.Create(
-                order.Id,
-                companyId,
-                voNumber,
+        var placed = await OrderPlacement.BuildAndSaveAsync(
+            orders,
+            mediator,
+            new OrderPlacementInput(
+                caller.UserId,
+                customerProfile.Id,
                 "EGP",
-                vendorSubtotal,
-                vendorDiscount,
+                lines,
+                subtotal,
+                discount,
                 0m,
                 0m,
-                0m,
-                vendorSubtotal - vendorDiscount,
-                vendorSubtotal - vendorDiscount,
-                now);
-            vendorOrders.Add(vo);
-
-            foreach (var (item, row) in lines)
-            {
-                var lineTotal = Math.Round(row.Offer.Price * item.Quantity, 2, MidpointRounding.AwayFromZero);
-                var oi = OrderItem.Create(
-                    order.Id,
-                    vo.Id,
-                    row.Offer.Id,
-                    row.Product.Id,
-                    row.Variant.Id,
-                    row.Variant.NameAr,
-                    row.Variant.NameEn,
-                    row.Variant.NameAr,
-                    row.Variant.NameEn,
-                    row.Variant.Sku,
-                    "{}",
-                    row.Offer.Price,
-                    item.Quantity,
-                    0m,
-                    null,
-                    0m,
-                    null,
-                    0m,
-                    lineTotal,
-                    "EGP");
-                orderItems.Add(oi);
-            }
-        }
-
-        await orders.AddRangeAsync(vendorOrders, orderItems, history, cancellationToken);
-
-        // Payment group + payment
-        var groupNumber = "PG-" + orderNumber;
-        var paymentGroup = PaymentGroup.Create(groupNumber, order.Id, grandTotal, "EGP", now);
-        await orders.AddPaymentGroupAsync(paymentGroup, cancellationToken);
-
-        var method = Enum.Parse<PaymentMethod>(request.PaymentMethod, true);
-        var payment = Payment.Create(paymentGroup.Id, method, grandTotal, "EGP", now);
-        await orders.AddPaymentAsync(payment, cancellationToken);
-
-        // Coupon usage
-        if (coupon is not null && couponId.HasValue)
-        {
-            var usage = CouponUsage.Create(coupon.Id, caller.UserId, order.Id, discount, now);
-            await orders.AddCouponUsageAsync(usage, cancellationToken);
-        }
-
-        // Confirm reservations. A hold that expired while this checkout ran returns false: the
-        // units are already back on sale, so the whole checkout rolls back (no order, no stock).
-        foreach (var rid in reservationIds)
-        {
-            if (!await mediator.Send(new ConfirmStockReservationCommand(rid), cancellationToken))
-            {
-                throw new BusinessRuleException(ErrorCodes.Conflict);
-            }
-        }
-
-        // History
-        history.Add(OrderStatusHistory.ForOrder(order.Id, "PendingPayment", "PendingPayment", caller.UserId, null, now));
-        foreach (var vo in vendorOrders)
-        {
-            history.Add(OrderStatusHistory.ForVendorOrder(vo.Id, "PendingPayment", "PendingPayment", caller.UserId, null, now));
-        }
-
-        await orders.SaveChangesAsync(cancellationToken);
+                grandTotal,
+                couponId,
+                couponCode,
+                coupon,
+                addressSnapshot,
+                null,
+                request.Notes,
+                record.Id,
+                Enum.Parse<PaymentMethod>(request.PaymentMethod, true),
+                caller.UserId,
+                RecordInitialHistory: false,
+                now),
+            reservationIds,
+            cancellationToken);
 
         // Complete idempotency
         var response = new CheckoutConfirmationDto(
-            order.Id,
-            order.OrderNumber,
-            order.Status.ToString(),
+            placed.Order.Id,
+            placed.Order.OrderNumber,
+            placed.Order.Status.ToString(),
             grandTotal,
-            paymentGroup.Id,
+            placed.PaymentGroup.Id,
             now.AddMinutes(15),
-            vendorOrders.Select(v => new VendorOrderSummaryDto(v.Id, v.VendorOrderNumber, v.CompanyId, v.Status.ToString(), v.Subtotal, v.CommissionTotal, v.VendorPayableTotal, v.ShippedAt, v.DeliveredAt)).ToArray());
+            placed.VendorOrders.Select(v => new VendorOrderSummaryDto(v.Id, v.VendorOrderNumber, v.CompanyId, v.Status.ToString(), v.Subtotal, v.CommissionTotal, v.VendorPayableTotal, v.ShippedAt, v.DeliveredAt)).ToArray());
 
-        record.Complete(201, JsonSerializer.Serialize(response), "Order", order.Id, now);
+        record.Complete(201, JsonSerializer.Serialize(response), "Order", placed.Order.Id, now);
         await orders.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 

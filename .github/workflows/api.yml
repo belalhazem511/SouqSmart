@@ -121,10 +121,10 @@ jobs:
 
           echo "baseline=$expected total=${total:-0} executed=${executed:-0} passed=${passed:-0} failed=${failed:-0} database-classes=$database_classes"
 
-          test "${total:-0}" -ge "$expected" || { echo "::error::Expected at least $expected database tests, the report has ${total:-0}."; exit 1; }
-          test "${executed:-0}" -ge "$expected" || { echo "::error::Only ${executed:-0} of the expected $expected database tests executed (the rest were skipped)."; exit 1; }
+          test "${total:-0}" -eq "$expected" || { echo "::error::Expected exactly $expected database tests, the report has ${total:-0}."; exit 1; }
+          test "${executed:-0}" -eq "$expected" || { echo "::error::Expected exactly $expected database tests to execute, ${executed:-0} ran."; exit 1; }
           test "${failed:-0}" -eq 0 || { echo "::error::${failed} database tests failed."; exit 1; }
-          test "$database_classes" -ge "${total:-0}" || { echo "::error::Only $database_classes of ${total:-0} tests come from a *.Database test class; the Database category did not select the expected suite."; exit 1; }
+          test "$database_classes" -eq "${total:-0}" || { echo "::error::$database_classes of ${total:-0} tests come from a *.Database test class; the Database category did not select the expected suite."; exit 1; }
 
       - name: Unit and integration tests
         run: >

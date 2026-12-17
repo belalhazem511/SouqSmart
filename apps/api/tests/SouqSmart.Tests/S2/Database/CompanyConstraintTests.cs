@@ -50,10 +50,10 @@ public sealed class CompanyConstraintTests(PostgresFixture fixture)
             .SqlQuery<string>($"SELECT \"MigrationId\" AS \"Value\" FROM \"__EFMigrationsHistory\" ORDER BY \"MigrationId\"")
             .ToListAsync();
 
-        // One migration per slice: S1 (two, both assigned to S1), S2, S3, S4, the RLS hardening and S5.
-        applied.Should().HaveCount(11);
+        // One migration per slice: S1 (two, both assigned to S1), S2, S3, S4, the RLS hardening, S5, S6, S7 (two), S8, S9 and the function-privilege hardening.
+        applied.Should().HaveCount(13);
         applied.Should().Contain(migration => migration.EndsWith("CompaniesAndMembership", StringComparison.Ordinal));
-        applied[^1].Should().EndWith("FinanceAndSettlements");
+        applied[^1].Should().EndWith("RevokePublicFunctionExecute");
     }
 
     [Fact]
