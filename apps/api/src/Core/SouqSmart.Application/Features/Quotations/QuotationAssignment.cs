@@ -15,8 +15,7 @@ public sealed record AssignQuotationCommand(Guid Id, IReadOnlyList<Guid>? Compan
 
 public sealed class AssignQuotationHandler(
     IQuotationStore store,
-    ICallerContextAccessor callers,
-    TimeProvider clock) : IRequestHandler<AssignQuotationCommand, QuotationDetailDto>
+    ICallerContextAccessor callers) : IRequestHandler<AssignQuotationCommand, QuotationDetailDto>
 {
     public async Task<QuotationDetailDto> Handle(AssignQuotationCommand request, CancellationToken cancellationToken)
     {
@@ -26,8 +25,8 @@ public sealed class AssignQuotationHandler(
         var companyIds = (request.CompanyIds ?? []).Distinct().ToArray();
         if (companyIds.Length == 0) throw new BusinessRuleException(ErrorCodes.ValidationError);
 
-        var now = clock.GetUtcNow();
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
+        var now = await store.GetTransactionNowAsync(cancellationToken);
 
         var row = await store.LockRequestAsync(request.Id, cancellationToken)
             ?? throw new NotFoundException(ErrorCodes.NotFound);
@@ -35,6 +34,13 @@ public sealed class AssignQuotationHandler(
         if (row.Status is not (QuotationRequestStatus.Submitted or QuotationRequestStatus.Open))
         {
             throw new BusinessRuleException(ErrorCodes.IllegalStateTransition);
+        }
+
+        // An assignment cannot be made to a quotation that is already past its expiry, even if the
+        // expiry sweep has not yet moved its status; the database clock decides.
+        if (now >= row.ExpiresAt)
+        {
+            throw new BusinessRuleException(ErrorCodes.QuotationExpired);
         }
 
         var existing = (await store.ListRecipientsAsync(row.Id, cancellationToken))

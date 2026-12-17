@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SouqSmart.Application.Common.Abstractions;
+using SouqSmart.Tests.S6;
 using SouqSmart.Tests.S8;
 
 namespace SouqSmart.Tests.S9;
@@ -14,7 +15,7 @@ public class S9TestHost : S8TestHost
 
     public InMemoryQuotationStore Quotations { get; }
 
-    public S9TestHost() => Quotations = new InMemoryQuotationStore(Companies, Catalog, Offers);
+    public S9TestHost() => Quotations = new InMemoryQuotationStore(Companies, Catalog, Offers, new TestTimeProvider(Clock));
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

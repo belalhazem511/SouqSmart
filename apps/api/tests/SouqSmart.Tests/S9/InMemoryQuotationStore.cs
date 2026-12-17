@@ -15,7 +15,8 @@ namespace SouqSmart.Tests.S9;
 public sealed class InMemoryQuotationStore(
     InMemoryCompanyStore companies,
     InMemoryCatalogStore catalog,
-    InMemoryOffersStore offers) : IQuotationStore
+    InMemoryOffersStore offers,
+    TimeProvider clock) : IQuotationStore
 {
     private readonly object gate = new();
     private readonly Dictionary<string, long> sequences = [];
@@ -34,6 +35,9 @@ public sealed class InMemoryQuotationStore(
 
     public Task<ITransactionScope> BeginTransactionAsync(CancellationToken cancellationToken) =>
         Task.FromResult<ITransactionScope>(new InMemoryTransactionScope());
+
+    public Task<DateTimeOffset> GetTransactionNowAsync(CancellationToken cancellationToken) =>
+        Task.FromResult(clock.GetUtcNow());
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 

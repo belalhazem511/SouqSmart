@@ -686,7 +686,7 @@ public sealed class CancelQuotationHandler(
         await store.DeclineOpenOffersAsync(row.Id, now, cancellationToken);
         await store.AddAuditAsync(
             AuditLog.Record("QuotationCancelled", nameof(QuotationRequest), row.Id.ToString(), now, caller.UserId,
-                data: request.Reason),
+                data: request.Reason is null ? null : System.Text.Json.JsonSerializer.Serialize(new { reason = request.Reason })),
             cancellationToken);
         await store.SaveChangesAsync(cancellationToken);
 

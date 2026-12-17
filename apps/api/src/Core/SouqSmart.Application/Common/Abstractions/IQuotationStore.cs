@@ -30,6 +30,13 @@ public sealed record QuotationVariantRow(
 public interface IQuotationStore
 {
     Task<ITransactionScope> BeginTransactionAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The database clock inside the current transaction (PostgreSQL <c>now()</c>, fixed at transaction
+    /// start). Accept, expiry and assignment decisions use this, never the per-instance application
+    /// clock, so two API instances with skewed clocks cannot disagree about "expired".
+    /// </summary>
+    Task<DateTimeOffset> GetTransactionNowAsync(CancellationToken cancellationToken);
     Task SaveChangesAsync(CancellationToken cancellationToken);
     Task AddAuditAsync(AuditLog audit, CancellationToken cancellationToken);
     Task AddNotificationAsync(Notification notification, CancellationToken cancellationToken);

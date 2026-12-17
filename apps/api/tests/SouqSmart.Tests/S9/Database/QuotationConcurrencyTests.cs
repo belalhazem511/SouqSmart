@@ -259,22 +259,29 @@ public sealed class QuotationConcurrencyTests(PostgresFixture fixture)
     // -----------------------------------------------------------------------------------------
 
     [Fact]
-    public async Task Proof4_accept_versus_expiry_has_one_winner_and_the_state_machine_holds()
+    public async Task Proof4_a_slow_application_clock_cannot_accept_a_request_that_is_expired_by_database_time()
     {
         var world = await SeedWorldAsync(2);
         var request = await CreateRequestAsync(world);
-        await SubmitAsync(world, request.RequestId, expiresInDays: 1);
+        await SubmitAsync(world, request.RequestId);
         var offer = await CreateOfferAsync(world, 0, request.RequestId, request.ItemId, 120m);
-        var pastExpiry = Now.AddDays(2);
 
-        await using var provider = BuildWorkerProvider(pastExpiry);
+        // The database clock says the request expired one second ago.
+        await using (var db = fixture.CreateContext())
+        {
+            await db.Database.ExecuteSqlRawAsync(
+                "UPDATE quotation_requests SET expires_at = now() - interval '1 second' WHERE id = {0}", request.RequestId);
+        }
+
+        // An API instance whose application clock is a month behind races an expiry pass whose
+        // application clock is two months behind. Both decisions must use the database clock.
+        await using var provider = BuildWorkerProvider(Now.AddMonths(-2));
         var service = provider.GetRequiredService<QuotationExpiryService>();
-
         using var barrier = new Barrier(2);
         var acceptTask = Task.Run(async () =>
         {
             barrier.SignalAndWait();
-            return await AcceptAsync(world, request.RequestId, offer.Id, 1, offer.Total.Amount, "accept-vs-expiry", Now);
+            return await AcceptAsync(world, request.RequestId, offer.Id, 1, offer.Total.Amount, "skew-slow", Now.AddMonths(-1));
         });
         var expireTask = Task.Run(async () =>
         {
@@ -284,34 +291,142 @@ public sealed class QuotationConcurrencyTests(PostgresFixture fixture)
         await Task.WhenAll(acceptTask, expireTask);
         var accept = await acceptTask;
 
-        await using var db = fixture.CreateContext();
-        var row = await db.QuotationRequests.AsNoTracking().SingleAsync(candidate => candidate.Id == request.RequestId);
-        var orderCount = await db.Orders.CountAsync(order => order.CustomerUserId == world.CustomerUserId);
-        var acceptedCount = await db.QuotationOffers.AsNoTracking()
+        accept.Ok.Should().BeFalse("a slow application clock must not accept past the database expiry");
+        accept.Code.Should().Be(ErrorCodes.QuotationExpired);
+
+        await using var checkDb = fixture.CreateContext();
+        var row = await checkDb.QuotationRequests.AsNoTracking().SingleAsync(candidate => candidate.Id == request.RequestId);
+        row.Status.Should().Be(QuotationRequestStatus.Expired);
+        row.ConvertedOrderId.Should().BeNull();
+        (await checkDb.Orders.CountAsync(order => order.CustomerUserId == world.CustomerUserId)).Should().Be(0);
+        (await checkDb.QuotationOffers.AsNoTracking()
             .CountAsync(candidate => candidate.QuotationRequestId == request.RequestId
-                                     && candidate.Status == QuotationOfferStatus.Accepted);
+                                     && candidate.Status == QuotationOfferStatus.Accepted)).Should().Be(0);
 
-        if (accept.Ok)
+        var second = await service.RunOnceAsync(CancellationToken.None);
+        second.RequestsExpired.Should().Be(0, "the sweep is idempotent");
+    }
+
+    [Fact]
+    public async Task Proof4_a_fast_application_clock_cannot_expire_a_request_or_offer_that_is_still_valid_by_database_time()
+    {
+        var world = await SeedWorldAsync(2);
+        var request = await CreateRequestAsync(world);
+        await SubmitAsync(world, request.RequestId, expiresInDays: 10);
+        var offer = await CreateOfferAsync(world, 0, request.RequestId, request.ItemId, 120m);
+
+        // An API instance whose application clock is 30 days ahead runs the sweep: this request
+        // and its offer are still valid by database time, so they must not be expired.
+        await using var provider = BuildWorkerProvider(Now.AddDays(30));
+        var service = provider.GetRequiredService<QuotationExpiryService>();
+        _ = await service.RunOnceAsync(CancellationToken.None);
+
+        await using (var before = fixture.CreateContext())
         {
-            row.Status.Should().Be(QuotationRequestStatus.Converted);
-            orderCount.Should().Be(1);
-            acceptedCount.Should().Be(1);
-        }
-        else
-        {
-            row.Status.Should().Be(QuotationRequestStatus.Expired);
-            orderCount.Should().Be(0);
-            acceptedCount.Should().Be(0);
+            (await before.QuotationRequests.AsNoTracking().SingleAsync(row => row.Id == request.RequestId)).Status
+                .Should().Be(QuotationRequestStatus.OffersReceived, "a fast application clock must not expire early");
+            (await before.QuotationOffers.AsNoTracking().SingleAsync(row => row.Id == offer.Id)).Status
+                .Should().Be(QuotationOfferStatus.Submitted);
         }
 
-        // Never both: a Converted request means the expirer saw it converted, and an Expired
-        // request can never have an order or an accepted offer.
-        (row.Status == QuotationRequestStatus.Converted && row.ConvertedOrderId is null).Should().BeFalse();
-        if (row.Status != QuotationRequestStatus.Converted)
+        // An accept from the same fast-clock instance still works because the database clock decides.
+        var accepted = await AcceptAsync(world, request.RequestId, offer.Id, 1, offer.Total.Amount, "skew-fast", Now.AddDays(30));
+        accepted.Ok.Should().BeTrue();
+
+        await using var db = fixture.CreateContext();
+        (await db.QuotationRequests.AsNoTracking().SingleAsync(row => row.Id == request.RequestId)).Status
+            .Should().Be(QuotationRequestStatus.Converted);
+        (await db.Orders.CountAsync(order => order.CustomerUserId == world.CustomerUserId)).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Proof_a_the_order_keeps_the_accepted_quoted_prices_when_catalog_and_offer_rows_change_later()
+    {
+        var world = await SeedWorldAsync(2);
+        var stock = await SeedVariantOfferAsync(world.Companies[0].CompanyId, stock: 5, price: 25m);
+        var request = await CreateRequestAsync(world, variantId: stock.VariantId);
+        await SubmitAsync(world, request.RequestId);
+        var offer = await CreateOfferAsync(world, 0, request.RequestId, request.ItemId, 90m, variantId: stock.VariantId);
+
+        var accepted = await AcceptAsync(world, request.RequestId, offer.Id, 1, offer.Total.Amount, "price-integrity");
+        accepted.Ok.Should().BeTrue();
+
+        // After the accept, change the catalog price and the quotation offer rows directly.
+        await using (var db = fixture.CreateContext())
         {
-            (await AcceptAsync(world, request.RequestId, offer.Id, 1, offer.Total.Amount, "after-expiry", Now.AddDays(3)))
-                .Code.Should().Be(ErrorCodes.QuotationExpired, "no accept after expiry");
+            await db.Database.ExecuteSqlRawAsync("UPDATE seller_offers SET price = 999 WHERE id = {0}", stock.OfferId);
+            await db.Database.ExecuteSqlRawAsync(
+                "UPDATE quotation_offers SET total_amount = 999, subtotal = 999 WHERE id = {0}", offer.Id);
+            await db.Database.ExecuteSqlRawAsync(
+                "UPDATE quotation_offer_items SET unit_price = 999, line_total = 999 WHERE quotation_offer_id = {0}", offer.Id);
         }
+
+        await using var check = fixture.CreateContext();
+        var order = await check.Orders.AsNoTracking().SingleAsync(row => row.Id == accepted.Body!.OrderId);
+        order.GrandTotal.Should().Be(90m, "the order snapshot never reprices");
+        order.Subtotal.Should().Be(90m);
+        var item = await check.OrderItems.AsNoTracking().SingleAsync(row => row.OrderId == order.Id);
+        item.UnitPrice.Should().Be(90m);
+        item.LineTotal.Should().Be(90m);
+        var vendorOrder = await check.VendorOrders.AsNoTracking().SingleAsync(row => row.OrderId == order.Id);
+        vendorOrder.Subtotal.Should().Be(90m);
+    }
+
+    [Fact]
+    public async Task Proof_e_admin_assignment_is_idempotent_records_the_actor_and_refuses_closed_expired_and_accepted_requests()
+    {
+        var world = await SeedWorldAsync(2);
+        var adminId = Guid.NewGuid();
+        var companyA = world.Companies[0].CompanyId;
+        var companyB = world.Companies[1].CompanyId;
+
+        var open = await CreateRequestAsync(world);
+        await SubmitAsync(world, open.RequestId, companyIds: [companyA]);
+
+        var first = await AssignAsync(world, adminId, open.RequestId, [companyB]);
+        first.Ok.Should().BeTrue();
+        first.Body!.RecipientCount.Should().Be(2);
+        var second = await AssignAsync(world, adminId, open.RequestId, [companyA, companyB]);
+        second.Ok.Should().BeTrue("a duplicate assignment answers with the same detail");
+        second.Body!.RecipientCount.Should().Be(2);
+
+        await using (var db = fixture.CreateContext())
+        {
+            (await db.QuotationRecipients.AsNoTracking().CountAsync(row => row.QuotationRequestId == open.RequestId)).Should().Be(2);
+            var audits = await db.AuditLogs.AsNoTracking()
+                .Where(row => row.Action == "QuotationAssigned" && row.EntityId == open.RequestId.ToString()).ToListAsync();
+            audits.Should().NotBeEmpty();
+            audits.Should().OnlyContain(row => row.ActorUserId == adminId && row.CreatedAt > DateTimeOffset.MinValue);
+        }
+
+        // Expired by database time while the status is still Open: refused.
+        var expired = await CreateRequestAsync(world);
+        await SubmitAsync(world, expired.RequestId, companyIds: [companyA]);
+        await using (var db = fixture.CreateContext())
+        {
+            await db.Database.ExecuteSqlRawAsync(
+                "UPDATE quotation_requests SET expires_at = now() - interval '1 second' WHERE id = {0}", expired.RequestId);
+        }
+
+        (await AssignAsync(world, adminId, expired.RequestId, [companyB])).Code.Should().Be(ErrorCodes.QuotationExpired);
+
+        // Cancelled: refused.
+        var cancelled = await CreateRequestAsync(world);
+        await SubmitAsync(world, cancelled.RequestId, companyIds: [companyA]);
+        await using (var scope = BuildProvider(world.CustomerUserId, Now).CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IMediator>().Send(
+                new CancelQuotationCommand(cancelled.RequestId, "changed"));
+        }
+
+        (await AssignAsync(world, adminId, cancelled.RequestId, [companyB])).Code.Should().Be(ErrorCodes.IllegalStateTransition);
+
+        // Accepted (Converted): refused.
+        var accepted = await CreateRequestAsync(world);
+        await SubmitAsync(world, accepted.RequestId, companyIds: [companyA]);
+        var offer = await CreateOfferAsync(world, 0, accepted.RequestId, accepted.ItemId, 120m);
+        (await AcceptAsync(world, accepted.RequestId, offer.Id, 1, offer.Total.Amount, "accept-before-assign")).Ok.Should().BeTrue();
+        (await AssignAsync(world, adminId, accepted.RequestId, [companyB])).Code.Should().Be(ErrorCodes.IllegalStateTransition);
     }
 
     [Fact]
@@ -330,6 +445,14 @@ public sealed class QuotationConcurrencyTests(PostgresFixture fixture)
         var badRequest = await CreateRequestAsync(world);
         await SubmitAsync(world, badRequest.RequestId, expiresInDays: 1);
         var badOffer = await CreateOfferAsync(world, 0, badRequest.RequestId, badRequest.ItemId, 120m, validUntil: Now.AddDays(5));
+
+        // Make all three requests due by the database clock (the worker's clock is database time).
+        await using (var db = fixture.CreateContext())
+        {
+            await db.Database.ExecuteSqlRawAsync(
+                "UPDATE quotation_requests SET expires_at = now() - interval '1 minute' WHERE id = ANY({0})",
+                new[] { good[0].RequestId, good[1].RequestId, badRequest.RequestId });
+        }
 
         // A trigger makes exactly one due row fail its transition: the batch must log and continue.
         await using (var db = fixture.CreateContext())
@@ -748,6 +871,13 @@ public sealed class QuotationConcurrencyTests(PostgresFixture fixture)
             null,
             expiresInDays,
             null));
+
+        // Anchor the expiry window to database time so the tests never depend on the wall date.
+        await using var fix = fixture.CreateContext();
+        await fix.Database.ExecuteSqlRawAsync(
+            "UPDATE quotation_requests SET expires_at = now() + make_interval(days => {0}) WHERE id = {1}",
+            expiresInDays,
+            requestId);
     }
 
     private async Task<QuotationOfferDetailDto> CreateOfferAsync(
@@ -787,7 +917,28 @@ public sealed class QuotationConcurrencyTests(PostgresFixture fixture)
             "terms ar",
             "terms en",
             true));
+
+        // Keep the offer validity anchored to database time (the accept and expiry use it).
+        await using var fix = fixture.CreateContext();
+        await fix.Database.ExecuteSqlRawAsync(
+            "UPDATE quotation_offers SET valid_until = now() + interval '5 days' WHERE id = {0}", created.Detail.Id);
         return created.Detail;
+    }
+
+    private async Task<AssignAttempt> AssignAsync(World world, Guid adminUserId, Guid requestId, Guid[] companyIds)
+    {
+        await using var provider = BuildProvider(adminUserId, Now, null, RoleCodes.Admin);
+        try
+        {
+            await using var scope = provider.CreateAsyncScope();
+            var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+            var result = await mediator.Send(new AssignQuotationCommand(requestId, companyIds));
+            return new AssignAttempt(true, result, null);
+        }
+        catch (AppException exception)
+        {
+            return new AssignAttempt(false, null, exception.Code);
+        }
     }
 
     private async Task<WriteAttempt> ReviseAsync(
@@ -868,6 +1019,8 @@ public sealed class QuotationConcurrencyTests(PostgresFixture fixture)
     private sealed record AcceptAttempt(bool Ok, AcceptOfferResultDto? Body, string? Code, string? Error);
 
     private sealed record WriteAttempt(bool Ok, QuotationOfferDetailDto? Body, string? Code, string? Error);
+
+    private sealed record AssignAttempt(bool Ok, QuotationDetailDto? Body, string? Code);
 
     private static class StatusCodes
     {

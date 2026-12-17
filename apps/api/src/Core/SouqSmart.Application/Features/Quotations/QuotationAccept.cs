@@ -32,8 +32,7 @@ public sealed class AcceptOfferHandler(
     IIdentityStore identity,
     IAccountStore account,
     IMediator mediator,
-    ICallerContextAccessor callers,
-    TimeProvider clock) : IRequestHandler<AcceptOfferCommand, AcceptOfferResultDto>
+    ICallerContextAccessor callers) : IRequestHandler<AcceptOfferCommand, AcceptOfferResultDto>
 {
     private const string Scope = "quotation.accept";
 
@@ -46,7 +45,6 @@ public sealed class AcceptOfferHandler(
         if (!request.AcceptTerms) throw new BusinessRuleException(ErrorCodes.ValidationError);
         if (request.ExpectedTotalAmount is < 0m) throw new BusinessRuleException(ErrorCodes.ValidationError);
 
-        var now = clock.GetUtcNow();
         var keyHash = QuotationInputRules.HashKey(request.IdempotencyKey.Trim());
         var requestHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new
         {
@@ -59,6 +57,10 @@ public sealed class AcceptOfferHandler(
         })))).ToLowerInvariant();
 
         await using var transaction = await store.BeginTransactionAsync(cancellationToken);
+
+        // One time source for the whole decision: the database clock of this transaction. Skewed
+        // application clocks on two API instances cannot accept after expiry or expire early.
+        var now = await store.GetTransactionNowAsync(cancellationToken);
 
         // Same-key accepts serialize on the advisory lock: the first one converts and records its
         // response; every later one replays that stored response (or sees IN_PROGRESS while it runs).

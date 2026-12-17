@@ -71,7 +71,8 @@ public sealed class S9QuotationFlowHttpTests
         var vendorDetail = await vendorA.GetAsync($"/api/v1/vendor/quotation-requests/{requestId}");
         vendorDetail.StatusCode.Should().Be(HttpStatusCode.OK);
         var vendorDetailText = await S9Http.TextAsync(vendorDetail);
-        vendorDetailText.Should().NotContain("1 Secret Street").And.NotContain("secret note").And.NotContain("s9.customer@example.com");
+        vendorDetailText.Should().NotContain("1 Secret Street").And.NotContain("secret note")
+            .And.NotContain("s9.customer@example.com").And.NotContain("preferredContact").And.NotContain("\"phone\"");
 
         // Both vendors send offers.
         var validUntil = host.Clock.UtcNow.AddDays(5);
@@ -145,6 +146,20 @@ public sealed class S9QuotationFlowHttpTests
             acceptBody, customerCsrf, idempotencyKey: "another-key");
         second.StatusCode.Should().Be(HttpStatusCode.Conflict);
 
+        // An accepted quotation cannot be edited, resubmitted or cancelled.
+        var convertedGet = await customer.GetAsync($"/api/v1/quotations/{requestId}");
+        convertedGet.StatusCode.Should().Be(HttpStatusCode.OK);
+        var editAccepted = await S9Http.SendAsync(customer, HttpMethod.Patch, $"/api/v1/quotations/{requestId}",
+            new { description = "reopen" }, customerCsrf, ifMatch: S9Http.Etag(convertedGet));
+        editAccepted.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await S9Http.ErrorCodeAsync(editAccepted)).Should().Be("QUOTATION_NOT_DRAFT");
+        var submitAccepted = await S9Http.SendAsync(customer, HttpMethod.Post, $"/api/v1/quotations/{requestId}/submit",
+            new { companyIds = new[] { companyA.Id } }, customerCsrf);
+        submitAccepted.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var cancelAccepted = await S9Http.SendAsync(customer, HttpMethod.Post, $"/api/v1/quotations/{requestId}/cancel",
+            new { }, customerCsrf);
+        cancelAccepted.StatusCode.Should().Be(HttpStatusCode.Conflict);
+
         // PDF: link with session, stream with the signed token, tampered and expired fail, wrong owner 404.
         var linkResponse = await customer.GetAsync($"/api/v1/quotation-offers/{offerBv2}/pdf");
         linkResponse.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -158,7 +173,10 @@ public sealed class S9QuotationFlowHttpTests
         pdf.StatusCode.Should().Be(HttpStatusCode.OK);
         pdf.Content.Headers.ContentType!.MediaType.Should().Be("application/pdf");
         var pdfBytes = await pdf.Content.ReadAsByteArrayAsync();
-        Encoding.ASCII.GetString(pdfBytes).Should().StartWith("%PDF-1.4").And.Contain("NOT A TAX INVOICE");
+        var pdfText = Encoding.ASCII.GetString(pdfBytes);
+        pdfText.Should().StartWith("%PDF-1.4").And.Contain("NOT A TAX INVOICE").And.Contain("Total: 90.00 EGP");
+        pdfText.Should().NotContain("commission").And.NotContain("Commission").And.NotContain("Vendor Alpha")
+            .And.NotContain("s9.customer@example.com").And.NotContain("1 Secret Street").And.NotContain("s9.vendor");
 
         var tamperedUrl = url[..^2] + (url.EndsWith("AA") ? "BB" : "AA");
         var tampered = await anonymous.GetAsync(tamperedUrl);
@@ -228,6 +246,24 @@ public sealed class S9QuotationFlowHttpTests
         assigned.GetProperty("recipientCount").GetInt32().Should().Be(1);
         (await vendorB.GetAsync($"/api/v1/vendor/quotation-requests/{request3}")).StatusCode.Should().Be(HttpStatusCode.OK);
         (await vendorA.GetAsync($"/api/v1/vendor/quotation-requests/{request3}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        // A duplicate assignment answers consistently and leaves one recipient; the audit has an actor and a time.
+        var assignAgain = await S9Http.SendAsync(admin, HttpMethod.Post, $"/api/v1/admin/quotations/{request3}/assign",
+            new { companyIds = new[] { companyB.Id } }, adminCsrf);
+        assignAgain.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await S9Http.JsonAsync(assignAgain)).GetProperty("recipientCount").GetInt32().Should().Be(1);
+        host.Quotations.Recipients.Count(row => row.QuotationRequestId == request3).Should().Be(1);
+        var audit = host.Quotations.Audits.Where(row => row.Action == "QuotationAssigned" && row.EntityId == request3.ToString()).ToList();
+        audit.Should().NotBeEmpty();
+        audit.Should().OnlyContain(row => row.ActorUserId != null && row.CreatedAt != default);
+
+        // PA-22: an expired request whose status is still Submitted/Open cannot be assigned.
+        var (request4, _, _) = await S9Support.CreateRequestAsync(host, customer, customerCsrf, propertyType.Id, roomType.Id, category.Id);
+        host.Quotations.Requests.Single(row => row.Id == request4).Submit(host.Clock.UtcNow.AddMinutes(-1), host.Clock.UtcNow.AddMinutes(-5));
+        var expiredAssign = await S9Http.SendAsync(admin, HttpMethod.Post, $"/api/v1/admin/quotations/{request4}/assign",
+            new { companyIds = new[] { companyB.Id } }, adminCsrf);
+        expiredAssign.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await S9Http.ErrorCodeAsync(expiredAssign)).Should().Be("QUOTATION_EXPIRED");
     }
 
     [Fact]

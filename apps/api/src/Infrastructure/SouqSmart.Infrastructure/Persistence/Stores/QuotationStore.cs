@@ -14,6 +14,9 @@ public sealed class QuotationStore(SouqSmartDbContext db) : IQuotationStore
 {
     public Task<ITransactionScope> BeginTransactionAsync(CancellationToken cancellationToken) => BeginAsync(cancellationToken);
 
+    public async Task<DateTimeOffset> GetTransactionNowAsync(CancellationToken cancellationToken) =>
+        await db.Database.SqlQueryRaw<DateTimeOffset>("SELECT now() AS \"Value\"").SingleAsync(cancellationToken);
+
     private async Task<ITransactionScope> BeginAsync(CancellationToken cancellationToken)
     {
         var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
