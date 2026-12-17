@@ -5,10 +5,13 @@ hosted PostgreSQL provider; nothing in the data access stack is Supabase-specifi
 covers how `apps/api` turns `DATABASE_URL` and `DIRECT_URL` into an Npgsql connection string, which
 Supabase endpoint to use, how to prepare a hosted project, and how to troubleshoot it.
 
-**Verified on a disposable hosted Supabase test project, 2026-12-17** (PostgreSQL 17.12, empty
-`public` schema, 13 migrations applied from zero, API run through the transaction pooler). The
-verified checklist and the findings from that run are in the sections below. A fresh database test
-suite was **not** run on the hosted project, because that suite creates databases.
+**Test-project rehearsal completed on 2026-12-17.** On a disposable hosted Supabase test project
+(PostgreSQL 17.12, empty `public` schema), all 13 migrations were applied from zero and the API was
+run through the transaction pooler. The test data was then removed, leaving the schema and
+migration history in place. The sections below record what that rehearsal showed; they are not a
+description of the current state of any hosted project. A fresh database test suite was **not** run
+on the hosted project, because that suite creates databases. The cleanup steps are in
+`docs/database/production-apply-runbook.md`, section 11.
 
 ## Endpoints
 
@@ -74,8 +77,8 @@ npx --yes pnpm@12.26.0 db:migrate
 The scripts run `dotnet ef` from `apps/api` so the local tool manifest (`.config/dotnet-tools.json`)
 is found. The design-time factory loads `apps/api/.env` itself, so no shell export is needed.
 
-There are **13 migrations** (latest `20261217125509_RevokePublicFunctionExecute`). All 13 applied
-from zero on the hosted PostgreSQL 17.12 test project on 2026-12-17 with
+There are **13 migrations** (latest `20261217125509_RevokePublicFunctionExecute`). During the
+2026-12-17 rehearsal, all 13 were applied from zero on the hosted PostgreSQL 17.12 test project with
 `npx --yes pnpm@12.26.0 db:migrate` using `DIRECT_URL` (session pooler), exit 0.
 
 ## SSL
@@ -109,7 +112,7 @@ by the parser but encoding them is still recommended.
 
 - Default connect `Timeout` is **5 seconds**, so `/api/v1/health/ready` fails quickly when the
   database is unreachable. Raise it per URL with `connect_timeout=<seconds>`; a cold pooler or a
-  distant region may need 10–15. **Measured on 2026-12-17:** the first `/api/v1/health/ready` after
+  distant region may need 10–15. **Measured in the 2026-12-17 rehearsal:** the first `/api/v1/health/ready` after
   API start answered 200 in **840 ms** through the transaction pooler (well inside 5 s), and one
   probe connection attempt hit the 5 s connect timeout once before the next attempt succeeded.
   The measurement does not require raising the timeout; for production, `connect_timeout=10` is a
@@ -120,7 +123,7 @@ by the parser but encoding them is still recommended.
   prepared statements, and Npgsql does not pipeline by default either.
 - **Transaction pooler requires `No Reset On Close=true`.** Npgsql resets a reused pooled connection
   with `DISCARD ALL`; the shared transaction pooler does not execute that reset as a transaction, so
-  the first statement on a reused connection waits and times out. Observed on 2026-12-17: with the
+  the first statement on a reused connection waits and times out. Observed in the 2026-12-17 rehearsal: with the
   Npgsql default, `/api/v1/health/ready` answered 503 after ~32.8 s, and a direct Npgsql probe
   failed 2 of 3 queries plus the transaction with `NpgsqlException: Exception while reading from
   stream`. With the reset disabled, 10 of 10 probe queries and a transaction with
@@ -134,8 +137,8 @@ by the parser but encoding them is still recommended.
 - Do not use a transaction-pooled URL for migrations. Use `DIRECT_URL` on the session pooler or the
   direct endpoint.
 
-Measured warm latencies through the transaction pooler from the test machine (20 requests each,
-2026-12-17): `/api/v1/health` p50 2 ms / p95 4 ms; `/api/v1/health/ready` p50 77 ms / p95 87 ms;
+Warm latencies measured through the transaction pooler during the 2026-12-17 rehearsal from the test
+machine (20 requests each): `/api/v1/health` p50 2 ms / p95 4 ms; `/api/v1/health/ready` p50 77 ms / p95 87 ms;
 `GET /api/v1/products` p50 612 ms / p95 655 ms; `GET /api/v1/search?q=light` p50 1065 ms /
 p95 1090 ms. The database work itself is tens of milliseconds; the larger figures are network
 round trips to the hosted region.
@@ -159,7 +162,7 @@ catalog functions and the append-only trigger function) through PostgREST RPC. M
 `RevokePublicFunctionExecute` (2026-12-17) revokes `EXECUTE` from `PUBLIC`, `anon` and
 `authenticated` on all functions in `public`, and records the rule in the default privileges for
 future functions. After it, `has_function_privilege` for `anon` and `authenticated` is false for
-every public function and no `PUBLIC` grant remains; the tested query returned
+every public function and no `PUBLIC` grant remains; the rehearsal query returned
 `(none)` for tables, sequences and functions. Extension functions that live in the `extensions`
 schema (for example `pg_trgm` functions) keep PostgreSQL's default `PUBLIC` grant; that schema is
 not part of the Data API's exposed schemas (`public`, `graphql_public`) — confirm in the dashboard
@@ -189,7 +192,7 @@ zero and the database suite passed. The control run with `search_path = public` 
 `operator class "gin_trgm_ops" does not exist`.
 
 **Finding (2026-12-17): a fresh hosted Supabase project does not have `pg_trgm` installed.**
-Inspection of the empty test project showed `pg_trgm` available (default version 1.6,
+Inspection of the empty test project during the rehearsal showed `pg_trgm` available (default version 1.6,
 `trusted = true`) and **absent** from `pg_extension`. The role's `search_path` was
 `"$user", public, extensions`, the schema `extensions` existed, and the role was `postgres`
 (`rolbypassrls = true`, `rolsuper = false`, `CREATE` on the database, `public` and `extensions`).
@@ -204,12 +207,12 @@ into `public` — reproduced on local PostgreSQL 16.4 with the same search_path
 CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA extensions;
 ```
 
-Verified result on the test project: `pg_trgm 1.6 in schema extensions`, then all 13 migrations
+Rehearsal result: `pg_trgm 1.6 in schema extensions`, then all 13 migrations
 applied and the three trigram GIN indexes (`ix_products_search_text_trgm`,
 `ix_brands_search_text_trgm`, `ix_categories_search_text_trgm`) are valid. Reproduced locally:
 with `WITH SCHEMA extensions` the extension lands in `extensions`.
 
-## Pre-apply checklist (verified 2026-12-17 on a hosted Supabase test project)
+## Pre-apply checklist (from the 2026-12-17 hosted test-project rehearsal)
 
 Never run these steps without the owner's explicit approval. Run them on an empty project (or one
 you have proved is the intended target); the complete operator procedure with rollback is
@@ -217,10 +220,10 @@ you have proved is the intended target); the complete operator procedure with ro
 
 1. **Safety gate — empty target.** Read-only, counts only:
    `SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind IN ('r','p');`
-   and `SELECT to_regclass('public."__EFMigrationsHistory"');`. Verified: 0 tables, 0 views,
+   and `SELECT to_regclass('public."__EFMigrationsHistory"');`. Rehearsal: 0 tables, 0 views,
    0 sequences, 0 functions, no history table. If anything exists, STOP — it may be the wrong
    project.
-2. **Role and RLS bypass.** Verified on the test project:
+2. **Role and RLS bypass.** In the rehearsal:
    `SELECT rolbypassrls, rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname = current_user;`
    returned `true / false / true / true`; `has_database_privilege(current_database(), 'CREATE')`,
    `has_schema_privilege('public', 'CREATE')`, `has_schema_privilege('extensions', 'CREATE')` all
@@ -231,9 +234,10 @@ you have proved is the intended target); the complete operator procedure with ro
    `SELECT extversion, extnamespace::regnamespace FROM pg_extension WHERE extname = 'pg_trgm';`
    returns `1.6`, `extensions`. If the extension already exists in `public`, stop and ask the owner;
    do not move it inside a migration.
-4. **Roles.** `anon` and `authenticated` exist on Supabase (verified, both `rolbypassrls = false`).
+4. **Roles.** `anon` and `authenticated` exist on Supabase (observed in the rehearsal, both
+   `rolbypassrls = false`).
    After the migrations, confirm they hold no privileges on tables, sequences and functions in
-   `public` (queries in the runbook; verified `(none)` for all three after migration 13).
+   `public` (queries in the runbook; observed `(none)` for all three after migration 13).
 5. **Backup and restore point.** Take a database backup (Supabase Dashboard → Database → Backups or
    `pg_dump`) and check that point-in-time recovery (PITR) is enabled and the latest restorable time
    is recorded. Do not apply without a recorded restore point and a tested restore path.
@@ -242,11 +246,11 @@ you have proved is the intended target); the complete operator procedure with ro
    `20261217125509_RevokePublicFunctionExecute` is `20261216115345_Quotations`. A migration is
    never edited once applied or pushed: fix forward with a new migration, or restore from backup.
 7. **Apply** from a machine that can reach the session pooler, with `DIRECT_URL` set:
-   `npx --yes pnpm@12.26.0 db:migrate` (or `pnpm db:migrate`). Verified: 13 migrations applied,
+   `npx --yes pnpm@12.26.0 db:migrate` (or `pnpm db:migrate`). Rehearsal: 13 migrations applied,
    exit 0. Never use the transaction pooler (6543) for migrations.
 8. **Post-apply verification.** Run the queries in the runbook:
    - RLS guard: `SELECT relname FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND NOT relrowsecurity;`
-     must return no rows (verified: 67 of 67 tables with RLS, including `__EFMigrationsHistory`;
+     must return no rows (rehearsal: 67 of 67 tables with RLS, including `__EFMigrationsHistory`;
      0 policies).
    - Counts: 13 rows in `__EFMigrationsHistory`; 67 tables in `public` (66 application tables plus
      the history table).
@@ -258,11 +262,11 @@ you have proved is the intended target); the complete operator procedure with ro
      `ux_product_variants_default`, `ux_product_media_primary`, `ix_product_variants_barcode`.
    - The four catalog SQL functions execute and return the expected values;
      `trg_inventory_transactions_append_only` is enabled and blocks `UPDATE` and `DELETE`
-     (verified: both statements failed with `inventory_transactions is an append-only ledger`).
+     (rehearsal: both statements failed with `inventory_transactions is an append-only ledger`).
 9. **Runtime check** against the running API with `DATABASE_URL` (transaction pooler):
    `/api/v1/health` 200, `/api/v1/health/ready` 200 with `{"checks":{"database":"connected"}}`,
-   catalog reads and search 200, register/verify/login, and an authenticated write. Verified
-   2026-12-17 on the test project (see the runbook section "Runtime checks").
+   catalog reads and search 200, register/verify/login, and an authenticated write. Observed in the
+   2026-12-17 rehearsal on the test project (see the runbook section "Runtime checks").
 10. **Do not run the database test suite on the hosted project.** It creates databases
     (`PostgresFixture` creates and drops `souqsmart_test_*`). Run it on a disposable local cluster.
     Never test the Data API with the `anon` key from this repository; the owner runs the curl check

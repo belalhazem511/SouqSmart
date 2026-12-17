@@ -1,12 +1,15 @@
 # Production Apply Runbook — Souq Smart Database Migrations
 
 This runbook is for applying the EF Core migrations in this repository to the production
-Supabase PostgreSQL project. It was written after verifying all migrations on a **disposable,
-empty Supabase test project on 2026-12-17** (PostgreSQL 17.12). See the companion guide
-`docs/database/supabase-connection.md` for URL syntax, pooling settings and troubleshooting.
+Supabase PostgreSQL project. It is based on a **completed rehearsal on a disposable, empty Supabase
+test project on 2026-12-17** (PostgreSQL 17.12): all 13 migrations were applied, the API was
+checked, and the test data was then removed (section 11). The rehearsal is finished. The test
+project is not the production target and is no longer in the state it had during the rehearsal.
+See the companion guide `docs/database/supabase-connection.md` for URL syntax, pooling settings and
+troubleshooting.
 
-**Nothing in this runbook has been applied to production.** The test-project run is evidence for
-the procedure, not a deployment.
+**Nothing in this runbook has been applied to production.** The test-project rehearsal is evidence
+for the procedure, not a deployment.
 
 ## 1. Who runs it
 
@@ -47,7 +50,7 @@ the procedure, not a deployment.
      exists, STOP: it may be the wrong project. Report counts only.
    - **Later applies:** confirm `__EFMigrationsHistory` contains exactly the migrations already
      applied to production, in order, and nothing else. If it differs, STOP and investigate.
-5. **Role and layout preconditions (verified on the test project):**
+5. **Role and layout preconditions (from the 2026-12-17 rehearsal):**
    ```sql
    SELECT rolbypassrls, rolsuper, rolcreatedb, rolcreaterole
    FROM pg_roles WHERE rolname = current_user;
@@ -131,7 +134,7 @@ disposable cluster before merge; see the repository quality gate.
 ## 5. Verification queries (run after the apply, read-only)
 
 Use the session pooler (`DIRECT_URL`) or Supabase SQL editor. Expected results from the
-2026-12-17 verified test project are in the comments.
+2026-12-17 rehearsal are in the comments.
 
 ```sql
 -- 1. Migration history
@@ -149,7 +152,7 @@ SELECT to_regclass('public."__EFMigrationsHistory"') IS NOT NULL AS has_history;
 SELECT c.relname AS missing_rls
 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND NOT c.relrowsecurity;
--- (no rows; verified 67 of 67 with RLS on, 0 policies)
+-- (no rows; rehearsal: 67 of 67 with RLS on, 0 policies)
 
 -- 4. anon/authenticated privileges: all must return zero rows
 SELECT c.relname, p.priv
@@ -192,7 +195,7 @@ ORDER BY idx.relname;
 -- ix_categories_search_text_trgm (categories) true
 -- ix_products_search_text_trgm (products) true
 
--- 6. Unique / partial unique indexes (verified: 142 unique indexes, 30 partial, 0 invalid)
+-- 6. Unique / partial unique indexes (rehearsal: 142 unique indexes, 30 partial, 0 invalid)
 SELECT idx.relname, pg_get_indexdef(i.indexrelid) AS definition
 FROM pg_index i JOIN pg_class idx ON idx.oid = i.indexrelid
 JOIN pg_namespace n ON n.oid = idx.relnamespace
@@ -242,14 +245,15 @@ Then, without seeding production data, confirm:
 - A real user can register, receive a verification code (real delivery adapter; the log adapter
   does not print codes in Production), verify and log in.
 - One authenticated write works through the transaction pooler (the API uses
-  `pg_advisory_xact_lock` inside transactions; verified on the test project with add-to-cart and a
+  `pg_advisory_xact_lock` inside transactions; observed in the rehearsal with add-to-cart and a
   quotation create with an `Idempotency-Key` replayed with the same id).
 - Watch the API logs for 5xx errors, Npgsql `Exception while reading from stream`, or
   `/health/ready` returning 503 after ~30 s. That pattern means the transaction-pooler URL is
   missing `No Reset On Close=true` (URLs on 6543/pgbouncer=true get it automatically; add it
   manually to key/value connection strings).
 
-**Verified on 2026-12-17 (test project):** health 200 at 6.5 s from process spawn; first
+**Observed in the 2026-12-17 rehearsal (test project, cleaned up afterwards):** health 200 at
+6.5 s from process spawn; first
 `/health/ready` 200 in 840 ms; warm p50/p95 — health 2/4 ms, ready 77/87 ms, products 612/655 ms,
 search 1065/1090 ms; register 201, verification code from the development log, verify-email 200,
 login 200, add-to-cart 200, quotation create 201 (transaction + advisory lock) and replay 201 with
@@ -274,18 +278,18 @@ enable/verify RLS and revoke `anon` privileges immediately. Also check that the 
 ## 8. Connection notes for the running API
 
 - Use `DATABASE_URL` on the transaction pooler (6543) or session pooler (5432). The transaction
-  pooler is the verified runtime path for production-style deployment; the session pooler is the
+  pooler is the runtime path tested in the rehearsal; the session pooler is the
   simpler fallback for a long-running backend on IPv4.
 - `No Reset On Close=true` is applied automatically for URLs on port 6543 or with
   `pgbouncer=true`. Npgsql otherwise sends `DISCARD ALL` when it reuses a pooled connection, and
-  the transaction pooler does not run that reset as a transaction: `/health/ready` answered 503
-  after ~32.8 s in the test run before this was fixed. Add `No Reset On Close=true` yourself if you
+  the transaction pooler does not run that reset as a transaction: during the rehearsal
+  `/health/ready` answered 503 after ~32.8 s before this was fixed. Add `No Reset On Close=true` yourself if you
   use a key/value connection string.
 - Keep `Max Auto Prepare=0` (default) and a modest `Maximum Pool Size`; do not use
   `Trust Server Certificate`.
 - Keep the default 5 s connect timeout or set `connect_timeout=10` for cold/distant poolers. One
-  test probe connection attempt hit the 5 s timeout once, then recovered; the measured cold
-  readiness was 840 ms.
+  rehearsal probe connection attempt hit the 5 s timeout once, then recovered; the measured cold
+  readiness in the rehearsal was 840 ms.
 
 ## 9. Rollback plan
 
@@ -320,7 +324,11 @@ Decide before applying who may trigger a rollback and how long it may take.
    (`extensions` schema, `search_path`, `pg_trgm` in `extensions`), fix with a new forward
    migration plus a test, then restore/retry through this runbook.
 
-## 10. Record of verified test-project apply (2026-12-17)
+## 10. Record of the completed test-project rehearsal (2026-12-17)
+
+This section is a historical record of a finished rehearsal, not the current state of the test
+project. The schema, migration history, extension, RLS, privileges, trigger and the rows seeded by
+migrations stayed in place. All rows created by the rehearsal were removed (section 11).
 
 - Target: disposable empty Supabase test project, PostgreSQL 17.12, `public` empty before apply.
 - Pre-apply: role `postgres` with `rolbypassrls=true`, `CREATE` on database/public/extensions,
@@ -328,7 +336,7 @@ Decide before applying who may trigger a rollback and how long it may take.
   `CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA extensions;` (1.6 in `extensions`).
 - Applied via `npx --yes pnpm@12.26.0 db:migrate` with `DIRECT_URL` (session pooler): 13 migrations
   (12 existing + new `RevokePublicFunctionExecute`), exit 0.
-- Verified: 67 tables (66 + history), 13 history rows, RLS on 67/67, 0 policies, no
+- Rehearsal checks: 67 tables (66 + history), 13 history rows, RLS on 67/67, 0 policies, no
   `anon`/`authenticated` privileges on tables/sequences/functions, 3 valid trigram indexes,
   142 unique indexes (30 partial), append-only trigger blocks UPDATE/DELETE, catalog functions
   execute, RLS guard returns no rows.
@@ -347,5 +355,85 @@ Decide before applying who may trigger a rollback and how long it may take.
   quotation create with transaction + `pg_advisory_xact_lock`, idempotent replay same id.
 - Not verified: the Data API `anon` curl (owner runs it; no anon key was used or stored), backups
   and PITR (dashboard action by the owner), and GitHub Actions CI.
-- Cleanup: seeded and runtime data removed from the test project; no production project was
-  contacted.
+- Cleanup: all seeded smoke rows and runtime smoke rows were removed from the test project
+  (section 11). No production project was contacted.
+
+## 11. Cleanup procedure after a test-project rehearsal
+
+This is the procedure used on 2026-12-17 to remove the rehearsal data from the disposable test
+project. It is for a test project only. Never run it on production.
+
+**Keep:** the 66 application tables, `__EFMigrationsHistory` (13 rows), the `pg_trgm` extension in
+`extensions`, RLS and privileges, the append-only trigger, and the rows inserted by migrations
+(`roles`: 7 rows, `company_types`: 4 rows). Do not delete from `roles` or `company_types`.
+
+**Remove:** rows created by the rehearsal:
+
+- the seeded smoke rows with fixed ids: category `11111111-1111-1111-1111-111111111111`, brand
+  `22222222-2222-2222-2222-222222222222`, company `33333333-3333-3333-3333-333333333333`, product
+  `44444444-4444-4444-4444-444444444444`, variant `55555555-5555-5555-5555-555555555555`, offer
+  `66666666-6666-6666-6666-666666666666`, inventory `77777777-7777-7777-7777-777777777777`,
+  inventory transaction `88888888-8888-8888-8888-888888888888`, property type
+  `99999999-9999-9999-9999-999999999999`, room type `aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa`;
+- the rows created by the runtime smoke test: the registered user account and its profile, token
+  and session rows, the cart and cart items, the quotation request and its child rows, and the
+  idempotency keys.
+
+Steps (session pooler or direct connection, as the table owner `postgres`):
+
+1. Confirm the target is the test project before running any delete. Record counts, never secrets.
+2. Delete the runtime smoke rows and the seeded smoke rows in child-to-parent order (row-level
+   deletes of the known test ids; check foreign keys). The inventory transaction is special: the
+   append-only trigger blocks `DELETE`.
+3. Delete the test inventory transaction row with the trigger disabled inside the same transaction
+   as the owner, then enable it again before commit:
+   ```sql
+   BEGIN;
+   ALTER TABLE public.inventory_transactions
+     DISABLE TRIGGER trg_inventory_transactions_append_only;
+   DELETE FROM public.inventory_transactions
+     WHERE id = '88888888-8888-8888-8888-888888888888';
+   ALTER TABLE public.inventory_transactions
+     ENABLE TRIGGER trg_inventory_transactions_append_only;
+   COMMIT;
+   ```
+4. Reset the quotation number sequence, so the next quotation starts from 1 again:
+   ```sql
+   SELECT setval('public.quotation_numbers', 1, false);
+   ```
+5. Verify the cleanup (read-only):
+   ```sql
+   -- rows left in the affected tables: all must be 0
+   SELECT 'quotations' AS check_name, count(*) FROM public.quotation_requests
+   UNION ALL SELECT 'carts', count(*) FROM public.carts
+   UNION ALL SELECT 'cart_items', count(*) FROM public.cart_items
+   UNION ALL SELECT 'inventory_transactions', count(*) FROM public.inventory_transactions
+   UNION ALL SELECT 'inventories', count(*) FROM public.inventories
+   UNION ALL SELECT 'seller_offers', count(*) FROM public.seller_offers
+   UNION ALL SELECT 'product_variants', count(*) FROM public.product_variants
+   UNION ALL SELECT 'products', count(*) FROM public.products
+   UNION ALL SELECT 'companies', count(*) FROM public.companies
+   UNION ALL SELECT 'brands', count(*) FROM public.brands
+   UNION ALL SELECT 'categories', count(*) FROM public.categories
+   UNION ALL SELECT 'property_types', count(*) FROM public.property_types
+   UNION ALL SELECT 'room_types', count(*) FROM public.room_types;
+
+   -- append-only trigger is enabled again ('O')
+   SELECT tgname, tgenabled FROM pg_trigger
+   WHERE tgrelid = 'public.inventory_transactions'::regclass AND NOT tgisinternal;
+
+   -- sequence starts again at 1
+   SELECT last_value, is_called FROM public.quotation_numbers;
+
+   -- schema and history are unchanged
+   SELECT count(*) FROM public."__EFMigrationsHistory";          -- 13
+   SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p');       -- 67 (66 + history)
+   ```
+6. Re-run the RLS and privilege queries in section 5 if anything looks different. A failed cleanup
+   must not leave the trigger disabled; check `tgenabled = 'O'` and re-enable it if needed.
+7. If the test project is no longer needed, pause or delete it in the Supabase Dashboard. The
+   rehearsal left it running with the empty schema in place.
+
+Do not delete rows from `__EFMigrationsHistory` to reset the project. If the schema must be
+removed, use `dotnet ef database update 0` with `DIRECT_URL`, then re-apply through section 4.
