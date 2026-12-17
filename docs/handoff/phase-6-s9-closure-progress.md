@@ -53,3 +53,4 @@ Do not claim CI passed.
 |---|---|---|---|
 | (baseline) `b04341a` | S9 implementation committed | 0/0 | 447/447 |
 | Closure 1 | DB clock for accept/expiry/assignment (`GetTransactionNowAsync` = PostgreSQL `now()` inside the transaction), PA-22 refuses expired request, cancel audit data as JSON (was failing on jsonb in PostgreSQL), new DB tests (slow-clock accept, fast-clock expiry, price integrity after accept, PA-22 idempotent/audit/expired), HTTP tests (accepted request edit/submit/cancel 409, PDF content, contact privacy, PA-22 expired + duplicate + audit), baseline 100 → 103 | 0/0 | 450/450 (103 database) |
+| Closure 2 | make Proof4 slow-clock test deterministic (sequential accept then sweep), mutation proofs N1–N4 all detected and restored | 0/0 | S9 database 16/16 |

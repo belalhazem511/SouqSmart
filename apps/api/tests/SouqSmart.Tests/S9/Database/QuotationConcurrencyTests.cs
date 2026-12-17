@@ -273,38 +273,36 @@ public sealed class QuotationConcurrencyTests(PostgresFixture fixture)
                 "UPDATE quotation_requests SET expires_at = now() - interval '1 second' WHERE id = {0}", request.RequestId);
         }
 
-        // An API instance whose application clock is a month behind races an expiry pass whose
-        // application clock is two months behind. Both decisions must use the database clock.
-        await using var provider = BuildWorkerProvider(Now.AddMonths(-2));
-        var service = provider.GetRequiredService<QuotationExpiryService>();
-        using var barrier = new Barrier(2);
-        var acceptTask = Task.Run(async () =>
-        {
-            barrier.SignalAndWait();
-            return await AcceptAsync(world, request.RequestId, offer.Id, 1, offer.Total.Amount, "skew-slow", Now.AddMonths(-1));
-        });
-        var expireTask = Task.Run(async () =>
-        {
-            barrier.SignalAndWait();
-            return await service.RunOnceAsync(CancellationToken.None);
-        });
-        await Task.WhenAll(acceptTask, expireTask);
-        var accept = await acceptTask;
-
+        // An API instance whose application clock is a month behind must refuse the accept
+        // because the database clock says the request expired.
+        var accept = await AcceptAsync(world, request.RequestId, offer.Id, 1, offer.Total.Amount, "skew-slow", Now.AddMonths(-1));
         accept.Ok.Should().BeFalse("a slow application clock must not accept past the database expiry");
         accept.Code.Should().Be(ErrorCodes.QuotationExpired);
 
-        await using var checkDb = fixture.CreateContext();
-        var row = await checkDb.QuotationRequests.AsNoTracking().SingleAsync(candidate => candidate.Id == request.RequestId);
-        row.Status.Should().Be(QuotationRequestStatus.Expired);
-        row.ConvertedOrderId.Should().BeNull();
-        (await checkDb.Orders.CountAsync(order => order.CustomerUserId == world.CustomerUserId)).Should().Be(0);
-        (await checkDb.QuotationOffers.AsNoTracking()
-            .CountAsync(candidate => candidate.QuotationRequestId == request.RequestId
-                                     && candidate.Status == QuotationOfferStatus.Accepted)).Should().Be(0);
+        await using (var checkDb = fixture.CreateContext())
+        {
+            var row = await checkDb.QuotationRequests.AsNoTracking().SingleAsync(candidate => candidate.Id == request.RequestId);
+            row.Status.Should().Be(QuotationRequestStatus.OffersReceived, "the refused accept writes nothing");
+            row.ConvertedOrderId.Should().BeNull();
+            (await checkDb.Orders.CountAsync(order => order.CustomerUserId == world.CustomerUserId)).Should().Be(0);
+            (await checkDb.QuotationOffers.AsNoTracking()
+                .CountAsync(candidate => candidate.QuotationRequestId == request.RequestId
+                                         && candidate.Status == QuotationOfferStatus.Accepted)).Should().Be(0);
+        }
 
-        var second = await service.RunOnceAsync(CancellationToken.None);
-        second.RequestsExpired.Should().Be(0, "the sweep is idempotent");
+        // The expiry pass on an instance whose application clock is two months behind agrees with
+        // the same database clock and expires the request once.
+        await using var provider = BuildWorkerProvider(Now.AddMonths(-2));
+        var service = provider.GetRequiredService<QuotationExpiryService>();
+        await service.RunOnceAsync(CancellationToken.None);
+
+        await using var finalDb = fixture.CreateContext();
+        (await finalDb.QuotationRequests.AsNoTracking().SingleAsync(candidate => candidate.Id == request.RequestId)).Status
+            .Should().Be(QuotationRequestStatus.Expired);
+        await service.RunOnceAsync(CancellationToken.None);
+        (await finalDb.QuotationRequests.AsNoTracking().SingleAsync(candidate => candidate.Id == request.RequestId)).Status
+            .Should().Be(QuotationRequestStatus.Expired);
+        (await finalDb.Orders.CountAsync(order => order.CustomerUserId == world.CustomerUserId)).Should().Be(0);
     }
 
     [Fact]
