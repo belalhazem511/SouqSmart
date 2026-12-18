@@ -8,8 +8,34 @@ project is not the production target and is no longer in the state it had during
 See the companion guide `docs/database/supabase-connection.md` for URL syntax, pooling settings and
 troubleshooting.
 
+**Test-project state (recorded 2026-12-18).** The test project has the 13 migrations from the
+2026-12-17 rehearsal applied (the last one is `20261217125509_RevokePublicFunctionExecute`). In
+addition, the S10 migration `20261217154900_InstallationAndConsultation` was applied to that test
+project by a design-time command (a deviation recorded in `docs/handoff/phase-6-s10-implementation.md`
+§6), so the test project now has 14 history rows. The test project is an authorized empty test
+project, not production. **Never edit any applied migration** (including
+`InstallationAndConsultation`): every later schema change is a new migration.
+
 **Nothing in this runbook has been applied to production.** The test-project rehearsal is evidence
 for the procedure, not a deployment.
+
+## 0. Migration safety guard (added 2026-12-18)
+
+- `dotnet ef` design-time commands and the `db:migrate*` scripts refuse a non-local database host.
+  Only `127.0.0.1`, `localhost` and `::1` are local. This applies to every command that builds the
+  design-time context (`database update`, `migrations list`, `migrations add`,
+  `has-pending-model-changes`). Runtime `DATABASE_URL` behaviour of the API is unchanged.
+- The refusal message names only the flag `SOUQ_ALLOW_REMOTE_MIGRATE`; it never prints a host, user
+  or password.
+- A deliberate remote apply needs the flag **in that one shell**:
+  `SOUQ_ALLOW_REMOTE_MIGRATE=yes` (for example `SOUQ_ALLOW_REMOTE_MIGRATE=yes npx --yes pnpm@12.26.0 db:migrate`).
+  Remove the flag (close that shell) immediately after the apply. Do not export it in a profile or
+  a persistent user environment variable, and never leave `DIRECT_URL` or `DATABASE_URL` as
+  persistent user environment variables. Pass them per shell or keep them in an untracked local
+  `.env`.
+- Before any database command, check the effective host from the process environment. Print only
+  `LOCAL` or `REMOTE`; if it is `REMOTE`, stop unless the owner approved a remote apply for that
+  shell.
 
 ## 1. Who runs it
 
@@ -121,12 +147,13 @@ npx --yes pnpm@12.26.0 db:migrate
 #   or: pnpm db:migrate
 ```
 
-Expected first-apply output: 13 migrations applied in order, ending with
-`Applying migration '20261217125509_RevokePublicFunctionExecute'. Done.` and exit code 0. The
+Expected first-apply output: 14 migrations applied in order, ending with
+`Applying migration '20261217154900_InstallationAndConsultation'. Done.` and exit code 0. The
 script runs `dotnet ef database update --project src/Infrastructure/SouqSmart.Infrastructure
 --startup-project src/Presentation/SouqSmart.API` and reads `DIRECT_URL` from the environment or
 `apps/api/.env`. EF prints a harmless first `SELECT ... FROM "__EFMigrationsHistory"` error because
-the table does not exist yet; it creates the table and continues.
+the table does not exist yet; it creates the table and continues. A remote host is refused unless
+`SOUQ_ALLOW_REMOTE_MIGRATE=yes` is set for that one shell (section 0).
 
 **Tests are not part of the production apply.** The full database suite is run locally/CI on a
 disposable cluster before merge; see the repository quality gate.
@@ -138,21 +165,21 @@ Use the session pooler (`DIRECT_URL`) or Supabase SQL editor. Expected results f
 
 ```sql
 -- 1. Migration history
-SELECT count(*) AS migrations FROM public."__EFMigrationsHistory";          -- 13
+SELECT count(*) AS migrations FROM public."__EFMigrationsHistory";          -- 14
 SELECT max("MigrationId") AS last_migration FROM public."__EFMigrationsHistory";
--- 20261217125509_RevokePublicFunctionExecute
+-- 20261217154900_InstallationAndConsultation
 
--- 2. Tables: 66 application tables + __EFMigrationsHistory = 67
+-- 2. Tables: 70 application tables + __EFMigrationsHistory = 71
 SELECT count(*) AS public_tables
 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p');                     -- 67
+WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p');                     -- 71
 SELECT to_regclass('public."__EFMigrationsHistory"') IS NOT NULL AS has_history;
 
 -- 3. RLS guard: must return zero rows (the RowLevelSecurityTests query)
 SELECT c.relname AS missing_rls
 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
 WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND NOT c.relrowsecurity;
--- (no rows; rehearsal: 67 of 67 with RLS on, 0 policies)
+-- (no rows; 2026-12-18 local check: 71 of 71 with RLS on, 0 policies)
 
 -- 4. anon/authenticated privileges: all must return zero rows
 SELECT c.relname, p.priv
@@ -195,14 +222,32 @@ ORDER BY idx.relname;
 -- ix_categories_search_text_trgm (categories) true
 -- ix_products_search_text_trgm (products) true
 
--- 6. Unique / partial unique indexes (rehearsal: 142 unique indexes, 30 partial, 0 invalid)
+-- 6. Unique / partial unique indexes (2026-12-18 local check: 150 unique, 31 partial, 0 invalid)
 SELECT idx.relname, pg_get_indexdef(i.indexrelid) AS definition
 FROM pg_index i JOIN pg_class idx ON idx.oid = i.indexrelid
 JOIN pg_namespace n ON n.oid = idx.relnamespace
 WHERE n.nspname = 'public' AND idx.relname IN (
   'ux_quotation_offers_one_accepted', 'ux_product_variants_default',
-  'ux_product_media_primary', 'ix_product_variants_barcode')
+  'ux_product_media_primary', 'ix_product_variants_barcode',
+  'ux_installation_requests_open_item_set')
 ORDER BY idx.relname;
+
+-- 6b. S10 migration presence (owner runs this on the test project to confirm the deviation)
+SELECT count(*) AS s10_tables
+FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
+  AND c.relname IN ('service_providers', 'installation_requests',
+                    'installation_appointments', 'consultation_requests');      -- 4
+SELECT count(*) AS s10_rls_on
+FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND c.relrowsecurity
+  AND c.relname IN ('service_providers', 'installation_requests',
+                    'installation_appointments', 'consultation_requests');      -- 4
+SELECT count(*) AS s10_sequences
+FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname = 'public' AND c.relkind = 'S'
+  AND c.relname IN ('installation_request_numbers', 'consultation_request_numbers'); -- 2
+SELECT to_regclass('public.ux_installation_requests_open_item_set') IS NOT NULL AS has_partial_unique; -- true
 SELECT count(*) AS invalid_indexes
 FROM pg_index i JOIN pg_class idx ON idx.oid = i.indexrelid
 JOIN pg_namespace n ON n.oid = idx.relnamespace
@@ -304,7 +349,7 @@ Decide before applying who may trigger a rollback and how long it may take.
    ```bash
    # DIRECT_URL must be the session pooler or direct connection (never 6543)
    cd apps/api
-   dotnet ef database update 20261216115345_Quotations \
+   dotnet ef database update 20261217125509_RevokePublicFunctionExecute \
      --project src/Infrastructure/SouqSmart.Infrastructure \
      --startup-project src/Presentation/SouqSmart.API
    ```
@@ -336,6 +381,11 @@ migrations stayed in place. All rows created by the rehearsal were removed (sect
   `CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA extensions;` (1.6 in `extensions`).
 - Applied via `npx --yes pnpm@12.26.0 db:migrate` with `DIRECT_URL` (session pooler): 13 migrations
   (12 existing + new `RevokePublicFunctionExecute`), exit 0.
+- Later, on 2026-12-18, the S10 migration `20261217154900_InstallationAndConsultation` was applied
+  to the same test project by a design-time command that loaded `.env` (see the S10 handoff §6).
+  This made 14 history rows on the test project. It did not change the 2026-12-17 rehearsal record
+  above. The migration and all other applied migrations must not be edited; owner verification SQL
+  is in section 5 (including 6b).
 - Rehearsal checks: 67 tables (66 + history), 13 history rows, RLS on 67/67, 0 policies, no
   `anon`/`authenticated` privileges on tables/sequences/functions, 3 valid trigram indexes,
   142 unique indexes (30 partial), append-only trigger blocks UPDATE/DELETE, catalog functions
@@ -363,9 +413,10 @@ migrations stayed in place. All rows created by the rehearsal were removed (sect
 This is the procedure used on 2026-12-17 to remove the rehearsal data from the disposable test
 project. It is for a test project only. Never run it on production.
 
-**Keep:** the 66 application tables, `__EFMigrationsHistory` (13 rows), the `pg_trgm` extension in
-`extensions`, RLS and privileges, the append-only trigger, and the rows inserted by migrations
-(`roles`: 7 rows, `company_types`: 4 rows). Do not delete from `roles` or `company_types`.
+**Keep:** all application tables (70 after S10), `__EFMigrationsHistory` (14 rows after the S10
+migration; 13 rows during the 2026-12-17 rehearsal), the `pg_trgm` extension in `extensions`, RLS
+and privileges, the append-only trigger, and the rows inserted by migrations (`roles`: 7 rows,
+`company_types`: 4 rows). Do not delete from `roles` or `company_types`.
 
 **Remove:** rows created by the rehearsal:
 
@@ -426,9 +477,9 @@ Steps (session pooler or direct connection, as the table owner `postgres`):
    SELECT last_value, is_called FROM public.quotation_numbers;
 
    -- schema and history are unchanged
-   SELECT count(*) FROM public."__EFMigrationsHistory";          -- 13
+   SELECT count(*) FROM public."__EFMigrationsHistory";          -- 14 (13 at the rehearsal + InstallationAndConsultation)
    SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-   WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p');       -- 67 (66 + history)
+   WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p');       -- 71 (70 + history)
    ```
 6. Re-run the RLS and privilege queries in section 5 if anything looks different. A failed cleanup
    must not leave the trigger disabled; check `tgenabled = 'O'` and re-enable it if needed.
