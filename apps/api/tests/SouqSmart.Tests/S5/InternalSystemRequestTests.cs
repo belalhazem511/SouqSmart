@@ -23,11 +23,13 @@ public sealed class InternalSystemRequestTests
                            && typeof(IInternalSystemRequest).IsAssignableFrom(type))
             .ToArray();
 
-        // S9 adds the quotation expiry sweep as an internal system request (real DI, no controller).
-        internalRequests.Should().HaveCount(6);
+        // S9 adds the quotation expiry sweep and S10 the consultation expiry sweep as internal
+        // system requests (real DI, no controller).
+        internalRequests.Should().HaveCount(7);
         internalRequests.Should().Contain(typeof(ExpireReservationsCommand));
         internalRequests.Should().Contain(typeof(ExpireUnpaidOrdersCommand));
         internalRequests.Should().Contain(typeof(SouqSmart.Application.Features.Quotations.ExpireQuotationsCommand));
+        internalRequests.Should().Contain(typeof(SouqSmart.Application.Features.Consultations.ExpireConsultationsCommand));
         internalRequests.Should().Contain(typeof(ReserveStockCommand));
         internalRequests.Should().Contain(typeof(ReleaseStockReservationCommand));
         internalRequests.Should().Contain(typeof(ConfirmStockReservationCommand));

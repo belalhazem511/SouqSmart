@@ -9,8 +9,8 @@ using SouqSmart.Infrastructure.Persistence;
 namespace SouqSmart.Tests.S1;
 
 /// <summary>
-/// Proves the shipped shape without a database: the model has exactly the 66 planned tables
-/// (S1 + S2 + S3 + S4 + S5 + S6 + S7 + S8 + S9), the role seed carries `Staff`, and the host
+/// Proves the shipped shape without a database: the model has exactly the 70 planned tables
+/// (S1 + S2 + S3 + S4 + S5 + S6 + S7 + S8 + S9 + S10), the role seed carries `Staff`, and the host
 /// serves exactly the routes of the implemented slices — no route from a later slice has slipped in.
 /// </summary>
 public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
@@ -83,6 +83,10 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
         "quotation_recipients",
         "quotation_offers",
         "quotation_offer_items",
+        "service_providers",
+        "installation_requests",
+        "installation_appointments",
+        "consultation_requests",
     ];
 
     private static readonly string[] ExpectedRoutes =
@@ -212,6 +216,20 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
         "api/v1/property-types",
         "api/v1/room-types",
         "api/v1/admin/quotations/{id:guid}/assign",
+        "api/v1/installations",
+        "api/v1/installations",
+        "api/v1/installations/{id:guid}",
+        "api/v1/installations/{id:guid}/reschedule",
+        "api/v1/installations/{id:guid}/confirm",
+        "api/v1/consultations",
+        "api/v1/consultations",
+        "api/v1/consultations/{id:guid}",
+        "api/v1/admin/installations",
+        "api/v1/admin/installations/{id:guid}/assign",
+        "api/v1/provider/installations",
+        "api/v1/provider/installations/{id:guid}/start",
+        "api/v1/provider/installations/{id:guid}/complete",
+        "api/v1/provider/installations/{id:guid}/fail",
     ];
 
     private readonly S1TestHost _host;
@@ -219,7 +237,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
     public SchemaAndRoutesTests(S1TestHost host) => _host = host;
 
     [Fact]
-    public void Model_has_exactly_the_sixty_six_shipped_tables()
+    public void Model_has_exactly_the_seventy_shipped_tables()
     {
         using var db = CreateContext();
         var tables = db.Model.GetEntityTypes().Select(type => type.GetTableName()).OfType<string>().ToArray();
@@ -264,7 +282,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
     }
 
     [Fact]
-    public void Host_serves_exactly_the_hundred_and_twenty_five_shipped_routes()
+    public void Host_serves_exactly_the_hundred_and_thirty_nine_shipped_routes()
     {
         var endpoints = _host.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()
@@ -299,10 +317,14 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
                             || route.StartsWith("api/v1/quotation-offers", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/property-types", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/room-types", StringComparison.Ordinal)
-                            || route.StartsWith("api/v1/admin/quotations", StringComparison.Ordinal))
+                            || route.StartsWith("api/v1/admin/quotations", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/installations", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/consultations", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/admin/installations", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/provider/installations", StringComparison.Ordinal))
             .ToArray();
 
-        endpoints.Should().HaveCount(125);
+        endpoints.Should().HaveCount(139);
         endpoints.Should().BeEquivalentTo(ExpectedRoutes);
     }
 
@@ -315,9 +337,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
             .OfType<string>()
             .ToArray();
 
-        // S9 serves quotations; later slices (S10 installations/consultations and after) must not appear.
-        routes.Should().NotContain(route => route.StartsWith("api/v1/installations", StringComparison.Ordinal));
-        routes.Should().NotContain(route => route.StartsWith("api/v1/consultations", StringComparison.Ordinal));
+        // S10 serves installations and consultations; later slices (S11 and after) must not appear.
         routes.Should().NotContain(route => route.StartsWith("api/v1/vendor/installations", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/vendor/consultations", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/reviews", StringComparison.Ordinal));

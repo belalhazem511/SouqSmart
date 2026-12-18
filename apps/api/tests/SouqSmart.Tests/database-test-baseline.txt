@@ -14,5 +14,9 @@
 # transition, response equality, the payment-window worker and its crash-mid-batch recovery),
 # S8 = 7 (one capture out of twenty, one payment out of twenty initiations, webhook replay and a
 # late capture, paid/expired payment windows, the retention job, the settlement formula and the
-# refund cap), S9 = 16 (13 original proofs + slow-clock accept, fast-clock expiry, price integrity after accept, PA-22 assignment idempotency/audit/expired).
-105
+# refund cap), S9 = 16 (13 original proofs + slow-clock accept, fast-clock expiry, price integrity after accept, PA-22 assignment idempotency/audit/expired),
+# S10 = 14 (installation duplicate race and partial unique index, provider slot capacity on assign and
+# reschedule, start/reschedule and complete/fail races, confirmation idempotency and rating once,
+# evidence-required refusal, database clock read; consultation duplicate race, expiry versus schedule,
+# real-DI expiry worker with database clock and failure isolation).
+119

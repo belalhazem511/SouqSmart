@@ -36,6 +36,14 @@ public static partial class RateLimitPolicies
     public const string QuotationAccept = "quotation-accept";
 
     public const string QuotationPdf = "quotation-pdf";
+
+    public const string InstallationCreate = "installation-create";
+
+    public const string InstallationWrite = "installation-write";
+
+    public const string ConsultationCreate = "consultation-create";
+
+    public const string ConsultationWrite = "consultation-write";
 }
 
 public static class PublicRateLimiting
@@ -168,6 +176,42 @@ public static class PublicRateLimiting
                 return RateLimitPartition.GetTokenBucketLimiter(
                     "quotation-pdf:" + PartitionKeyForCaller(context, limits.TrustForwardedFor),
                     _ => AuthRateLimiting.Bucket(limits.Enabled, limits.QuotationPdf));
+            });
+
+            options.AddPolicy<string>(RateLimitPolicies.InstallationCreate, context =>
+            {
+                var limits = Limits(context);
+
+                return RateLimitPartition.GetTokenBucketLimiter(
+                    "installation-create:" + PartitionKeyForCaller(context, limits.TrustForwardedFor),
+                    _ => AuthRateLimiting.Bucket(limits.Enabled, limits.InstallationCreate));
+            });
+
+            options.AddPolicy<string>(RateLimitPolicies.InstallationWrite, context =>
+            {
+                var limits = Limits(context);
+
+                return RateLimitPartition.GetTokenBucketLimiter(
+                    "installation-write:" + PartitionKeyForCaller(context, limits.TrustForwardedFor),
+                    _ => AuthRateLimiting.Bucket(limits.Enabled, limits.InstallationWrite));
+            });
+
+            options.AddPolicy<string>(RateLimitPolicies.ConsultationCreate, context =>
+            {
+                var limits = Limits(context);
+
+                return RateLimitPartition.GetTokenBucketLimiter(
+                    "consultation-create:" + PartitionKeyForCaller(context, limits.TrustForwardedFor),
+                    _ => AuthRateLimiting.Bucket(limits.Enabled, limits.ConsultationCreate));
+            });
+
+            options.AddPolicy<string>(RateLimitPolicies.ConsultationWrite, context =>
+            {
+                var limits = Limits(context);
+
+                return RateLimitPartition.GetTokenBucketLimiter(
+                    "consultation-write:" + PartitionKeyForCaller(context, limits.TrustForwardedFor),
+                    _ => AuthRateLimiting.Bucket(limits.Enabled, limits.ConsultationWrite));
             });
 
             // The fallback is per caller, not global, so one busy client cannot throttle everyone.

@@ -18,4 +18,7 @@ public class AppException : Exception
     public string Code { get; }
 
     public object?[] Args { get; }
+
+    /// <summary>Optional structured detail (e.g. existing id or searched area) returned in the error envelope.</summary>
+    public string? Detail { get; init; }
 }

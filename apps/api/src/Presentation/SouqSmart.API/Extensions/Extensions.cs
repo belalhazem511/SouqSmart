@@ -78,6 +78,9 @@ public static class Extensions
         services.Configure<HostedServices.QuotationExpiryOptions>(
             configuration.GetSection(HostedServices.QuotationExpiryOptions.SectionName));
         services.AddHostedService<HostedServices.QuotationExpiryService>();
+        services.Configure<HostedServices.ConsultationExpiryOptions>(
+            configuration.GetSection(HostedServices.ConsultationExpiryOptions.SectionName));
+        services.AddHostedService<HostedServices.ConsultationExpiryService>();
 
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);

@@ -72,6 +72,16 @@ public static class Permissions
     public const string VendorQuotationWrite = "vendor.quotation.write";
     public const string AdminQuotationsManage = "admin.quotations.manage";
 
+    // S10 — installations and consultations.
+    public const string InstallationRead = "installation.read";
+    public const string InstallationWrite = "installation.write";
+    public const string ProviderInstallationRead = "provider.installation.read";
+    public const string ProviderInstallationWrite = "provider.installation.write";
+    public const string ConsultationRead = "consultation.read";
+    public const string ConsultationWrite = "consultation.write";
+    public const string AdminInstallationsRead = "admin.installations.read";
+    public const string AdminInstallationsManage = "admin.installations.manage";
+
     public const string FileUpload = "file.upload";
 
     public const string FileRead = "file.read";
@@ -116,6 +126,14 @@ public static class Permissions
         VendorQuotationRead,
         VendorQuotationWrite,
         AdminQuotationsManage,
+        InstallationRead,
+        InstallationWrite,
+        ProviderInstallationRead,
+        ProviderInstallationWrite,
+        ConsultationRead,
+        ConsultationWrite,
+        AdminInstallationsRead,
+        AdminInstallationsManage,
         FileUpload,
         FileRead,
         StaffSupportQueue,
@@ -142,6 +160,10 @@ public static class Permissions
         PaymentWrite,
         QuotationRead,
         QuotationWrite,
+        InstallationRead,
+        InstallationWrite,
+        ConsultationRead,
+        ConsultationWrite,
     ];
 
     private static readonly string[] StaffPermissions =
@@ -205,9 +227,14 @@ public static class Permissions
             {
                 case RoleCodes.Customer:
                 case RoleCodes.BusinessBuyer:
+                    result.UnionWith(CustomerPermissions);
+                    result.UnionWith(CustomerOnlyExtras);
+                    break;
                 case RoleCodes.ServiceProvider:
                     result.UnionWith(CustomerPermissions);
                     result.UnionWith(CustomerOnlyExtras);
+                    result.Add(ProviderInstallationRead);
+                    result.Add(ProviderInstallationWrite);
                     break;
                 case RoleCodes.Vendor:
                     result.UnionWith(VendorPermissions);

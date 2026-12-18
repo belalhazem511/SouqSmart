@@ -96,6 +96,7 @@ public class GlobalExceptionHandlingMiddleware(RequestDelegate next)
                     StatusCode = status,
                     Code = code,
                     ErrorMessage = ErrorMessages.Get(code, locale, appException.Args),
+                    Detail = appException.Detail,
                 };
 
                 await context.Response.WriteAsync(JsonSerializer.Serialize(response, JsonOptions));
@@ -198,6 +199,11 @@ public class GlobalExceptionHandlingMiddleware(RequestDelegate next)
         [ErrorCodes.QuotationExpired] = StatusCodes.Status409Conflict,
         [ErrorCodes.OfferAlreadyDecided] = StatusCodes.Status409Conflict,
         [ErrorCodes.QuotationPdfTokenInvalid] = StatusCodes.Status401Unauthorized,
+        [ErrorCodes.InstallationCompletionEvidenceRequired] = StatusCodes.Status409Conflict,
+        [ErrorCodes.ProviderNotAvailable] = StatusCodes.Status409Conflict,
+        [ErrorCodes.AppointmentSlotUnavailable] = StatusCodes.Status409Conflict,
+        [ErrorCodes.FeatureDisabled] = StatusCodes.Status403Forbidden,
+        [ErrorCodes.PolicyTbd] = StatusCodes.Status403Forbidden,
     };
 
     private static int MapStatus(AppException exception) => exception switch
