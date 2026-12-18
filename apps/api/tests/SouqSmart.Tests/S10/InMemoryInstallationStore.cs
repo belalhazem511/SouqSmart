@@ -273,9 +273,9 @@ public sealed class InMemoryInstallationStore(
             row.ServiceProviderId == providerId
             && row.ScheduledStart < end
             && row.ScheduledEnd > start
-            && row.Status is not (InstallationAppointmentStatus.Cancelled
-                or InstallationAppointmentStatus.Rescheduled
-                or InstallationAppointmentStatus.Failed)
+            && row.Status is InstallationAppointmentStatus.Requested
+                or InstallationAppointmentStatus.Scheduled
+                or InstallationAppointmentStatus.InProgress
             && (excludeAppointmentId == null || row.Id != excludeAppointmentId)));
 
     public Task<IReadOnlyList<AuditLog>> ListAuditAsync(

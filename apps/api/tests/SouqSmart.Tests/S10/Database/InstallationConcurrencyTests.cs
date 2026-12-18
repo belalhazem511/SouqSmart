@@ -429,6 +429,54 @@ public sealed class InstallationConcurrencyTests(PostgresFixture fixture)
     }
 
     // -----------------------------------------------------------------------------------------
+    // Slot capacity: only active appointments count; terminal rows never block a future window
+    // -----------------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task Slot_capacity_ignores_terminal_statuses_and_never_blocks_a_future_window()
+    {
+        var world = await SeedWorldAsync();
+        var window = Window(Now.AddDays(2));
+
+        await using (var db = fixture.CreateContext())
+        {
+            foreach (var status in new[]
+                     {
+                         InstallationAppointmentStatus.Completed,
+                         InstallationAppointmentStatus.Failed,
+                         InstallationAppointmentStatus.Cancelled,
+                         InstallationAppointmentStatus.Rescheduled,
+                     })
+            {
+                var tag = Guid.NewGuid().ToString("N")[..12];
+                var raw = RawRequest(world, $"terminal-{status}-{tag}", $"IR-{tag}");
+                db.InstallationRequests.Add(raw);
+                db.InstallationAppointments.Add(InstallationAppointment.Create(
+                    raw.Id,
+                    world.ProviderId,
+                    window.StartUtc,
+                    window.EndUtc,
+                    status,
+                    Now));
+            }
+
+            await db.SaveChangesAsync();
+        }
+
+        var request = await CreateAsync(world, [world.ItemAId], window);
+        request.Ok.Should().BeTrue();
+        var assign = await AssignAsync(world, request.Result!.Detail.Id);
+        assign.Ok.Should().BeTrue("Completed, Failed, Cancelled and Rescheduled appointments never occupy a future window");
+
+        // One active (Scheduled) appointment in the same window does block the next assignment.
+        var second = await CreateAsync(world, [world.ItemBId], window);
+        second.Ok.Should().BeTrue();
+        var blocked = await AssignAsync(world, second.Result!.Detail.Id);
+        blocked.Ok.Should().BeFalse();
+        blocked.Code.Should().Be(ErrorCodes.AppointmentSlotUnavailable);
+    }
+
+    // -----------------------------------------------------------------------------------------
     // Proof 5: database clock is the decision time
     // -----------------------------------------------------------------------------------------
 
