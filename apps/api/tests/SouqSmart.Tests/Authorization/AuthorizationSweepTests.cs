@@ -155,6 +155,7 @@ public sealed class AuthorizationSweepTests : IClassFixture<S7TestHost>
             (HttpMethod.Post, $"/api/v1/admin/brand-requests/{id}/reject"),
             (HttpMethod.Post, $"/api/v1/admin/category-requests/{id}/approve"),
             (HttpMethod.Post, $"/api/v1/admin/category-requests/{id}/reject"),
+            (HttpMethod.Post, $"/api/v1/admin/installations/{id}/assign"),
         };
 
         foreach (var (method, url) in writes)

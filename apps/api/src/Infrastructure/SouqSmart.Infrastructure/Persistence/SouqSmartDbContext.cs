@@ -116,6 +116,12 @@ public class SouqSmartDbContext(DbContextOptions<SouqSmartDbContext> options) : 
     public DbSet<QuotationOffer> QuotationOffers => Set<QuotationOffer>();
     public DbSet<QuotationOfferItem> QuotationOfferItems => Set<QuotationOfferItem>();
 
+    // S10 — installation and consultation.
+    public DbSet<ServiceProvider> ServiceProviders => Set<ServiceProvider>();
+    public DbSet<InstallationRequest> InstallationRequests => Set<InstallationRequest>();
+    public DbSet<InstallationAppointment> InstallationAppointments => Set<InstallationAppointment>();
+    public DbSet<ConsultationRequest> ConsultationRequests => Set<ConsultationRequest>();
+
     public DbSet<CartItem> CartItems => Set<CartItem>();
 
     public DbSet<WishlistItem> WishlistItems => Set<WishlistItem>();

@@ -82,6 +82,18 @@ public sealed class RateLimitOptions
     /// <summary>Quotation PDF link and stream requests.</summary>
     public BucketLimits QuotationPdf { get; set; } = new() { TokensPerMinute = 60, Burst = 120 };
 
+    /// <summary>Installation request creation: scheduled visits are scarce operational capacity.</summary>
+    public BucketLimits InstallationCreate { get; set; } = new() { TokensPerMinute = 10, Burst = 20 };
+
+    /// <summary>Installation reschedule, confirmation and provider transitions.</summary>
+    public BucketLimits InstallationWrite { get; set; } = new() { TokensPerMinute = 30, Burst = 60 };
+
+    /// <summary>Consultation request creation.</summary>
+    public BucketLimits ConsultationCreate { get; set; } = new() { TokensPerMinute = 10, Burst = 20 };
+
+    /// <summary>Consultation reads and writes beyond creation.</summary>
+    public BucketLimits ConsultationWrite { get; set; } = new() { TokensPerMinute = 30, Burst = 60 };
+
     /// <summary>The catch-all bucket, looser than every named policy.</summary>
     public BucketLimits Fallback { get; set; } = new() { TokensPerMinute = 600, Burst = 1200 };
 }

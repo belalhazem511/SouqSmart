@@ -91,6 +91,11 @@ public static class ErrorMessages
             [ErrorCodes.QuotationExpired] = "This quotation request has expired.",
             [ErrorCodes.OfferAlreadyDecided] = "This offer is no longer editable.",
             [ErrorCodes.QuotationPdfTokenInvalid] = "The download link is not valid or has expired.",
+            [ErrorCodes.InstallationCompletionEvidenceRequired] = "Provider completion evidence is required before confirmation.",
+            [ErrorCodes.ProviderNotAvailable] = "No approved provider is available for this area.",
+            [ErrorCodes.AppointmentSlotUnavailable] = "The requested appointment window is not available.",
+            [ErrorCodes.FeatureDisabled] = "This feature is not enabled.",
+            [ErrorCodes.PolicyTbd] = "This policy has not been approved yet.",
         },
         [ArabicLocale] = new()
         {
@@ -174,6 +179,11 @@ public static class ErrorMessages
             [ErrorCodes.QuotationExpired] = "انتهت صلاحية طلب عروض الأسعار.",
             [ErrorCodes.OfferAlreadyDecided] = "لم يعد هذا العرض قابلاً للتعديل.",
             [ErrorCodes.QuotationPdfTokenInvalid] = "رابط التحميل غير صالح أو منتهي الصلاحية.",
+            [ErrorCodes.InstallationCompletionEvidenceRequired] = "يجب إرفاق دليل إتمام التركيب من مقدم الخدمة قبل التأكيد.",
+            [ErrorCodes.ProviderNotAvailable] = "لا يوجد مقدم خدمة معتمد متاح لهذه المنطقة.",
+            [ErrorCodes.AppointmentSlotUnavailable] = "الموعد المطلوب غير متاح.",
+            [ErrorCodes.FeatureDisabled] = "هذه الميزة غير مفعلة.",
+            [ErrorCodes.PolicyTbd] = "لم يتم اعتماد هذه السياسة بعد.",
         },
     };
 

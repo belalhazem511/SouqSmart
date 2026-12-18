@@ -44,3 +44,20 @@ Decisions that produced these amendments: `05-decision-resolution.md`.
 **Amends:** `01-domain-model-authentication.md` (role catalogue) and the `RoleCode` list used by `UserRole`.
 
 **Amended rule:** `Staff` is a first-class role row with its own permission set. It does **not** inherit `Admin` permissions, has no vendor capability, and carries no company context. `GET /auth/me` returns the caller's effective permissions. Implemented in S1; the staff *actions* that use these permissions arrive in S11/S13.
+
+---
+
+## AM-04 — Installation appointment statuses and consultation topics (A-3)
+
+**Amends:** `01-domain-model-installation.md` (`InstallationAppointment.Status`); `01-domain-model-consultation.md` (`ConsultationRequest.Topic`).
+
+**Phase 1 wording that is amended:** `InstallationAppointment.Status` is `Scheduled`, `Confirmed`, `InProgress`, `Completed`, `NoShow`, `Cancelled`. The consultation topic set is not fixed in the domain model; the Phase 1 proposal used a different list.
+
+**Amended rule (authoritative):**
+
+- `InstallationAppointmentStatus` is `Requested | Scheduled | InProgress | Completed | Failed | Cancelled | Rescheduled`. `Requested` is the new appointment row created by a reschedule; `Rescheduled` is terminal for the old row; `Failed` records a failed visit. `Confirmed` and `NoShow` are not used.
+- `ConsultationTopic` is `Design | ProductSelection | Installation | Other`, exactly the values of the `POST /consultations` contract.
+
+**Unchanged by this amendment:** the `InstallationRequest` state machine (`Requested → Assigned → Scheduled → InProgress → Completed/Failed/Cancelled`), INV-62 (provider evidence before customer confirmation), and the rule that appointments are rows and never change time in place.
+
+**Consequences for later slices:** S10 implements both enums in `InstallationEnums.cs`; the migration `InstallationAndConsultation` creates the tables with these values. S11 and later slices must use these values.

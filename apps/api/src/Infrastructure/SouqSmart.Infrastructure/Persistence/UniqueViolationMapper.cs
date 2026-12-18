@@ -57,6 +57,10 @@ public static class UniqueViolationMapper
         ["ux_quotation_offers_one_accepted"] = ErrorCodes.OfferAlreadyAccepted,
         ["ix_property_types_slug"] = ErrorCodes.Conflict,
         ["ix_room_types_slug"] = ErrorCodes.Conflict,
+        ["ux_service_providers_user_id"] = ErrorCodes.Conflict,
+        ["ux_installation_requests_number"] = ErrorCodes.Conflict,
+        ["ux_installation_requests_open_item_set"] = ErrorCodes.Conflict,
+        ["ux_consultation_requests_number"] = ErrorCodes.Conflict,
     };
 
     /// <summary>

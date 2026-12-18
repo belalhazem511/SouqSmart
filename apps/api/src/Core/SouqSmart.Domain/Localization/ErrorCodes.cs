@@ -110,4 +110,11 @@ public static class ErrorCodes
     public const string QuotationExpired = "QUOTATION_EXPIRED";
     public const string OfferAlreadyDecided = "OFFER_ALREADY_DECIDED";
     public const string QuotationPdfTokenInvalid = "QUOTATION_PDF_TOKEN_INVALID";
+
+    // Installation and consultation (S10).
+    public const string InstallationCompletionEvidenceRequired = "INSTALLATION_COMPLETION_EVIDENCE_REQUIRED";
+    public const string ProviderNotAvailable = "PROVIDER_NOT_AVAILABLE";
+    public const string AppointmentSlotUnavailable = "APPOINTMENT_SLOT_UNAVAILABLE";
+    public const string FeatureDisabled = "FEATURE_DISABLED";
+    public const string PolicyTbd = "POLICY_TBD";
 }
