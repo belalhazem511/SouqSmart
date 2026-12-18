@@ -123,6 +123,83 @@ public sealed class S10RouteAccessTests
     }
 
     [Fact]
+    public async Task Staff_role_gets_403_on_every_s10_route()
+    {
+        var f = await BuildAsync();
+        var (staff, staffCsrf) = await CompanyTestSupport.SignInAsync(
+            f.Host, "s10.access.staff@example.com", RoleCodes.Staff);
+        var routes = new (HttpMethod Method, string Url, object? Body)[]
+        {
+            (HttpMethod.Get, "/api/v1/installations", null),
+            (HttpMethod.Post, "/api/v1/installations", new { }),
+            (HttpMethod.Get, $"/api/v1/installations/{f.InstallationId}", null),
+            (HttpMethod.Post, $"/api/v1/installations/{f.InstallationId}/reschedule", new { }),
+            (HttpMethod.Post, $"/api/v1/installations/{f.InstallationId}/confirm", new { }),
+            (HttpMethod.Get, "/api/v1/consultations", null),
+            (HttpMethod.Post, "/api/v1/consultations", new { }),
+            (HttpMethod.Get, $"/api/v1/consultations/{f.ConsultationId}", null),
+            (HttpMethod.Get, "/api/v1/admin/installations", null),
+            (HttpMethod.Post, $"/api/v1/admin/installations/{f.InstallationId}/assign", new { }),
+            (HttpMethod.Get, "/api/v1/provider/installations", null),
+            (HttpMethod.Post, $"/api/v1/provider/installations/{f.InstallationId}/start", null),
+            (HttpMethod.Post, $"/api/v1/provider/installations/{f.InstallationId}/complete", new { }),
+            (HttpMethod.Post, $"/api/v1/provider/installations/{f.InstallationId}/fail", new { }),
+        };
+
+        foreach (var (method, url, body) in routes)
+        {
+            var response = await S9Http.SendAsync(staff, method, url, body, staffCsrf);
+            response.StatusCode.Should().Be(HttpStatusCode.Forbidden, $"staff {method} {url}");
+        }
+    }
+
+    [Fact]
+    public async Task Vendor_provider_and_admin_roles_have_no_cross_role_access()
+    {
+        var f = await BuildAsync();
+        var (vendor, vendorCsrf) = await CompanyTestSupport.SignInAsync(f.Host, "s10.access.vendor@example.com", RoleCodes.Vendor);
+        var (otherVendorCompany, _) = await f.Host.SeedCompanyAsync("s10.access.vendor@example.com", approved: true, nameEn: "Access Vendor");
+        (await CompanyTestSupport.SwitchToVendorAsync(vendor, vendorCsrf, otherVendorCompany.Id)).StatusCode
+            .Should().Be(HttpStatusCode.OK);
+
+        // Vendor has customer permissions too: admin and provider routes stay forbidden.
+        foreach (var (method, url, body) in new (HttpMethod, string, object?)[]
+        {
+            (HttpMethod.Get, "/api/v1/admin/installations", null),
+            (HttpMethod.Post, $"/api/v1/admin/installations/{f.InstallationId}/assign", new { serviceProviderId = f.ProviderId }),
+            (HttpMethod.Get, "/api/v1/provider/installations", null),
+            (HttpMethod.Post, $"/api/v1/provider/installations/{f.InstallationId}/start", null),
+        })
+        {
+            (await S9Http.SendAsync(vendor, method, url, body, vendorCsrf)).StatusCode
+                .Should().Be(HttpStatusCode.Forbidden, $"vendor {method} {url}");
+        }
+
+        // Vendor as a customer sees only its own rows and 404 for another customer's row.
+        (await vendor.GetAsync($"/api/v1/installations/{f.InstallationId}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await vendor.GetAsync($"/api/v1/consultations/{f.ConsultationId}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        // A provider acts as a customer only; admin routes are forbidden and another customer's row is 404.
+        (await f.Provider.GetAsync("/api/v1/admin/installations")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await S9Http.SendAsync(
+            f.Provider, HttpMethod.Post, $"/api/v1/admin/installations/{f.InstallationId}/assign",
+            new { serviceProviderId = f.ProviderId }, f.ProviderCsrf)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await f.CustomerB.GetAsync($"/api/v1/installations/{f.InstallationId}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        // Admin holds all permissions but has no provider row: provider mutation routes answer 404.
+        foreach (var (url, body) in new (string, object?)[]
+        {
+            ($"/api/v1/provider/installations/{f.InstallationId}/start", null),
+            ($"/api/v1/provider/installations/{f.InstallationId}/complete", new { evidenceFileId = Guid.NewGuid() }),
+            ($"/api/v1/provider/installations/{f.InstallationId}/fail", new { reason = "x" }),
+        })
+        {
+            (await S9Http.SendAsync(f.Admin, HttpMethod.Post, url, body, f.AdminCsrf)).StatusCode
+                .Should().Be(HttpStatusCode.NotFound, $"admin {url}");
+        }
+    }
+
+    [Fact]
     public async Task Ownership_role_and_admin_2fa_boundaries_match_the_contract()
     {
         var f = await BuildAsync();

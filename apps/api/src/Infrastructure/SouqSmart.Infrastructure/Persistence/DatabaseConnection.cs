@@ -33,6 +33,7 @@ public static class DatabaseConnection
 {
     public const string RuntimeVariable = "DATABASE_URL";
     public const string MigrationsVariable = "DIRECT_URL";
+    public const string AllowRemoteMigrationsVariable = "SOUQ_ALLOW_REMOTE_MIGRATE";
 
     private const int DefaultConnectTimeoutSeconds = 5;
 
@@ -70,7 +71,7 @@ public static class DatabaseConnection
         var direct = Read(MigrationsVariable, configuration, reader);
         if (!string.IsNullOrWhiteSpace(direct))
         {
-            return Parse(direct, MigrationsVariable).ConnectionString;
+            return GuardMigrations(reader, Parse(direct, MigrationsVariable).ConnectionString);
         }
 
         var runtime = Read(RuntimeVariable, configuration, reader);
@@ -92,7 +93,7 @@ public static class DatabaseConnection
                 "(port 5432) or a direct connection.");
         }
 
-        return parsed.ConnectionString;
+        return GuardMigrations(reader, parsed.ConnectionString);
     }
 
     /// <summary>
@@ -108,6 +109,44 @@ public static class DatabaseConnection
     {
         var fromConfiguration = configuration[name];
         return string.IsNullOrWhiteSpace(fromConfiguration) ? reader(name) : fromConfiguration;
+    }
+
+    /// <summary>
+    /// Design-time guard: a migration may only touch 127.0.0.1, localhost or ::1. A deliberate
+    /// remote apply needs <c>SOUQ_ALLOW_REMOTE_MIGRATE=yes</c> in that shell. The refusal message
+    /// names only the flag and never a host, user or password.
+    /// </summary>
+    private static string GuardMigrations(Func<string, string?> reader, string connectionString)
+    {
+        var host = new NpgsqlConnectionStringBuilder(connectionString).Host ?? string.Empty;
+        var hosts = host.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (hosts.Length > 0 && hosts.All(IsLocalHost))
+        {
+            return connectionString;
+        }
+
+        var allow = reader(AllowRemoteMigrationsVariable)?.Trim();
+        if (string.Equals(allow, "yes", StringComparison.OrdinalIgnoreCase))
+        {
+            return connectionString;
+        }
+
+        throw new InvalidOperationException(
+            $"Remote database migrations are refused. Set {AllowRemoteMigrationsVariable}=yes in this " +
+            "shell only for a deliberate remote apply.");
+    }
+
+    private static bool IsLocalHost(string host)
+    {
+        var value = host.Trim();
+        if (value.StartsWith('[') && value.EndsWith(']'))
+        {
+            value = value[1..^1];
+        }
+
+        return value.Equals("127.0.0.1", StringComparison.OrdinalIgnoreCase)
+            || value.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+            || value.Equals("::1", StringComparison.OrdinalIgnoreCase);
     }
 
     private static ParsedConnection Parse(string value, string variableName)

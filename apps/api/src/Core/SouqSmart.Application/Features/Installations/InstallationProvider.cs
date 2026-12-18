@@ -169,7 +169,7 @@ public sealed class CompleteInstallationHandler(
             throw new BusinessRuleException(ErrorCodes.IllegalStateTransition);
         }
 
-        latest.CompleteWithEvidence(request.EvidenceFileId, request.Notes, now);
+        latest.CompleteWithEvidence(request.EvidenceFileId, request.Notes, now, request.TechnicianName);
         row.RecordCompletionEvidence(now);
         await store.AddAuditAsync(
             AuditLog.Record(

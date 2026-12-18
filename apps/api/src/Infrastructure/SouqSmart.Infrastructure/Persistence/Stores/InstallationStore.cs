@@ -332,9 +332,9 @@ public sealed class InstallationStore(SouqSmartDbContext db) : IInstallationStor
             row => row.ServiceProviderId == providerId
                    && row.ScheduledStart < end
                    && row.ScheduledEnd > start
-                   && row.Status != InstallationAppointmentStatus.Cancelled
-                   && row.Status != InstallationAppointmentStatus.Rescheduled
-                   && row.Status != InstallationAppointmentStatus.Failed
+                   && (row.Status == InstallationAppointmentStatus.Requested
+                       || row.Status == InstallationAppointmentStatus.Scheduled
+                       || row.Status == InstallationAppointmentStatus.InProgress)
                    && (excludeAppointmentId == null || row.Id != excludeAppointmentId),
             cancellationToken);
 

@@ -345,12 +345,13 @@ public sealed class InstallationAppointment : AuditableEntity
         MarkUpdated(now);
     }
 
-    public void CompleteWithEvidence(Guid evidenceFileId, string? notes, DateTimeOffset now)
+    public void CompleteWithEvidence(Guid evidenceFileId, string? notes, DateTimeOffset now, string? technicianName = null)
     {
         if (Status != InstallationAppointmentStatus.InProgress) throw new BusinessRuleException(ErrorCodes.IllegalStateTransition);
         if (evidenceFileId == Guid.Empty) throw new BusinessRuleException(ErrorCodes.ValidationError);
         EvidenceFileId = evidenceFileId;
         CompletionNotes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim();
+        TechnicianName = string.IsNullOrWhiteSpace(technicianName) ? null : technicianName.Trim();
         Status = InstallationAppointmentStatus.Completed;
         MarkUpdated(now);
     }

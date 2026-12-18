@@ -347,7 +347,7 @@ public sealed class DatabaseConnectionTests
             ("DIRECT_URL", "postgresql://postgres.ref:pw@xyz.pooler.supabase.com:5432/postgres"));
 
         var connection = new NpgsqlConnectionStringBuilder(
-            DatabaseConnection.ResolveForMigrations(configuration, _ => null));
+            DatabaseConnection.ResolveForMigrations(configuration, AllowRemote));
 
         connection.Port.Should().Be(5432);
     }
@@ -360,7 +360,7 @@ public sealed class DatabaseConnectionTests
             ("DATABASE_URL", "postgresql://postgres.ref:pw@xyz.pooler.supabase.com:5432/postgres"));
 
         var connection = new NpgsqlConnectionStringBuilder(
-            DatabaseConnection.ResolveForMigrations(configuration, _ => null, warnings.Add));
+            DatabaseConnection.ResolveForMigrations(configuration, AllowRemote, warnings.Add));
 
         connection.Port.Should().Be(5432);
         warnings.Should().BeEmpty();
@@ -374,7 +374,7 @@ public sealed class DatabaseConnectionTests
             ("DATABASE_URL", "postgresql://postgres.ref:pw@xyz.pooler.supabase.com:6543/postgres"));
 
         var connection = new NpgsqlConnectionStringBuilder(
-            DatabaseConnection.ResolveForMigrations(configuration, _ => null, warnings.Add));
+            DatabaseConnection.ResolveForMigrations(configuration, AllowRemote, warnings.Add));
 
         connection.Port.Should().Be(6543);
         warnings.Should().ContainSingle().Which.Should().Contain("DIRECT_URL").And.Contain("6543");
@@ -387,7 +387,7 @@ public sealed class DatabaseConnectionTests
         var configuration = Configuration(
             ("DATABASE_URL", $"postgresql://postgres.ref:{Sentinel}@xyz.pooler.supabase.com:6543/postgres"));
 
-        DatabaseConnection.ResolveForMigrations(configuration, _ => null, warnings.Add);
+        DatabaseConnection.ResolveForMigrations(configuration, AllowRemote, warnings.Add);
 
         warnings.Should().ContainSingle().Which.Should().NotContain(Sentinel);
     }
@@ -400,7 +400,7 @@ public sealed class DatabaseConnectionTests
             ("DATABASE_URL", "postgresql://postgres.ref:pw@xyz.pooler.supabase.com:6543/postgres"),
             ("DIRECT_URL", "postgresql://postgres.ref:pw@xyz.pooler.supabase.com:6543/postgres"));
 
-        DatabaseConnection.ResolveForMigrations(configuration, _ => null, warnings.Add);
+        DatabaseConnection.ResolveForMigrations(configuration, AllowRemote, warnings.Add);
 
         warnings.Should().BeEmpty();
     }
@@ -413,7 +413,7 @@ public sealed class DatabaseConnectionTests
             ("DIRECT_URL", ""));
 
         var connection = new NpgsqlConnectionStringBuilder(
-            DatabaseConnection.ResolveForMigrations(configuration, _ => null));
+            DatabaseConnection.ResolveForMigrations(configuration, AllowRemote));
 
         connection.Port.Should().Be(5432);
     }
@@ -425,6 +425,129 @@ public sealed class DatabaseConnectionTests
 
         act.Should().Throw<InvalidOperationException>().WithMessage("*DIRECT_URL*DATABASE_URL*");
     }
+
+    public static TheoryData<string> LocalConnectionStrings => new()
+    {
+        "postgresql://postgres:pw@127.0.0.1:5432/postgres",
+        "postgresql://postgres:pw@localhost:5432/postgres",
+        "postgresql://postgres:pw@[::1]:5432/postgres",
+        "Host=127.0.0.1;Port=5432;Database=postgres;Username=postgres",
+        "Host=localhost;Port=5432;Database=postgres;Username=postgres",
+        "Host=::1;Port=5432;Database=postgres;Username=postgres",
+    };
+
+    public static TheoryData<string> NonLocalHosts => new()
+    {
+        "db.sentinel-host.example",
+        "localhost.example.com",
+        "evil-localhost",
+        "localhost.evil",
+        "127.0.0.1.example.com",
+        "notlocalhost",
+        "localhost.",
+        "2001:db8::1",
+    };
+
+    [Theory]
+    [MemberData(nameof(LocalConnectionStrings))]
+    public void ResolveForMigrations_LocalHosts_AreAllowedWithoutTheFlag(string value)
+    {
+        var configuration = Configuration(("DIRECT_URL", value));
+
+        var connection = new NpgsqlConnectionStringBuilder(
+            DatabaseConnection.ResolveForMigrations(configuration, _ => null));
+
+        connection.Host.Should().BeOneOf("127.0.0.1", "localhost", "::1");
+    }
+
+    [Theory]
+    [MemberData(nameof(NonLocalHosts))]
+    public void ResolveForMigrations_RemoteOrLookalikeHost_IsRefusedWithoutTheFlag(string host)
+    {
+        var url = host.Contains(':')
+            ? $"postgresql://postgres:{Sentinel}@[{host}]:5432/postgres"
+            : $"postgresql://postgres:{Sentinel}@{host}:5432/postgres";
+        var configuration = Configuration(("DIRECT_URL", url));
+
+        var act = () => DatabaseConnection.ResolveForMigrations(configuration, _ => null);
+
+        var exception = act.Should().Throw<InvalidOperationException>().Which;
+        exception.Message.Should().Contain("SOUQ_ALLOW_REMOTE_MIGRATE");
+        exception.Message.Should().NotContain(Sentinel);
+        exception.Message.Should().NotContain(host);
+        exception.Message.Should().NotContain("postgres");
+    }
+
+    [Fact]
+    public void ResolveForMigrations_KeyValueRemoteHost_IsRefusedWithoutTheFlag()
+    {
+        const string url = "Host=db.sentinel-host.example;Port=5432;Database=db;Username=postgres;Password=SuperSecret-Test-Pw-9137";
+        var configuration = Configuration(("DIRECT_URL", url));
+
+        var act = () => DatabaseConnection.ResolveForMigrations(configuration, _ => null);
+
+        var exception = act.Should().Throw<InvalidOperationException>().Which;
+        exception.Message.Should().Contain("SOUQ_ALLOW_REMOTE_MIGRATE");
+        exception.Message.Should().NotContain("db.sentinel-host.example");
+        exception.Message.Should().NotContain(Sentinel);
+        exception.Message.Should().NotContain("Username");
+    }
+
+    [Fact]
+    public void ResolveForMigrations_RemoteHost_IsAllowedWithTheFlagInTheSameProcess()
+    {
+        var configuration = Configuration(
+            ("DIRECT_URL", $"postgresql://postgres:{Sentinel}@ballast.example.com:5432/postgres"));
+
+        var connection = new NpgsqlConnectionStringBuilder(
+            DatabaseConnection.ResolveForMigrations(configuration, AllowRemote));
+
+        connection.Host.Should().Be("ballast.example.com");
+    }
+
+    [Theory]
+    [InlineData("true")]
+    [InlineData("1")]
+    [InlineData("")]
+    [InlineData("yes please")]
+    public void ResolveForMigrations_FlagMustBeExactlyYes(string value)
+    {
+        var configuration = Configuration(
+            ("DIRECT_URL", "postgresql://postgres:pw@ballast.example.com:5432/postgres"));
+
+        var act = () => DatabaseConnection.ResolveForMigrations(
+            configuration,
+            name => name == DatabaseConnection.AllowRemoteMigrationsVariable ? value : null);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*SOUQ_ALLOW_REMOTE_MIGRATE*");
+    }
+
+    [Fact]
+    public void ResolveForMigrations_FlagIsCaseInsensitiveYes()
+    {
+        var configuration = Configuration(
+            ("DIRECT_URL", "postgresql://postgres:pw@ballast.example.com:5432/postgres"));
+
+        DatabaseConnection.ResolveForMigrations(
+                configuration,
+                name => name == DatabaseConnection.AllowRemoteMigrationsVariable ? "YES" : null)
+            .Should().Contain("ballast.example.com");
+    }
+
+    [Fact]
+    public void RuntimeResolve_IsNotAffectedByTheMigrationGuard()
+    {
+        var configuration = Configuration(
+            ("DATABASE_URL", $"postgresql://postgres:{Sentinel}@runtime.example.com:5432/postgres"));
+
+        var connection = new NpgsqlConnectionStringBuilder(
+            DatabaseConnection.Resolve(configuration, _ => null));
+
+        connection.Host.Should().Be("runtime.example.com");
+    }
+
+    private static string? AllowRemote(string name) =>
+        name == DatabaseConnection.AllowRemoteMigrationsVariable ? "yes" : null;
 
     private static NpgsqlConnectionStringBuilder Parse(string url) =>
         new(DatabaseConnection.FromPostgresUrl(url));

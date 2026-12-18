@@ -613,6 +613,96 @@ public sealed class S10InstallationHttpTests
     }
 
     [Fact]
+    public async Task Body_ids_are_checked_for_items_provider_and_files()
+    {
+        var f = await BuildAsync("s10.inst.bodyids");
+        var date = S10Support.WorkingDate(f.Host);
+
+        // Item ids: duplicate or empty ids are validation errors; unknown ids are not found.
+        var duplicateItems = await S9Http.SendAsync(
+            f.Customer, HttpMethod.Post, "/api/v1/installations",
+            S10Support.CreateInstallationBody(f.Order, date, [f.Order.ItemAId, f.Order.ItemAId]), f.CustomerCsrf);
+        duplicateItems.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await S9Http.ErrorCodeAsync(duplicateItems)).Should().Be(ErrorCodes.ValidationError);
+
+        var emptyItems = await S9Http.SendAsync(
+            f.Customer, HttpMethod.Post, "/api/v1/installations",
+            S10Support.CreateInstallationBody(f.Order, date, []), f.CustomerCsrf);
+        emptyItems.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await S9Http.ErrorCodeAsync(emptyItems)).Should().Be(ErrorCodes.ValidationError);
+
+        var unknownItem = await S9Http.SendAsync(
+            f.Customer, HttpMethod.Post, "/api/v1/installations",
+            S10Support.CreateInstallationBody(f.Order, date, [f.Order.ItemAId, Guid.NewGuid()]), f.CustomerCsrf);
+        unknownItem.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var (created, requestId, _) = await S10Support.CreateInstallationAsync(f.Host, f.Customer, f.CustomerCsrf, f.Order, date);
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        // Provider id: empty is a validation error; an unknown provider is not found.
+        var emptyProvider = await S10Support.AssignAsync(f.Admin, f.AdminCsrf, requestId, Guid.Empty);
+        emptyProvider.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await S9Http.ErrorCodeAsync(emptyProvider)).Should().Be(ErrorCodes.ValidationError);
+
+        var unknownProvider = await S10Support.AssignAsync(f.Admin, f.AdminCsrf, requestId, Guid.NewGuid());
+        unknownProvider.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        // File ids: unknown evidence, foreign signature and foreign photo are all refused.
+        (await S10Support.AssignAsync(f.Admin, f.AdminCsrf, requestId, f.Provider.ProviderId)).StatusCode
+            .Should().Be(HttpStatusCode.OK);
+        (await S9Http.SendAsync(
+            f.Provider.Client, HttpMethod.Post, $"/api/v1/provider/installations/{requestId}/start",
+            null, f.Provider.Csrf)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var unknownEvidence = await S9Http.SendAsync(
+            f.Provider.Client, HttpMethod.Post, $"/api/v1/provider/installations/{requestId}/complete",
+            new { evidenceFileId = Guid.NewGuid() }, f.Provider.Csrf);
+        unknownEvidence.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var (otherClient, _, otherUserId, _) = await S10Support.CustomerAsync(
+            f.Host, "s10.inst.bodyids.other@example.com");
+        var foreignFile = f.Host.SeedOwnedFile(otherUserId, "InstallationEvidence");
+        var foreignEvidence = await S9Http.SendAsync(
+            f.Provider.Client, HttpMethod.Post, $"/api/v1/provider/installations/{requestId}/complete",
+            new { evidenceFileId = foreignFile.Id }, f.Provider.Csrf);
+        foreignEvidence.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var ownEvidence = f.Host.SeedOwnedFile(f.Provider.UserId, "InstallationEvidence");
+        (await S9Http.SendAsync(
+            f.Provider.Client, HttpMethod.Post, $"/api/v1/provider/installations/{requestId}/complete",
+            new { evidenceFileId = ownEvidence.Id }, f.Provider.Csrf)).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var foreignSignature = await S9Http.SendAsync(
+            f.Customer, HttpMethod.Post, $"/api/v1/installations/{requestId}/confirm",
+            new { satisfied = true, signatureFileAssetId = foreignFile.Id }, f.CustomerCsrf);
+        foreignSignature.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var foreignPhoto = await S9Http.SendAsync(
+            f.Customer, HttpMethod.Post, $"/api/v1/installations/{requestId}/confirm",
+            new { satisfied = true, photos = new[] { foreignFile.Id } }, f.CustomerCsrf);
+        foreignPhoto.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        // None of the refused file ids wrote a transition.
+        var row = f.Host.Installations.Requests.Single(candidate => candidate.Id == requestId);
+        row.Status.Should().Be(InstallationRequestStatus.InProgress);
+        row.SignatureFileAssetId.Should().BeNull();
+
+        // An unknown consultation attachment is not found either.
+        var consultation = await S9Http.SendAsync(
+            f.Customer, HttpMethod.Post, "/api/v1/consultations",
+            new
+            {
+                topic = "Design",
+                description = "Attachment check",
+                preferredChannel = "Phone",
+                contact = new { name = "Test", phone = "+201000000000" },
+                attachmentFileAssetIds = new[] { Guid.NewGuid() },
+            }, f.CustomerCsrf);
+        consultation.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        _ = otherClient;
+    }
+
+    [Fact]
     public async Task Lists_filter_sort_and_validate_paging_and_filters()
     {
         var f = await BuildAsync("s10.inst.lists");
