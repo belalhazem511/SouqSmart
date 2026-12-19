@@ -62,6 +62,18 @@ public sealed class ReturnRequest : AuditableEntity
         };
     }
 
+    /// <summary>Records the refund amount computed from the order snapshot (INV-61). The client can never set it.</summary>
+    public void RecordEstimatedRefund(decimal amount, DateTimeOffset now)
+    {
+        if (amount < 0m)
+        {
+            throw new BusinessRuleException(ErrorCodes.ValidationError);
+        }
+
+        RefundAmount = amount;
+        MarkUpdated(now);
+    }
+
     /// <summary>The single state transition function (status machine §8). Unknown edges are refused.</summary>
     public void TransitionTo(ReturnRequestStatus target, DateTimeOffset now, decimal? refundAmount = null)
     {

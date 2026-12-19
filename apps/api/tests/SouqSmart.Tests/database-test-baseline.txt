@@ -21,5 +21,7 @@
 # consultation duplicate race, expiry versus schedule, real-DI expiry worker with database clock and
 # failure isolation), S11 = 12 (6 original after-sales/support proofs + key scoped to sender and
 # payload hash, 20 concurrent same-key sends, text safety characters/control/bidi, read clears
-# only the caller counter, return decision/inspection transitions with money gated, reject/cancel).
-132
+# only the caller counter, return decision/inspection transitions with money gated, reject/cancel),
+# S11 HTTP on real PostgreSQL = 9 (8 route tests + 1 route-coverage meta test; real WebApplicationFactory,
+# real stores, no in-memory replacement).
+141

@@ -104,11 +104,13 @@ public sealed class ReviewsController(IMediator mediator) : ControllerBase
         Ok(await mediator.Send(new UpdateReviewCommand(id, request.Rating, request.Title, request.Body, request.MediaFileAssetIds), cancellationToken));
 
     [HttpGet("/api/v1/products/{productId:guid}/reviews")]
+    [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicies.CatalogRead)]
     public async Task<ActionResult<PaginatedResponse<ReviewDto>>> ListProduct(Guid productId, [FromQuery] int pageIndex = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default) =>
         Ok(await mediator.Send(new ListProductReviewsQuery(productId, pageIndex, pageSize), cancellationToken));
 
     [HttpGet("/api/v1/companies/{companyId:guid}/reviews")]
+    [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicies.CatalogRead)]
     public async Task<ActionResult<PaginatedResponse<ReviewDto>>> ListCompany(Guid companyId, [FromQuery] int pageIndex = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default) =>
         Ok(await mediator.Send(new ListCompanyReviewsQuery(companyId, pageIndex, pageSize), cancellationToken));

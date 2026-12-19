@@ -128,9 +128,10 @@ public sealed class CreateReturnHandler(IAfterSalesStore store, IFileAssetStore 
             request.Items.Select(i => i.Note).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)),
             AfterSalesSupport.SerializeGuids(request.EvidenceFileAssetIds), ReturnResolution.Refund,
             request.PickupAddressId, now);
+        var refundTotal = lines.Sum(l => l.Refund);
+        entity.RecordEstimatedRefund(refundTotal, now);
         await store.AddReturnAsync(entity, cancellationToken);
 
-        var refundTotal = lines.Sum(l => l.Refund);
         var returnItems = new List<ReturnItem>();
         foreach (var line in lines)
         {
@@ -512,7 +513,7 @@ public sealed class UpdateReviewHandler(IAfterSalesStore store, IFileAssetStore 
     }
 }
 
-public sealed record ListProductReviewsQuery(Guid ProductId, int PageIndex, int PageSize) : IRequest<PaginatedResponse<ReviewDto>>;
+public sealed record ListProductReviewsQuery(Guid ProductId, int PageIndex, int PageSize) : IAnonymousRequest, IRequest<PaginatedResponse<ReviewDto>>;
 public sealed class ListProductReviewsHandler(IAfterSalesStore store) : IRequestHandler<ListProductReviewsQuery, PaginatedResponse<ReviewDto>>
 {
     public async Task<PaginatedResponse<ReviewDto>> Handle(ListProductReviewsQuery request, CancellationToken cancellationToken)
@@ -525,7 +526,7 @@ public sealed class ListProductReviewsHandler(IAfterSalesStore store) : IRequest
     }
 }
 
-public sealed record ListCompanyReviewsQuery(Guid CompanyId, int PageIndex, int PageSize) : IRequest<PaginatedResponse<ReviewDto>>;
+public sealed record ListCompanyReviewsQuery(Guid CompanyId, int PageIndex, int PageSize) : IAnonymousRequest, IRequest<PaginatedResponse<ReviewDto>>;
 public sealed class ListCompanyReviewsHandler(IAfterSalesStore store) : IRequestHandler<ListCompanyReviewsQuery, PaginatedResponse<ReviewDto>>
 {
     public async Task<PaginatedResponse<ReviewDto>> Handle(ListCompanyReviewsQuery request, CancellationToken cancellationToken)

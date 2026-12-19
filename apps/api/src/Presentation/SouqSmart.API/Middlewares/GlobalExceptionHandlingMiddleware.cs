@@ -204,6 +204,12 @@ public class GlobalExceptionHandlingMiddleware(RequestDelegate next)
         [ErrorCodes.AppointmentSlotUnavailable] = StatusCodes.Status409Conflict,
         [ErrorCodes.FeatureDisabled] = StatusCodes.Status403Forbidden,
         [ErrorCodes.PolicyTbd] = StatusCodes.Status403Forbidden,
+        [ErrorCodes.ReturnWindowClosed] = StatusCodes.Status409Conflict,
+        [ErrorCodes.ReturnQuantityExceeded] = StatusCodes.Status409Conflict,
+        [ErrorCodes.ReviewNotEligible] = StatusCodes.Status409Conflict,
+        [ErrorCodes.ReviewAlreadySubmitted] = StatusCodes.Status409Conflict,
+        [ErrorCodes.MessageTicketClosed] = StatusCodes.Status409Conflict,
+        [ErrorCodes.RateLimited] = StatusCodes.Status429TooManyRequests,
     };
 
     private static int MapStatus(AppException exception) => exception switch
