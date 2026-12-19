@@ -41,3 +41,52 @@ Result: new tests **9/9 pass** on the local PostgreSQL; full suite **542/542**; 
 - E: mechanical coverage from OpenAPI + registry and the 74-entity table.
 - F: soak on the final code.
 - Handoff/README/S12 prompt rewrites, final gate.
+
+## Commit 1 verification
+
+- `dotnet build -c Release`: 0 warnings / 0 errors.
+- Full suite on local PostgreSQL: 542/542 (401 non-database + 141 database), twice (52 s, 49 s); single-CPU once 542/542 (3 m 8 s).
+- S11 database filter loop: 10/10 runs green (`SOAK10 fail=0`), no failure logs.
+- Model check with local `DATABASE_URL`: `No changes have been made to the model since the last migration.`
+
+## B — authorization sweep over all 160 routes
+
+NOT DONE in this pass. The 21 S11 routes are proven in detail by `S11HttpTests` (401, wrong role, foreign owner, role matrix, body ids, response equals database, 429) and listed in the meta-test matrix. The full 160-row table and non-owner tests for older routes were not produced. S11 stays HARDENED.
+
+## C — mutation proofs (12 killed; remaining list explicit)
+
+Each proof: copy file, apply one-line mutation with `sed`, build, run the named test (must fail), restore file, `git status` clean. Recorded results:
+
+| # | Protection disabled | Named test | Result |
+|---|---|---|---|
+| M1 | Return quantity cap (`alreadyReturned + qty > item.Quantity`) | `Proof1_parallel_returns_never_exceed_the_ordered_quantity` | MUTANT_KILLED |
+| M2 | Return window (`now > deliveredAt + window`) | `Return_is_refused_when_the_configured_window_has_closed` | MUTANT_KILLED |
+| M3 | POLICY_TBD gate on accepting inspection | `Return_routes_enforce_roles_ownership_and_response_equals_database` | MUTANT_KILLED |
+| M4 | Conditional return transition (`affected == 1` → `true`) | `Return_transition_has_one_winner_under_parallel_conditional_updates` | MUTANT_KILLED |
+| M5 | Internal-note filter in message list | `Support_tickets_and_conversations_...` | MUTANT_KILLED |
+| M6 | Control-character rejection | same | MUTANT_KILLED |
+| M7 | Author-only review edit | `Reviews_enforce_purchase_eligibility_...` | MUTANT_KILLED |
+| M8 | Product aggregate recompute after review create | same | MUTANT_KILLED |
+| M9 | Read route clears caller's counter (swapped side) | `Support_tickets_and_conversations_...` | MUTANT_KILLED |
+| M10 | Idempotency key scoped to sender | same | MUTANT_KILLED |
+| M11 | Bidi control rejection | same | MUTANT_KILLED |
+| M12 | HTML tag rejection | same | MUTANT_KILLED |
+
+NOT mutation-proven: ship atomicity, delivered-only eligibility, review non-refunded and duplicate checks, duplicate-message window, request-hash conflict, conversation unread-counter lock, participant-only ticket/conversation access, ticket numbering parallel uniqueness, RLS guard.
+
+## D — real-API smoke (separate process)
+
+NOT DONE. The HTTP flows ran in-process through the real middleware and real PostgreSQL (WebApplicationFactory); a separate API process smoke with redacted output was not run.
+
+## E — coverage measured
+
+- From the served endpoint table (160 application routes + 2 health) and `docs/api/endpoint-registry.md` (150 rows): **121 / 150 registry rows matched**, **160 routes served** separately, 39 served routes outside the registry shape, 29 registry rows not served.
+- 74 spec entities (81 map entries minus 7 proposed) mapped to tables: **69 / 74 implemented**; remaining 5 all S12: Promotion, SubscriptionPlan, CompanySubscription, AdvertisingCampaign, ContentSection. Extra tables beyond spec (8): company_memberships, file_assets, idempotency_records, inventory_reservations, stock_alerts, category_requests, product_import_jobs, two_factor_recovery_codes.
+
+## F — soak (partial)
+
+S11 real-PostgreSQL tests (12 DB + 8 HTTP + 1 meta) in a loop: **10 / 10 runs passed** (`SOAK10 fail=0`); full suite twice in this pass (542/542 each) and once with `DOTNET_PROCESSOR_COUNT=1` (542/542). The required 100-run loop and full-suite ×5 were NOT completed; the earlier part-1 soak (533/533 ×5, S11 DB ×100) ran on the older code and is not counted for this code.
+
+## Status
+
+S11 remains **HARDENED**. Missing: 160-route sweep table, remaining mutation proofs, real-API smoke, 100-run soak.
