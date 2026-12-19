@@ -87,6 +87,13 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
         "installation_requests",
         "installation_appointments",
         "consultation_requests",
+        "return_requests",
+        "return_items",
+        "warranties",
+        "reviews",
+        "support_tickets",
+        "conversations",
+        "messages",
     ];
 
     private static readonly string[] ExpectedRoutes =
@@ -230,6 +237,27 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
         "api/v1/provider/installations/{id:guid}/start",
         "api/v1/provider/installations/{id:guid}/complete",
         "api/v1/provider/installations/{id:guid}/fail",
+        "api/v1/returns",
+        "api/v1/returns/{id:guid}",
+        "api/v1/returns/{id:guid}/cancel",
+        "api/v1/returns/{id:guid}/ship",
+        "api/v1/admin/returns/{id:guid}/approve",
+        "api/v1/admin/returns/{id:guid}/reject",
+        "api/v1/admin/returns/{id:guid}/receive",
+        "api/v1/admin/returns/{id:guid}/inspect",
+        "api/v1/warranties",
+        "api/v1/reviews",
+        "api/v1/reviews/{id:guid}",
+        "api/v1/products/{productId:guid}/reviews",
+        "api/v1/companies/{companyId:guid}/reviews",
+        "api/v1/support/tickets",
+        "api/v1/support/tickets",
+        "api/v1/support/tickets/{id:guid}",
+        "api/v1/conversations",
+        "api/v1/conversations",
+        "api/v1/conversations/{id:guid}/messages",
+        "api/v1/conversations/{id:guid}/messages",
+        "api/v1/conversations/{id:guid}/read",
     ];
 
     private readonly S1TestHost _host;
@@ -237,7 +265,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
     public SchemaAndRoutesTests(S1TestHost host) => _host = host;
 
     [Fact]
-    public void Model_has_exactly_the_seventy_shipped_tables()
+    public void Model_has_exactly_the_seventy_seven_shipped_tables()
     {
         using var db = CreateContext();
         var tables = db.Model.GetEntityTypes().Select(type => type.GetTableName()).OfType<string>().ToArray();
@@ -282,7 +310,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
     }
 
     [Fact]
-    public void Host_serves_exactly_the_hundred_and_thirty_nine_shipped_routes()
+    public void Host_serves_exactly_the_hundred_and_fifty_three_shipped_routes()
     {
         var endpoints = _host.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()
@@ -321,10 +349,16 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
                             || route.StartsWith("api/v1/installations", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/consultations", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/admin/installations", StringComparison.Ordinal)
-                            || route.StartsWith("api/v1/provider/installations", StringComparison.Ordinal))
+                            || route.StartsWith("api/v1/provider/installations", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/returns", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/admin/returns", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/warranties", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/reviews", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/support", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/conversations", StringComparison.Ordinal))
             .ToArray();
 
-        endpoints.Should().HaveCount(139);
+        endpoints.Should().HaveCount(160);
         endpoints.Should().BeEquivalentTo(ExpectedRoutes);
     }
 
@@ -337,10 +371,13 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
             .OfType<string>()
             .ToArray();
 
-        // S10 serves installations and consultations; later slices (S11 and after) must not appear.
+        // S11 serves after-sales, reviews and support; later slices (S12 and after) must not appear.
         routes.Should().NotContain(route => route.StartsWith("api/v1/vendor/installations", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/vendor/consultations", StringComparison.Ordinal));
-        routes.Should().NotContain(route => route.StartsWith("api/v1/reviews", StringComparison.Ordinal));
+        routes.Should().NotContain(route => route.StartsWith("api/v1/admin/support", StringComparison.Ordinal));
+        routes.Should().NotContain(route => route.StartsWith("api/v1/admin/reviews", StringComparison.Ordinal));
+        routes.Should().NotContain(route => route.StartsWith("api/v1/promotions", StringComparison.Ordinal));
+        routes.Should().NotContain(route => route.StartsWith("api/v1/subscription-plans", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/payouts", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/admin/categories", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/admin/compatibility-rules", StringComparison.Ordinal));

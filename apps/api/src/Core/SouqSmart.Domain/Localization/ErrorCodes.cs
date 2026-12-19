@@ -117,4 +117,12 @@ public static class ErrorCodes
     public const string AppointmentSlotUnavailable = "APPOINTMENT_SLOT_UNAVAILABLE";
     public const string FeatureDisabled = "FEATURE_DISABLED";
     public const string PolicyTbd = "POLICY_TBD";
+
+    // After-sales, reviews and support (S11).
+    public const string ReturnWindowClosed = "RETURN_WINDOW_CLOSED";
+    public const string ReturnQuantityExceeded = "RETURN_QUANTITY_EXCEEDED";
+    public const string ReviewNotEligible = "REVIEW_NOT_ELIGIBLE";
+    public const string ReviewAlreadySubmitted = "REVIEW_ALREADY_SUBMITTED";
+    public const string MessageTicketClosed = "MESSAGE_TICKET_CLOSED";
+    public const string NotificationNotOwned = "NOTIFICATION_NOT_OWNED";
 }

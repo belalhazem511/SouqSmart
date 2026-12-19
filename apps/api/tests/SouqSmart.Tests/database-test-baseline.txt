@@ -19,5 +19,7 @@
 # reschedule, terminal statuses never block a future window, start/reschedule and complete/fail races,
 # confirmation idempotency and rating once, evidence-required refusal, database clock read;
 # consultation duplicate race, expiry versus schedule, real-DI expiry worker with database clock and
-# failure isolation).
-120
+# failure isolation), S11 = 12 (6 original after-sales/support proofs + key scoped to sender and
+# payload hash, 20 concurrent same-key sends, text safety characters/control/bidi, read clears
+# only the caller counter, return decision/inspection transitions with money gated, reject/cancel).
+132
