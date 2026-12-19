@@ -29,9 +29,49 @@ public sealed class ReturnsController(IMediator mediator) : ControllerBase
     [EnableRateLimiting(RateLimitPolicies.AuthenticatedWrite)]
     public async Task<ActionResult<ReturnDetailDto>> Get(Guid id, CancellationToken cancellationToken) =>
         Ok(await mediator.Send(new GetReturnQuery(id), cancellationToken));
+
+    [HttpPost("{id:guid}/cancel")]
+    [EnableRateLimiting(RateLimitPolicies.InstallationWrite)]
+    public async Task<ActionResult<ReturnDetailDto>> Cancel(Guid id, CancellationToken cancellationToken) =>
+        Ok(await mediator.Send(new CancelReturnCommand(id), cancellationToken));
+
+    [HttpPost("{id:guid}/ship")]
+    [EnableRateLimiting(RateLimitPolicies.InstallationWrite)]
+    public async Task<ActionResult<ReturnDetailDto>> Ship(Guid id, ShipReturnRequest request, CancellationToken cancellationToken) =>
+        Ok(await mediator.Send(new ShipReturnCommand(id, request.Carrier, request.TrackingReference), cancellationToken));
 }
 
+public sealed record ShipReturnRequest(string? Carrier, string? TrackingReference);
 public sealed record CreateReturnItemRequest(Guid OrderItemId, int Quantity, string? Reason, string? Note, string? Condition);
+
+[ApiController]
+[Authorize]
+[Route("api/v1/admin/returns")]
+public sealed class AdminReturnsController(IMediator mediator) : ControllerBase
+{
+    [HttpPost("{id:guid}/approve")]
+    [EnableRateLimiting(RateLimitPolicies.InstallationWrite)]
+    public async Task<ActionResult<ReturnDetailDto>> Approve(Guid id, CancellationToken cancellationToken) =>
+        Ok(await mediator.Send(new ApproveReturnCommand(id), cancellationToken));
+
+    [HttpPost("{id:guid}/reject")]
+    [EnableRateLimiting(RateLimitPolicies.InstallationWrite)]
+    public async Task<ActionResult<ReturnDetailDto>> Reject(Guid id, RejectReturnRequest request, CancellationToken cancellationToken) =>
+        Ok(await mediator.Send(new RejectReturnCommand(id, request.Reason), cancellationToken));
+
+    [HttpPost("{id:guid}/receive")]
+    [EnableRateLimiting(RateLimitPolicies.InstallationWrite)]
+    public async Task<ActionResult<ReturnDetailDto>> Receive(Guid id, CancellationToken cancellationToken) =>
+        Ok(await mediator.Send(new ReceiveReturnCommand(id), cancellationToken));
+
+    [HttpPost("{id:guid}/inspect")]
+    [EnableRateLimiting(RateLimitPolicies.InstallationWrite)]
+    public async Task<ActionResult<ReturnDetailDto>> Inspect(Guid id, InspectReturnRequest request, CancellationToken cancellationToken) =>
+        Ok(await mediator.Send(new InspectReturnCommand(id, request.Condition, request.Accepted, request.Reason), cancellationToken));
+}
+
+public sealed record RejectReturnRequest(string? Reason);
+public sealed record InspectReturnRequest(string? Condition, bool? Accepted, string? Reason);
 public sealed record CreateReturnRequest(Guid OrderId, IReadOnlyList<CreateReturnItemRequest>? Items, IReadOnlyList<Guid>? EvidenceFileAssetIds, string? PreferredResolution, Guid? PickupAddressId);
 
 [ApiController]
@@ -136,6 +176,11 @@ public sealed class ConversationsController(IMediator mediator) : ControllerBase
         var result = await mediator.Send(new SendMessageCommand(id, request.Body, request.Attachments, request.IsInternal, idempotencyKey), cancellationToken);
         return result.Created ? StatusCode(StatusCodes.Status201Created, result.Message) : Ok(result.Message);
     }
+
+    [HttpPost("{id:guid}/read")]
+    [EnableRateLimiting(RateLimitPolicies.MessageWrite)]
+    public async Task<ActionResult<ConversationDto>> MarkRead(Guid id, CancellationToken cancellationToken) =>
+        Ok(await mediator.Send(new MarkConversationReadCommand(id), cancellationToken));
 }
 
 public sealed record StartConversationRequest(string? Type, string? Subject, Guid? OrderId, Guid? QuotationRequestId, Guid? ParticipantCompanyId, string? FirstMessage);

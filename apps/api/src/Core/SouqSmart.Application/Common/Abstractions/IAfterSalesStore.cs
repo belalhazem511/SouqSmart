@@ -94,7 +94,7 @@ public interface IAfterSalesStore
     Task<IReadOnlyDictionary<Guid, int>> ListUnreadCountsAsync(IReadOnlyCollection<Guid> conversationIds, Guid viewerUserId, bool isStaff, CancellationToken cancellationToken);
 
     Task AddMessageAsync(Message message, CancellationToken cancellationToken);
-    Task<Message?> FindMessageByClientKeyAsync(Guid conversationId, string clientKey, CancellationToken cancellationToken);
+    Task<Message?> FindMessageByClientKeyAsync(Guid conversationId, Guid senderUserId, string clientKey, CancellationToken cancellationToken);
     Task<bool> HasRecentDuplicateMessageAsync(Guid conversationId, Guid senderUserId, string body, DateTimeOffset since, CancellationToken cancellationToken);
     Task<(IReadOnlyList<Message> Items, int TotalCount)> ListMessagesAsync(
         Guid conversationId,

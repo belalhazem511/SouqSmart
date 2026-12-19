@@ -30,4 +30,17 @@ No `.env` opened. No remote database contacted. All database commands printed `L
 
 | # | Commit | Content | Worktree build |
 |---|---|---|---|
-| 1 | see below | fingerprint SQL + this progress log | pending |
+| 1 | `af5d023` | fingerprint SQL + this progress log | pending |
+| 2 | see git log | PA-42…PA-46 routes (approve/reject/receive/inspect/cancel/ship), read route, message key scope+hash, text safety, migration/index update, 6 new DB proofs, guards 160 routes, baseline 126→132 | pending |
+
+## Step 2/3 — code changes (commit 2)
+
+- Routes added (153 → 160): `POST /returns/{id}/cancel`, `POST /returns/{id}/ship` (customer, own), `POST /admin/returns/{id}/approve|reject|receive|inspect` (admin `admin.returns.manage`), `POST /conversations/{id}/read`.
+- Return transitions use `TransitionReturnAsync` (single conditional update), DB clock, audit with actor and time. Ship does Approved→AwaitingShipment→InTransit in one transaction. Inspect accepting the condition answers `403 POLICY_TBD` (refund creation gated, INV-61; no Refund row); rejecting starts inspection then rejects. Money movement gated by OD-01/02/03/05.
+- PA-47/48/50 not implemented: recorded options and recommended default in handoff (admin hide/restore with reason+audit; ticket assign/close with audit) — launch blocker.
+- Message `Idempotency-Key` scoped to `(conversation_id, sender_user_id, client_key)`; new `request_hash` (SHA-256 of body + internal flag); same key + different payload → 409 CONFLICT; staff internal note + customer same key never collide or leak.
+- Text safety: 5000 Unicode code points (not bytes; Arabic safe), reject control chars except `\n`/`\r`/`\t`, reject U+202A..U+202E and U+2066..U+2069, keep U+200C/U+200D, reject `<`+`>`, output HTML-escaped.
+- Migration edited in place (case NOT on remote): `20261219093949_AfterSalesAndSupport` + designer + snapshot add `request_hash` and rename index to `ux_messages_sender_client_key`; local DB dropped and re-migrated; model clean.
+- Read route locks the conversation row (`FOR UPDATE`) and clears only the caller's own counter.
+- Tests: 12 S11 PostgreSQL proofs pass (6 original + 6 new); full suite **533/533 (401 + 132)**; build 0/0.
+- NOT done yet: HTTP-level real-PostgreSQL tests and meta-test, sweep extension, mutation proofs, real-API smoke, soak, worktree verification of commit 1/2, mechanical coverage; owner questions recorded in handoff.

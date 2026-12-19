@@ -214,6 +214,199 @@ internal static class ReturnQueries
 // Warranties
 // ---------------------------------------------------------------------------------------------
 
+// ---- Return workflow (PA-42…PA-46): decision and inspection. Money movement stays gated ----
+
+internal static class ReturnWorkflow
+{
+    public static async Task<ReturnDetailDto> FinishAsync(
+        IAfterSalesStore store, IFileAssetStore files, ReturnRequest? entity, Guid id, CallerContext caller,
+        DateTimeOffset now, CancellationToken ct)
+    {
+        entity ??= await store.FindReturnAsync(id, ct) ?? throw new NotFoundException();
+        var detail = await ReturnQueries.BuildDetailAsync(store, files, entity, caller, true, now, ct);
+        return detail;
+    }
+}
+
+public sealed record ApproveReturnCommand(Guid Id) : IRequireAuthenticatedCaller, IRequest<ReturnDetailDto>;
+
+public sealed class ApproveReturnHandler(IAfterSalesStore store, IFileAssetStore files, ICallerContextAccessor callers)
+    : IRequestHandler<ApproveReturnCommand, ReturnDetailDto>
+{
+    public async Task<ReturnDetailDto> Handle(ApproveReturnCommand request, CancellationToken cancellationToken)
+    {
+        var caller = callers.Caller ?? throw new UnAuthorizedException();
+        if (!caller.Has(Permissions.AdminReturnsManage)) throw new ForbiddenException();
+        await using var transaction = await store.BeginTransactionAsync(cancellationToken);
+        var now = await store.GetTransactionNowAsync(cancellationToken);
+        if (await store.FindReturnAsync(request.Id, cancellationToken) is null) throw new NotFoundException();
+        var moved = await store.TransitionReturnAsync(request.Id, "Requested", "Approved", now, null, cancellationToken);
+        if (!moved) throw new BusinessRuleException(ErrorCodes.IllegalStateTransition);
+        await store.AddAuditAsync(AuditLog.Record("ReturnApproved", nameof(ReturnRequest), request.Id.ToString(), now, caller.UserId,
+            data: JsonSerializer.Serialize(new { status = "Approved" })), cancellationToken);
+        await store.SaveChangesAsync(cancellationToken);
+        var detail = await ReturnWorkflow.FinishAsync(store, files, null, request.Id, caller, now, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return detail;
+    }
+}
+
+public sealed record RejectReturnCommand(Guid Id, string? Reason) : IRequireAuthenticatedCaller, IRequest<ReturnDetailDto>;
+
+public sealed class RejectReturnHandler(IAfterSalesStore store, IFileAssetStore files, ICallerContextAccessor callers)
+    : IRequestHandler<RejectReturnCommand, ReturnDetailDto>
+{
+    public async Task<ReturnDetailDto> Handle(RejectReturnCommand request, CancellationToken cancellationToken)
+    {
+        var caller = callers.Caller ?? throw new UnAuthorizedException();
+        if (!caller.Has(Permissions.AdminReturnsManage)) throw new ForbiddenException();
+        var reason = (request.Reason ?? string.Empty).Trim();
+        if (reason.Length == 0 || reason.Length > 500) throw new BusinessRuleException(ErrorCodes.ValidationError);
+        await using var transaction = await store.BeginTransactionAsync(cancellationToken);
+        var now = await store.GetTransactionNowAsync(cancellationToken);
+        if (await store.FindReturnAsync(request.Id, cancellationToken) is null) throw new NotFoundException();
+        var moved = await store.TransitionReturnAsync(request.Id, "Requested", "Rejected", now, null, cancellationToken);
+        if (!moved) throw new BusinessRuleException(ErrorCodes.IllegalStateTransition);
+        await store.AddAuditAsync(AuditLog.Record("ReturnRejected", nameof(ReturnRequest), request.Id.ToString(), now, caller.UserId,
+            data: JsonSerializer.Serialize(new { status = "Rejected", reason })), cancellationToken);
+        await store.SaveChangesAsync(cancellationToken);
+        var detail = await ReturnWorkflow.FinishAsync(store, files, null, request.Id, caller, now, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return detail;
+    }
+}
+
+public sealed record ReceiveReturnCommand(Guid Id) : IRequireAuthenticatedCaller, IRequest<ReturnDetailDto>;
+
+public sealed class ReceiveReturnHandler(IAfterSalesStore store, IFileAssetStore files, ICallerContextAccessor callers)
+    : IRequestHandler<ReceiveReturnCommand, ReturnDetailDto>
+{
+    public async Task<ReturnDetailDto> Handle(ReceiveReturnCommand request, CancellationToken cancellationToken)
+    {
+        var caller = callers.Caller ?? throw new UnAuthorizedException();
+        if (!caller.Has(Permissions.AdminReturnsManage)) throw new ForbiddenException();
+        await using var transaction = await store.BeginTransactionAsync(cancellationToken);
+        var now = await store.GetTransactionNowAsync(cancellationToken);
+        if (await store.FindReturnAsync(request.Id, cancellationToken) is null) throw new NotFoundException();
+        var moved = await store.TransitionReturnAsync(request.Id, "InTransit", "Received", now, null, cancellationToken);
+        if (!moved) throw new BusinessRuleException(ErrorCodes.IllegalStateTransition);
+        await store.AddAuditAsync(AuditLog.Record("ReturnReceived", nameof(ReturnRequest), request.Id.ToString(), now, caller.UserId,
+            data: JsonSerializer.Serialize(new { status = "Received" })), cancellationToken);
+        await store.SaveChangesAsync(cancellationToken);
+        var detail = await ReturnWorkflow.FinishAsync(store, files, null, request.Id, caller, now, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return detail;
+    }
+}
+
+/// <summary>Inspection. Starting the inspection and rejecting the condition are allowed. Accepting the
+/// condition would create a refund, so it stays gated (OD-01/02/03/05) and answers 403 POLICY_TBD.</summary>
+public sealed record InspectReturnCommand(Guid Id, string? Condition, bool? Accepted, string? Reason) : IRequireAuthenticatedCaller, IRequest<ReturnDetailDto>;
+
+public sealed class InspectReturnHandler(IAfterSalesStore store, IFileAssetStore files, ICallerContextAccessor callers)
+    : IRequestHandler<InspectReturnCommand, ReturnDetailDto>
+{
+    public async Task<ReturnDetailDto> Handle(InspectReturnCommand request, CancellationToken cancellationToken)
+    {
+        var caller = callers.Caller ?? throw new UnAuthorizedException();
+        if (!caller.Has(Permissions.AdminReturnsManage)) throw new ForbiddenException();
+        if (request.Accepted == true) throw new BusinessRuleException(ErrorCodes.PolicyTbd);
+        if (request.Condition is not null && (!Enum.TryParse<ReturnItemCondition>(request.Condition, true, out var condition) || !Enum.IsDefined(condition)))
+            throw new BusinessRuleException(ErrorCodes.ValidationError);
+        var reason = (request.Reason ?? string.Empty).Trim();
+        if (request.Accepted == false && (reason.Length == 0 || reason.Length > 500))
+            throw new BusinessRuleException(ErrorCodes.ValidationError);
+
+        await using var transaction = await store.BeginTransactionAsync(cancellationToken);
+        var now = await store.GetTransactionNowAsync(cancellationToken);
+        var entity = await store.FindReturnAsync(request.Id, cancellationToken) ?? throw new NotFoundException();
+        if (entity.Status == ReturnRequestStatus.Received)
+        {
+            var started = await store.TransitionReturnAsync(request.Id, "Received", "Inspecting", now, null, cancellationToken);
+            if (!started) throw new BusinessRuleException(ErrorCodes.IllegalStateTransition);
+            await store.AddAuditAsync(AuditLog.Record("ReturnInspectionStarted", nameof(ReturnRequest), request.Id.ToString(), now, caller.UserId,
+                data: JsonSerializer.Serialize(new { status = "Inspecting", condition = request.Condition })), cancellationToken);
+        }
+        else if (entity.Status != ReturnRequestStatus.Inspecting)
+        {
+            throw new BusinessRuleException(ErrorCodes.IllegalStateTransition);
+        }
+
+        if (request.Accepted == false)
+        {
+            var rejected = await store.TransitionReturnAsync(request.Id, "Inspecting", "Rejected", now, null, cancellationToken);
+            if (!rejected) throw new BusinessRuleException(ErrorCodes.IllegalStateTransition);
+            await store.AddAuditAsync(AuditLog.Record("ReturnInspectionRejected", nameof(ReturnRequest), request.Id.ToString(), now, caller.UserId,
+                data: JsonSerializer.Serialize(new { status = "Rejected", reason })), cancellationToken);
+        }
+
+        await store.SaveChangesAsync(cancellationToken);
+        var detail = await ReturnWorkflow.FinishAsync(store, files, null, request.Id, caller, now, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return detail;
+    }
+}
+
+public sealed record CancelReturnCommand(Guid Id) : IRequireAuthenticatedCaller, IRequest<ReturnDetailDto>;
+
+public sealed class CancelReturnHandler(IAfterSalesStore store, IFileAssetStore files, ICallerContextAccessor callers)
+    : IRequestHandler<CancelReturnCommand, ReturnDetailDto>
+{
+    public async Task<ReturnDetailDto> Handle(CancelReturnCommand request, CancellationToken cancellationToken)
+    {
+        var caller = callers.Caller ?? throw new UnAuthorizedException();
+        var isAdmin = caller.Has(Permissions.AdminReturnsManage);
+        if (!caller.Has(Permissions.ReturnWrite) && !isAdmin) throw new ForbiddenException();
+        await using var transaction = await store.BeginTransactionAsync(cancellationToken);
+        var now = await store.GetTransactionNowAsync(cancellationToken);
+        var entity = await store.FindReturnAsync(request.Id, cancellationToken);
+        if (entity is null) throw new NotFoundException();
+        if (!isAdmin && entity.CustomerUserId != caller.UserId) throw new NotFoundException();
+        var moved = await store.TransitionReturnAsync(request.Id, "Requested", "Cancelled", now, null, cancellationToken)
+            || await store.TransitionReturnAsync(request.Id, "Approved", "Cancelled", now, null, cancellationToken);
+        if (!moved) throw new BusinessRuleException(ErrorCodes.IllegalStateTransition);
+        await store.AddAuditAsync(AuditLog.Record("ReturnCancelled", nameof(ReturnRequest), request.Id.ToString(), now, caller.UserId,
+            data: JsonSerializer.Serialize(new { status = "Cancelled" })), cancellationToken);
+        await store.SaveChangesAsync(cancellationToken);
+        var detail = await ReturnWorkflow.FinishAsync(store, files, null, request.Id, caller, now, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return detail;
+    }
+}
+
+/// <summary>Customer records the return shipment. Approved moves through AwaitingShipment to InTransit
+/// with two conditional updates in the same transaction (status machine §8).</summary>
+public sealed record ShipReturnCommand(Guid Id, string? Carrier, string? TrackingReference) : IRequireAuthenticatedCaller, IRequest<ReturnDetailDto>;
+
+public sealed class ShipReturnHandler(IAfterSalesStore store, IFileAssetStore files, ICallerContextAccessor callers)
+    : IRequestHandler<ShipReturnCommand, ReturnDetailDto>
+{
+    public async Task<ReturnDetailDto> Handle(ShipReturnCommand request, CancellationToken cancellationToken)
+    {
+        var caller = callers.Caller ?? throw new UnAuthorizedException();
+        if (!caller.Has(Permissions.ReturnWrite)) throw new ForbiddenException();
+        if (request.Carrier is { Length: > 100 } || request.TrackingReference is { Length: > 100 })
+            throw new BusinessRuleException(ErrorCodes.ValidationError);
+        await using var transaction = await store.BeginTransactionAsync(cancellationToken);
+        var now = await store.GetTransactionNowAsync(cancellationToken);
+        var entity = await store.FindReturnAsync(request.Id, cancellationToken);
+        if (entity is null || entity.CustomerUserId != caller.UserId) throw new NotFoundException();
+        if (entity.Status == ReturnRequestStatus.Approved)
+        {
+            var arranged = await store.TransitionReturnAsync(request.Id, "Approved", "AwaitingShipment", now, null, cancellationToken);
+            if (!arranged) throw new BusinessRuleException(ErrorCodes.IllegalStateTransition);
+        }
+        var shipped = await store.TransitionReturnAsync(request.Id, "AwaitingShipment", "InTransit", now, null, cancellationToken);
+        if (!shipped) throw new BusinessRuleException(ErrorCodes.IllegalStateTransition);
+        await store.AddAuditAsync(AuditLog.Record("ReturnShipped", nameof(ReturnRequest), request.Id.ToString(), now, caller.UserId,
+            data: JsonSerializer.Serialize(new { status = "InTransit", carrier = request.Carrier?.Trim(), tracking = request.TrackingReference?.Trim() })), cancellationToken);
+        await store.SaveChangesAsync(cancellationToken);
+        var detail = await ReturnWorkflow.FinishAsync(store, files, null, request.Id, caller, now, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return detail;
+    }
+}
+
 public sealed record ListWarrantiesQuery(IReadOnlyList<string>? Status, Guid? ProductId, string? Sort, int PageIndex, int PageSize)
     : IRequireAuthenticatedCaller, IRequest<PaginatedResponse<WarrantyDto>>;
 

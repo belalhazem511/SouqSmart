@@ -226,13 +226,14 @@ public sealed class MessageConfiguration : IEntityTypeConfiguration<Message>
         builder.Property(x => x.AttachmentFileIds).HasColumnName("attachment_file_ids").HasColumnType("jsonb").IsRequired();
         builder.Property(x => x.IsInternal).HasColumnName("is_internal").HasDefaultValue(false);
         builder.Property(x => x.ClientKey).HasColumnName("client_key").HasMaxLength(100);
+        builder.Property(x => x.RequestHash).HasColumnName("request_hash").HasMaxLength(64);
         builder.Property(x => x.ReadAt).HasColumnName("read_at");
         builder.Property(x => x.CreatedAt).HasColumnName("created_at");
 
         builder.HasIndex(x => new { x.ConversationId, x.CreatedAt }).HasDatabaseName("ix_messages_conversation_created");
         builder.HasIndex(x => x.ConversationId).HasDatabaseName("ix_messages_conversation");
-        builder.HasIndex(x => new { x.ConversationId, x.ClientKey }).IsUnique().HasFilter("client_key IS NOT NULL")
-            .HasDatabaseName("ux_messages_conversation_client_key");
+        builder.HasIndex(x => new { x.ConversationId, x.SenderUserId, x.ClientKey }).IsUnique().HasFilter("client_key IS NOT NULL")
+            .HasDatabaseName("ux_messages_sender_client_key");
         builder.ToTable(table => table.HasCheckConstraint("ck_messages_body", "length(btrim(body)) > 0"));
 
         builder.HasOne<Conversation>().WithMany().HasForeignKey(x => x.ConversationId).OnDelete(DeleteBehavior.Restrict);

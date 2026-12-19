@@ -2958,6 +2958,11 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("client_key");
 
+                    b.Property<string>("RequestHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("request_hash");
+
                     b.Property<Guid>("ConversationId")
                         .HasColumnType("uuid")
                         .HasColumnName("conversation_id");
@@ -2990,9 +2995,9 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SenderUserId");
 
-                    b.HasIndex("ConversationId", "ClientKey")
+                    b.HasIndex("ConversationId", "SenderUserId", "ClientKey")
                         .IsUnique()
-                        .HasDatabaseName("ux_messages_conversation_client_key")
+                        .HasDatabaseName("ux_messages_sender_client_key")
                         .HasFilter("client_key IS NOT NULL");
 
                     b.HasIndex("ConversationId", "CreatedAt")

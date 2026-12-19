@@ -321,6 +321,7 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                     attachment_file_ids = table.Column<string>(type: "jsonb", nullable: false),
                     is_internal = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false),
                     client_key = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    request_hash = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: true),
                     read_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
                     created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     UpdatedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true)
@@ -394,9 +395,9 @@ namespace SouqSmart.Infrastructure.Persistence.Migrations
                 column: "sender_user_id");
 
             migrationBuilder.CreateIndex(
-                name: "ux_messages_conversation_client_key",
+                name: "ux_messages_sender_client_key",
                 table: "messages",
-                columns: new[] { "conversation_id", "client_key" },
+                columns: new[] { "conversation_id", "sender_user_id", "client_key" },
                 unique: true,
                 filter: "client_key IS NOT NULL");
 

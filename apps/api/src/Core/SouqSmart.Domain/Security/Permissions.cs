@@ -83,6 +83,7 @@ public static class Permissions
     public const string ConversationWrite = "conversation.write";
     public const string VendorReturnRead = "vendor.return.read";
     public const string AdminReturnsRead = "admin.returns.read";
+    public const string AdminReturnsManage = "admin.returns.manage";
     public const string AdminReviewsModerate = "admin.reviews.moderate";
 
     // S10 — installations and consultations.
@@ -160,6 +161,7 @@ public static class Permissions
         ConversationWrite,
         VendorReturnRead,
         AdminReturnsRead,
+        AdminReturnsManage,
         AdminReviewsModerate,
     ];
 

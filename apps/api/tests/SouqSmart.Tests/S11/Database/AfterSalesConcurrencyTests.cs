@@ -158,6 +158,228 @@ public sealed class AfterSalesConcurrencyTests(PostgresFixture fixture)
         }
     }
 
+    [Fact]
+    public async Task Idempotency_key_is_scoped_to_sender_and_covers_body_and_internal_flag()
+    {
+        var world = await SeedAsync(quantity: 1, deliveredDaysAgo: 1);
+        var (_, conversationId) = await CreateTicketAsync(world);
+
+        var internalNote = await SendMessageAsync(world, RoleCodes.Staff, conversationId, "secret internal note", "shared-key", true);
+        internalNote.Ok.Should().BeTrue();
+        internalNote.Created.Should().BeTrue();
+
+        // Same key from the customer: a different message, no replay of the staff note.
+        var customerMessage = await SendMessageAsync(world, RoleCodes.Customer, conversationId, "hello from customer", "shared-key", false);
+        customerMessage.Ok.Should().BeTrue();
+        customerMessage.Created.Should().BeTrue();
+        customerMessage.MessageId.Should().NotBeNull();
+        customerMessage.MessageId!.Value.Should().NotBe(internalNote.MessageId!.Value);
+
+        // Same sender + key + payload replays; a different payload is a conflict.
+        var staffReplay = await SendMessageAsync(world, RoleCodes.Staff, conversationId, "secret internal note", "shared-key", true);
+        staffReplay.Ok.Should().BeTrue();
+        staffReplay.Created.Should().BeFalse();
+        staffReplay.MessageId.Should().Be(internalNote.MessageId!.Value);
+        var differentBody = await SendMessageAsync(world, RoleCodes.Staff, conversationId, "changed internal note", "shared-key", true);
+        differentBody.Ok.Should().BeFalse();
+        differentBody.Code.Should().Be(ErrorCodes.Conflict);
+
+        await using (var db = fixture.CreateContext())
+        {
+            (await db.Messages.CountAsync(m => m.ConversationId == conversationId && m.ClientKey == "shared-key")).Should().Be(2);
+            (await db.Messages.CountAsync(m => m.ConversationId == conversationId && m.IsInternal)).Should().Be(1);
+        }
+
+        // The customer never sees the internal note through the message list.
+        await using (var scope = BuildProvider(world.CustomerUserId, RoleCodes.Customer).CreateAsyncScope())
+        {
+            var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+            var page = await mediator.Send(new ListMessagesQuery(conversationId, null, 50, null));
+            page.Data.Should().NotContain(m => m.IsInternal || m.Body.Contains("secret internal note"));
+            page.Data.Should().Contain(m => m.Id == customerMessage.MessageId);
+        }
+    }
+
+    [Fact]
+    public async Task Twenty_concurrent_sends_with_the_same_key_create_one_message()
+    {
+        var world = await SeedAsync(quantity: 1, deliveredDaysAgo: 1);
+        var (_, conversationId) = await CreateTicketAsync(world);
+        const string body = "same key concurrent message";
+        using var barrier = new Barrier(20);
+        var tasks = Enumerable.Range(0, 20).Select(_ => Task.Run(async () =>
+        {
+            barrier.SignalAndWait();
+            return await SendMessageAsync(world, RoleCodes.Customer, conversationId, body, "concurrent-key", false);
+        })).ToArray();
+        var results = await Task.WhenAll(tasks);
+
+        results.Should().OnlyContain(r => r.Ok);
+        results.Select(r => r.MessageId).Distinct().Should().ContainSingle();
+        results.Count(r => r.Created).Should().Be(1);
+        await using var db = fixture.CreateContext();
+        (await db.Messages.CountAsync(m => m.ConversationId == conversationId && m.ClientKey == "concurrent-key")).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Message_text_rules_count_characters_and_reject_control_and_bidi_characters()
+    {
+        var world = await SeedAsync(quantity: 1, deliveredDaysAgo: 1);
+        var (_, conversationId) = await CreateTicketAsync(world);
+
+        static string Arabic(int n) => new('\u0627', n);
+        var ok5000 = await SendMessageAsync(world, RoleCodes.Customer, conversationId, Arabic(5000), "ar-5000", false);
+        ok5000.Ok.Should().BeTrue("5000 Arabic characters is within the limit (characters, not bytes)");
+        var tooLong = await SendMessageAsync(world, RoleCodes.Customer, conversationId, Arabic(5001), "ar-5001", false);
+        tooLong.Ok.Should().BeFalse();
+        tooLong.Code.Should().Be(ErrorCodes.ValidationError);
+
+        var control = await SendMessageAsync(world, RoleCodes.Customer, conversationId, "bad\u0007char", "ctl", false);
+        control.Code.Should().Be(ErrorCodes.ValidationError);
+        var bidi = await SendMessageAsync(world, RoleCodes.Customer, conversationId, "abc\u202Edef", "bidi", false);
+        bidi.Code.Should().Be(ErrorCodes.ValidationError);
+        var isolate = await SendMessageAsync(world, RoleCodes.Customer, conversationId, "abc\u2066def", "iso", false);
+        isolate.Code.Should().Be(ErrorCodes.ValidationError);
+        var html = await SendMessageAsync(world, RoleCodes.Customer, conversationId, "<b>bold</b>", "html", false);
+        html.Code.Should().Be(ErrorCodes.ValidationError);
+
+        var joiners = await SendMessageAsync(world, RoleCodes.Customer, conversationId, "\u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645\u200D", "joiners", false);
+        joiners.Ok.Should().BeTrue("legitimate Arabic joiners U+200C and U+200D are kept");
+        var newline = await SendMessageAsync(world, RoleCodes.Customer, conversationId, "line one\nline two\tindented", "newline", false);
+        newline.Ok.Should().BeTrue("newline and tab are allowed");
+    }
+
+    [Fact]
+    public async Task Conversation_read_clears_only_the_callers_own_unread_counter()
+    {
+        var world = await SeedAsync(quantity: 1, deliveredDaysAgo: 1);
+        var (_, conversationId) = await CreateTicketAsync(world);
+        (await SendMessageAsync(world, RoleCodes.Staff, conversationId, "staff public reply", null, false)).Ok.Should().BeTrue();
+        (await SendMessageAsync(world, RoleCodes.Customer, conversationId, "customer follow up", null, false)).Ok.Should().BeTrue();
+
+        await using (var db = fixture.CreateContext())
+        {
+            var row = await db.Conversations.AsNoTracking().SingleAsync(c => c.Id == conversationId);
+            row.CustomerUnreadCount.Should().Be(1);
+            row.StaffUnreadCount.Should().Be(2);
+        }
+
+        await using (var scope = BuildProvider(world.CustomerUserId, RoleCodes.Customer).CreateAsyncScope())
+        {
+            var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+            var dto = await mediator.Send(new MarkConversationReadCommand(conversationId));
+            dto.UnreadCount.Should().Be(0);
+        }
+        await using (var db = fixture.CreateContext())
+        {
+            var row = await db.Conversations.AsNoTracking().SingleAsync(c => c.Id == conversationId);
+            row.CustomerUnreadCount.Should().Be(0, "the customer read their own side");
+            row.StaffUnreadCount.Should().Be(2, "the staff counter is not touched by a customer read");
+        }
+
+        await using (var scope = BuildProvider(world.StaffUserId, RoleCodes.Staff).CreateAsyncScope())
+        {
+            var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+            var dto = await mediator.Send(new MarkConversationReadCommand(conversationId));
+            dto.UnreadCount.Should().Be(0);
+        }
+        await using (var db = fixture.CreateContext())
+        {
+            var row = await db.Conversations.AsNoTracking().SingleAsync(c => c.Id == conversationId);
+            row.StaffUnreadCount.Should().Be(0);
+            row.CustomerUnreadCount.Should().Be(0);
+        }
+    }
+
+    [Fact]
+    public async Task Return_workflow_decisions_and_inspection_use_the_single_transition_and_gate_money()
+    {
+        var world = await SeedAsync(quantity: 2, deliveredDaysAgo: 1);
+        var created = await CreateReturnAsync(world, 2);
+        created.Ok.Should().BeTrue();
+        var id = created.ReturnId!.Value;
+
+        async Task<T> As<T>(Guid userId, string role, Func<IMediator, Task<T>> action)
+        {
+            await using var scope = BuildProvider(userId, role).CreateAsyncScope();
+            return await action(scope.ServiceProvider.GetRequiredService<IMediator>());
+        }
+        async Task<string?> CodeOf(Func<Task> action)
+        {
+            try { await action(); return null; }
+            catch (AppException exception) { return exception.Code; }
+        }
+
+        // A customer cannot approve; an admin approves once.
+        (await CodeOf(() => As(world.CustomerUserId, RoleCodes.Customer, m => m.Send(new ApproveReturnCommand(id))))).Should().Be(ErrorCodes.Forbidden);
+        var approved = await As(world.StaffUserId, RoleCodes.Admin, m => m.Send(new ApproveReturnCommand(id)));
+        approved.Summary.Status.Should().Be("Approved");
+        (await CodeOf(() => As(world.StaffUserId, RoleCodes.Admin, m => m.Send(new ApproveReturnCommand(id))))).Should().Be(ErrorCodes.IllegalStateTransition);
+
+        // Customer shipment moves Approved -> AwaitingShipment -> InTransit in one transaction.
+        var shipped = await As(world.CustomerUserId, RoleCodes.Customer, m => m.Send(new ShipReturnCommand(id, "Carrier", "TRACK-1")));
+        shipped.Summary.Status.Should().Be("InTransit");
+        var received = await As(world.StaffUserId, RoleCodes.Admin, m => m.Send(new ReceiveReturnCommand(id)));
+        received.Summary.Status.Should().Be("Received");
+
+        // Accepting the inspection would create a refund: gated with POLICY_TBD and no state change.
+        (await CodeOf(() => As(world.StaffUserId, RoleCodes.Admin, m => m.Send(new InspectReturnCommand(id, "Good", true, null))))).Should().Be(ErrorCodes.PolicyTbd);
+        await using (var db = fixture.CreateContext())
+        {
+            (await db.ReturnRequests.AsNoTracking().SingleAsync(r => r.Id == id)).Status.Should().Be(ReturnRequestStatus.Received);
+            (await db.Refunds.CountAsync()).Should().Be(0, "no Refund row is created by a return transition");
+        }
+
+        // Rejecting the condition moves Received -> Inspecting -> Rejected.
+        (await CodeOf(() => As(world.StaffUserId, RoleCodes.Admin, m => m.Send(new InspectReturnCommand(id, "Damaged", false, ""))))).Should().Be(ErrorCodes.ValidationError);
+        var rejected = await As(world.StaffUserId, RoleCodes.Admin, m => m.Send(new InspectReturnCommand(id, "Damaged", false, "Condition not accepted")));
+        rejected.Summary.Status.Should().Be("Rejected");
+        await using (var db = fixture.CreateContext())
+        {
+            var audits = await db.AuditLogs.AsNoTracking().Where(a => a.EntityId == id.ToString()).Select(a => a.Action).ToListAsync();
+            audits.Should().Contain("ReturnApproved").And.Contain("ReturnShipped").And.Contain("ReturnReceived").And.Contain("ReturnInspectionRejected");
+            (await db.ReturnRequests.AsNoTracking().SingleAsync(r => r.Id == id)).ApprovedAt.Should().NotBeNull();
+        }
+    }
+
+    [Fact]
+    public async Task Return_reject_and_cancel_are_limited_to_allowed_states_and_actor()
+    {
+        var world = await SeedAsync(quantity: 1, deliveredDaysAgo: 1);
+        var first = await CreateReturnAsync(world, 1);
+        var firstId = first.ReturnId!.Value;
+        await using (var scope = BuildProvider(world.StaffUserId, RoleCodes.Admin).CreateAsyncScope())
+        {
+            var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+            var rejected = await mediator.Send(new RejectReturnCommand(firstId, "Outside policy"));
+            rejected.Summary.Status.Should().Be("Rejected");
+        }
+
+        var secondWorld = await SeedAsync(quantity: 1, deliveredDaysAgo: 1);
+        var second = await CreateReturnAsync(secondWorld, 1);
+        var secondId = second.ReturnId!.Value;
+
+        // Another customer cannot cancel.
+        try
+        {
+            await using var scope = BuildProvider(world.CustomerUserId, RoleCodes.Customer).CreateAsyncScope();
+            await scope.ServiceProvider.GetRequiredService<IMediator>().Send(new CancelReturnCommand(secondId));
+            throw new Xunit.Sdk.XunitException("a foreign customer must not cancel");
+        }
+        catch (NotFoundException) { }
+
+        await using (var scope = BuildProvider(secondWorld.CustomerUserId, RoleCodes.Customer).CreateAsyncScope())
+        {
+            var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+            var cancelled = await mediator.Send(new CancelReturnCommand(secondId));
+            cancelled.Summary.Status.Should().Be("Cancelled");
+        }
+        await using (var db = fixture.CreateContext())
+        {
+            (await db.ReturnRequests.AsNoTracking().SingleAsync(r => r.Id == secondId)).Status.Should().Be(ReturnRequestStatus.Cancelled);
+        }
+    }
+
     private ServiceProvider BuildProvider(Guid userId, string role)
     {
         var services = new ServiceCollection();

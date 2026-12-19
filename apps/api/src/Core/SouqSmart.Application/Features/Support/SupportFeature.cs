@@ -116,7 +116,7 @@ public sealed class CreateTicketHandler(IAfterSalesStore store, IFileAssetStore 
         await store.AddTicketAsync(ticket, cancellationToken);
         var conversation = Conversation.Create(ConversationType.Support, ticket.Id, null, null, caller.UserId, null, null, subject, now);
         await store.AddConversationAsync(conversation, cancellationToken);
-        var message = Message.Create(conversation.Id, caller.UserId, request.Description, AfterSalesSupport.SerializeGuids(request.Attachments), false, null, now);
+        var message = Message.Create(conversation.Id, caller.UserId, request.Description, AfterSalesSupport.SerializeGuids(request.Attachments), false, null, null, now);
         await store.AddMessageAsync(message, cancellationToken);
         conversation.AcceptMessage(caller.UserId, true, false, false, message.Body, now);
         await store.AddAuditAsync(AuditLog.Record("SupportTicketCreated", nameof(SupportTicket), ticket.Id.ToString(), now, caller.UserId), cancellationToken);
@@ -285,7 +285,7 @@ public sealed class StartConversationHandler(IAfterSalesStore store, ICallerCont
 
         var conversation = Conversation.Create(type, null, request.OrderId, request.QuotationRequestId, customerUserId, companyId, counterpartyUserId, request.Subject, now);
         await store.AddConversationAsync(conversation, cancellationToken);
-        var message = Message.Create(conversation.Id, caller.UserId, request.FirstMessage, "[]", false, null, now);
+        var message = Message.Create(conversation.Id, caller.UserId, request.FirstMessage, "[]", false, null, null, now);
         await store.AddMessageAsync(message, cancellationToken);
         conversation.AcceptMessage(caller.UserId, caller.UserId == customerUserId, staffSide && caller.UserId != customerUserId, false, message.Body, now);
         await store.AddAuditAsync(AuditLog.Record("ConversationStarted", nameof(Conversation), conversation.Id.ToString(), now, caller.UserId), cancellationToken);
@@ -331,8 +331,7 @@ public sealed class SendMessageHandler(IAfterSalesStore store, IFileAssetStore f
         if (!caller.Has(Permissions.ConversationWrite)) throw new ForbiddenException();
         var staffSide = SupportRules.IsStaffSide(caller);
         if (request.IsInternal && !staffSide) throw new ForbiddenException();
-        if (string.IsNullOrWhiteSpace(request.Body) || request.Body.Trim().Length > 5000) throw new BusinessRuleException(ErrorCodes.ValidationError);
-        if (request.Body.Contains('<') && request.Body.Contains('>')) throw new BusinessRuleException(ErrorCodes.ValidationError);
+        var normalizedBody = Message.NormalizeBody(request.Body);
         await AfterSalesSupport.ValidateOwnedFilesAsync(files, request.Attachments, caller.UserId, 5, cancellationToken);
         var clientKey = string.IsNullOrWhiteSpace(request.IdempotencyKey) ? null : request.IdempotencyKey.Trim();
         if (clientKey is { Length: > 100 }) throw new BusinessRuleException(ErrorCodes.ValidationError);
@@ -342,18 +341,24 @@ public sealed class SendMessageHandler(IAfterSalesStore store, IFileAssetStore f
         if (conversation is null || !await SupportRules.CanAccessAsync(store, conversation, caller, cancellationToken))
             throw new NotFoundException();
 
+        // The key is scoped to (conversation, sender) and the hash covers the body and the
+        // internal-note flag, so the same key from another sender or for another payload never
+        // replays or leaks a message (for example a staff internal note).
+        var body = normalizedBody;
+        var requestHash = Message.ComputeRequestHash(body, request.IsInternal);
         if (clientKey is not null)
         {
-            var existing = await store.FindMessageByClientKeyAsync(conversation.Id, clientKey, cancellationToken);
+            var existing = await store.FindMessageByClientKeyAsync(conversation.Id, caller.UserId, clientKey, cancellationToken);
             if (existing is not null)
             {
+                if (!string.Equals(existing.RequestHash, requestHash, StringComparison.Ordinal))
+                    throw new BusinessRuleException(ErrorCodes.Conflict);
                 await transaction.CommitAsync(cancellationToken);
                 return new SendMessageResult(await SupportRules.ToDtoAsync(existing, caller.UserId, files, cancellationToken), false);
             }
         }
 
         var now = await store.GetTransactionNowAsync(cancellationToken);
-        var body = request.Body.Trim();
         if (settings.DuplicateMessageWindowSeconds >= 0
             && await store.HasRecentDuplicateMessageAsync(conversation.Id, caller.UserId, body, now.AddSeconds(-settings.DuplicateMessageWindowSeconds), cancellationToken))
             throw new BusinessRuleException(ErrorCodes.RateLimited);
@@ -369,7 +374,7 @@ public sealed class SendMessageHandler(IAfterSalesStore store, IFileAssetStore f
 
         var fromCustomer = caller.UserId == conversation.CustomerUserId;
         var fromStaff = staffSide && !fromCustomer;
-        var message = Message.Create(conversation.Id, caller.UserId, body, AfterSalesSupport.SerializeGuids(request.Attachments), request.IsInternal, clientKey, now);
+        var message = Message.Create(conversation.Id, caller.UserId, body, AfterSalesSupport.SerializeGuids(request.Attachments), request.IsInternal, clientKey, requestHash, now);
         await store.AddMessageAsync(message, cancellationToken);
         conversation.AcceptMessage(caller.UserId, fromCustomer, fromStaff, request.IsInternal, message.Body, now);
         ticket?.ApplyReply(fromCustomer, request.IsInternal, now);
@@ -397,5 +402,30 @@ public sealed class SendMessageHandler(IAfterSalesStore store, IFileAssetStore f
         var dto = await SupportRules.ToDtoAsync(message, caller.UserId, files, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new SendMessageResult(dto, true);
+    }
+}
+
+public sealed record MarkConversationReadCommand(Guid Id) : IRequireAuthenticatedCaller, IRequest<ConversationDto>;
+
+/// <summary>Marks the caller's own side of a conversation read. Locks the conversation row so a
+/// concurrent message cannot lose an unread increment (INV-65).</summary>
+public sealed class MarkConversationReadHandler(IAfterSalesStore store, ICallerContextAccessor callers)
+    : IRequestHandler<MarkConversationReadCommand, ConversationDto>
+{
+    public async Task<ConversationDto> Handle(MarkConversationReadCommand request, CancellationToken cancellationToken)
+    {
+        var caller = callers.Caller ?? throw new UnAuthorizedException();
+        if (!caller.Has(Permissions.ConversationRead)) throw new ForbiddenException();
+        await using var transaction = await store.BeginTransactionAsync(cancellationToken);
+        var conversation = await store.LockConversationAsync(request.Id, cancellationToken);
+        if (conversation is null || !await SupportRules.CanAccessAsync(store, conversation, caller, cancellationToken))
+            throw new NotFoundException();
+        var staffSide = SupportRules.IsStaffSide(caller) && conversation.CustomerUserId != caller.UserId;
+        var now = await store.GetTransactionNowAsync(cancellationToken);
+        conversation.MarkRead(caller.UserId, staffSide, now);
+        await store.SaveChangesAsync(cancellationToken);
+        var dto = await SupportRules.ToConversationDtoAsync(store, conversation, caller.UserId, staffSide, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return dto;
     }
 }

@@ -239,6 +239,12 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
         "api/v1/provider/installations/{id:guid}/fail",
         "api/v1/returns",
         "api/v1/returns/{id:guid}",
+        "api/v1/returns/{id:guid}/cancel",
+        "api/v1/returns/{id:guid}/ship",
+        "api/v1/admin/returns/{id:guid}/approve",
+        "api/v1/admin/returns/{id:guid}/reject",
+        "api/v1/admin/returns/{id:guid}/receive",
+        "api/v1/admin/returns/{id:guid}/inspect",
         "api/v1/warranties",
         "api/v1/reviews",
         "api/v1/reviews/{id:guid}",
@@ -251,6 +257,7 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
         "api/v1/conversations",
         "api/v1/conversations/{id:guid}/messages",
         "api/v1/conversations/{id:guid}/messages",
+        "api/v1/conversations/{id:guid}/read",
     ];
 
     private readonly S1TestHost _host;
@@ -344,13 +351,14 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
                             || route.StartsWith("api/v1/admin/installations", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/provider/installations", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/returns", StringComparison.Ordinal)
+                            || route.StartsWith("api/v1/admin/returns", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/warranties", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/reviews", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/support", StringComparison.Ordinal)
                             || route.StartsWith("api/v1/conversations", StringComparison.Ordinal))
             .ToArray();
 
-        endpoints.Should().HaveCount(153);
+        endpoints.Should().HaveCount(160);
         endpoints.Should().BeEquivalentTo(ExpectedRoutes);
     }
 
@@ -366,8 +374,8 @@ public sealed class SchemaAndRoutesTests : IClassFixture<S1TestHost>
         // S11 serves after-sales, reviews and support; later slices (S12 and after) must not appear.
         routes.Should().NotContain(route => route.StartsWith("api/v1/vendor/installations", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/vendor/consultations", StringComparison.Ordinal));
-        routes.Should().NotContain(route => route.StartsWith("api/v1/admin/returns", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/admin/support", StringComparison.Ordinal));
+        routes.Should().NotContain(route => route.StartsWith("api/v1/admin/reviews", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/promotions", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/subscription-plans", StringComparison.Ordinal));
         routes.Should().NotContain(route => route.StartsWith("api/v1/payouts", StringComparison.Ordinal));

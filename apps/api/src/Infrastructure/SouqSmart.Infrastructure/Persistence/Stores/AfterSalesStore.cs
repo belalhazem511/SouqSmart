@@ -334,8 +334,8 @@ public sealed class AfterSalesStore(SouqSmartDbContext db) : IAfterSalesStore
     }
 
     public Task AddMessageAsync(Message message, CancellationToken cancellationToken) { db.Messages.Add(message); return Task.CompletedTask; }
-    public Task<Message?> FindMessageByClientKeyAsync(Guid conversationId, string clientKey, CancellationToken cancellationToken) =>
-        db.Messages.AsNoTracking().FirstOrDefaultAsync(m => m.ConversationId == conversationId && m.ClientKey == clientKey);
+    public Task<Message?> FindMessageByClientKeyAsync(Guid conversationId, Guid senderUserId, string clientKey, CancellationToken cancellationToken) =>
+        db.Messages.AsNoTracking().FirstOrDefaultAsync(m => m.ConversationId == conversationId && m.SenderUserId == senderUserId && m.ClientKey == clientKey);
 
     public Task<bool> HasRecentDuplicateMessageAsync(Guid conversationId, Guid senderUserId, string body, DateTimeOffset since, CancellationToken cancellationToken) =>
         db.Messages.AsNoTracking().AnyAsync(m => m.ConversationId == conversationId && m.SenderUserId == senderUserId && m.Body == body && m.CreatedAt >= since, cancellationToken);

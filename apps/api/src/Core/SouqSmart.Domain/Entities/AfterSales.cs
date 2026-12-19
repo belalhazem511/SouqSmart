@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using SouqSmart.Domain.Enums;
 using SouqSmart.Domain.Exceptions;
 using SouqSmart.Domain.Localization;
@@ -415,7 +418,6 @@ public sealed class Conversation : AuditableEntity
             // Staff handle support tickets; the counterparty handles order/quotation threads.
             if (Type == ConversationType.Support) StaffUnreadCount += 1;
             else CounterpartyUnreadCount += 1;
-            if (CustomerUnreadCount > 0) CustomerUnreadCount -= 0;
         }
         else if (fromStaff)
         {
@@ -440,6 +442,16 @@ public sealed class Conversation : AuditableEntity
     public bool IsCustomerSide(Guid userId) => userId == CustomerUserId;
 
     public bool IsCounterparty(Guid userId) => CounterpartyUserId == userId;
+
+    /// <summary>Clears only the caller's own unread counter. Called under the conversation row lock.</summary>
+    public void MarkRead(Guid viewerUserId, bool staffSide, DateTimeOffset now)
+    {
+        if (viewerUserId == CustomerUserId) CustomerUnreadCount = 0;
+        else if (staffSide) StaffUnreadCount = 0;
+        else CounterpartyUnreadCount = 0;
+        Version += 1;
+        MarkUpdated(now);
+    }
 }
 
 public sealed class Message : AuditableEntity
@@ -452,7 +464,35 @@ public sealed class Message : AuditableEntity
     public string AttachmentFileIds { get; private set; } = "[]";
     public bool IsInternal { get; private set; }
     public string? ClientKey { get; private set; }
+    public string? RequestHash { get; private set; }
     public DateTimeOffset? ReadAt { get; private set; }
+
+    /// <summary>
+    /// Text safety: up to 5000 characters (Unicode code points, not bytes, so Arabic text is not
+    /// cut short), no HTML tags, no control characters other than newline, carriage return and tab,
+    /// no bidirectional override or isolate characters. Arabic joiners U+200C and U+200D are kept.
+    /// </summary>
+    public static string NormalizeBody(string? body)
+    {
+        var text = (body ?? string.Empty).Trim();
+        if (text.Length == 0) throw new BusinessRuleException(ErrorCodes.ValidationError);
+        var count = 0;
+        foreach (var rune in text.EnumerateRunes())
+        {
+            count += 1;
+            if (count > 5000) throw new BusinessRuleException(ErrorCodes.ValidationError);
+            var value = rune.Value;
+            if (value is 0x202A or 0x202B or 0x202C or 0x202D or 0x202E or 0x2066 or 0x2067 or 0x2068 or 0x2069)
+                throw new BusinessRuleException(ErrorCodes.ValidationError);
+            if (Rune.GetUnicodeCategory(rune) == UnicodeCategory.Control && value is not ('\n' or '\r' or '\t'))
+                throw new BusinessRuleException(ErrorCodes.ValidationError);
+        }
+        if (text.Contains('<') && text.Contains('>')) throw new BusinessRuleException(ErrorCodes.ValidationError);
+        return text;
+    }
+
+    public static string ComputeRequestHash(string body, bool isInternal) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{body}\n{(isInternal ? "1" : "0")}"))).ToLowerInvariant();
 
     public static Message Create(
         Guid conversationId,
@@ -461,12 +501,11 @@ public sealed class Message : AuditableEntity
         string attachmentFileIds,
         bool isInternal,
         string? clientKey,
+        string? requestHash,
         DateTimeOffset now)
     {
         if (conversationId == Guid.Empty || senderUserId == Guid.Empty) throw new BusinessRuleException(ErrorCodes.ValidationError);
-        var text = (body ?? string.Empty).Trim();
-        if (text.Length == 0 || text.Length > 5000) throw new BusinessRuleException(ErrorCodes.ValidationError);
-        if (text.Contains('<') && text.Contains('>')) throw new BusinessRuleException(ErrorCodes.ValidationError);
+        var text = NormalizeBody(body);
 
         return new Message
         {
@@ -476,6 +515,7 @@ public sealed class Message : AuditableEntity
             AttachmentFileIds = string.IsNullOrWhiteSpace(attachmentFileIds) ? "[]" : attachmentFileIds,
             IsInternal = isInternal,
             ClientKey = string.IsNullOrWhiteSpace(clientKey) ? null : clientKey.Trim(),
+            RequestHash = string.IsNullOrWhiteSpace(requestHash) ? null : requestHash,
             CreatedAt = now,
         };
     }
