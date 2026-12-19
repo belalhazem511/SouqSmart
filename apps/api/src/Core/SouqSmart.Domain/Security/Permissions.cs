@@ -72,6 +72,19 @@ public static class Permissions
     public const string VendorQuotationWrite = "vendor.quotation.write";
     public const string AdminQuotationsManage = "admin.quotations.manage";
 
+    // S11 — after-sales, reviews and support.
+    public const string ReturnRead = "return.read";
+    public const string ReturnWrite = "return.write";
+    public const string WarrantyRead = "warranty.read";
+    public const string ReviewWrite = "review.write";
+    public const string SupportRead = "support.read";
+    public const string SupportWrite = "support.write";
+    public const string ConversationRead = "conversation.read";
+    public const string ConversationWrite = "conversation.write";
+    public const string VendorReturnRead = "vendor.return.read";
+    public const string AdminReturnsRead = "admin.returns.read";
+    public const string AdminReviewsModerate = "admin.reviews.moderate";
+
     // S10 — installations and consultations.
     public const string InstallationRead = "installation.read";
     public const string InstallationWrite = "installation.write";
@@ -137,6 +150,17 @@ public static class Permissions
         FileUpload,
         FileRead,
         StaffSupportQueue,
+        ReturnRead,
+        ReturnWrite,
+        WarrantyRead,
+        ReviewWrite,
+        SupportRead,
+        SupportWrite,
+        ConversationRead,
+        ConversationWrite,
+        VendorReturnRead,
+        AdminReturnsRead,
+        AdminReviewsModerate,
     ];
 
     /// <summary>Declared for S8; held by Admin and Super Admin only through <see cref="All"/>.</summary>
@@ -164,6 +188,14 @@ public static class Permissions
         InstallationWrite,
         ConsultationRead,
         ConsultationWrite,
+        ReturnRead,
+        ReturnWrite,
+        WarrantyRead,
+        ReviewWrite,
+        SupportRead,
+        SupportWrite,
+        ConversationRead,
+        ConversationWrite,
     ];
 
     private static readonly string[] StaffPermissions =
@@ -176,6 +208,10 @@ public static class Permissions
         FileUpload,
         FileRead,
         StaffSupportQueue,
+        SupportRead,
+        SupportWrite,
+        ConversationRead,
+        ConversationWrite,
     ];
 
     /// <summary>
@@ -193,6 +229,7 @@ public static class Permissions
         VendorFinanceRead,
         VendorQuotationRead,
         VendorQuotationWrite,
+        VendorReturnRead,
     ];
 
     private static readonly string[] VendorPermissions =

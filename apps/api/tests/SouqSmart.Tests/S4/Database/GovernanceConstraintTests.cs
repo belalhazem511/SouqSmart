@@ -45,8 +45,8 @@ public sealed class GovernanceConstraintTests(PostgresFixture fixture)
             .ToListAsync();
 
         // One per slice: S1 (two), S2, S3, S4, the RLS hardening, S5, S6, S7 (two), S8, S9, the function-privilege hardening and S10.
-        applied.Should().HaveCount(14);
-        applied[^1].Should().EndWith("InstallationAndConsultation");
+        applied.Should().HaveCount(15);
+        applied[^1].Should().EndWith("AfterSalesAndSupport");
     }
 
     [Fact]

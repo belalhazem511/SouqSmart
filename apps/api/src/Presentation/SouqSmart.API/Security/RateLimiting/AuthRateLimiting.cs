@@ -88,6 +88,12 @@ public sealed class RateLimitOptions
     /// <summary>Installation reschedule, confirmation and provider transitions.</summary>
     public BucketLimits InstallationWrite { get; set; } = new() { TokensPerMinute = 30, Burst = 60 };
 
+    /// <summary>Support ticket creation (abuse protection, S11).</summary>
+    public BucketLimits SupportTicketCreate { get; set; } = new() { TokensPerMinute = 5, Burst = 10 };
+
+    /// <summary>Message posting in conversations (abuse protection, S11).</summary>
+    public BucketLimits MessageWrite { get; set; } = new() { TokensPerMinute = 30, Burst = 60 };
+
     /// <summary>Consultation request creation.</summary>
     public BucketLimits ConsultationCreate { get; set; } = new() { TokensPerMinute = 10, Burst = 20 };
 

@@ -122,6 +122,15 @@ public class SouqSmartDbContext(DbContextOptions<SouqSmartDbContext> options) : 
     public DbSet<InstallationAppointment> InstallationAppointments => Set<InstallationAppointment>();
     public DbSet<ConsultationRequest> ConsultationRequests => Set<ConsultationRequest>();
 
+    // S11 — after-sales, reviews and support.
+    public DbSet<ReturnRequest> ReturnRequests => Set<ReturnRequest>();
+    public DbSet<ReturnItem> ReturnItems => Set<ReturnItem>();
+    public DbSet<Warranty> Warranties => Set<Warranty>();
+    public DbSet<Review> Reviews => Set<Review>();
+    public DbSet<SupportTicket> SupportTickets => Set<SupportTicket>();
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+    public DbSet<Message> Messages => Set<Message>();
+
     public DbSet<CartItem> CartItems => Set<CartItem>();
 
     public DbSet<WishlistItem> WishlistItems => Set<WishlistItem>();

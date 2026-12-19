@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<IQuotationStore, QuotationStore>();
         services.AddScoped<IInstallationStore, InstallationStore>();
         services.AddScoped<IConsultationStore, ConsultationStore>();
+        services.AddScoped<IAfterSalesStore, AfterSalesStore>();
 
         // OD-03 is open: the verifier is provider-neutral and reads its secret from configuration.
         services.AddSingleton<IPaymentWebhookVerifier, HmacPaymentWebhookVerifier>();
@@ -41,6 +42,7 @@ public static class DependencyInjection
         services.AddSingleton<IQuotationSettings, Configuration.QuotationSettings>();
         services.AddSingleton<IInstallationSettings, Configuration.InstallationSettings>();
         services.AddSingleton<IConsultationSettings, Configuration.ConsultationSettings>();
+        services.AddSingleton<IAfterSalesSettings, Configuration.AfterSalesSettings>();
         services.AddScoped<IFileAssetStore, FileAssetStore>();
 
         // No storage provider is chosen yet (OD-25): the routes fail closed while this is registered.

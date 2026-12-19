@@ -44,6 +44,8 @@ public static partial class RateLimitPolicies
     public const string ConsultationCreate = "consultation-create";
 
     public const string ConsultationWrite = "consultation-write";
+    public const string SupportTicketCreate = "support-ticket-create";
+    public const string MessageWrite = "message-write";
 }
 
 public static class PublicRateLimiting
@@ -212,6 +214,24 @@ public static class PublicRateLimiting
                 return RateLimitPartition.GetTokenBucketLimiter(
                     "consultation-write:" + PartitionKeyForCaller(context, limits.TrustForwardedFor),
                     _ => AuthRateLimiting.Bucket(limits.Enabled, limits.ConsultationWrite));
+            });
+
+            options.AddPolicy<string>(RateLimitPolicies.SupportTicketCreate, context =>
+            {
+                var limits = Limits(context);
+
+                return RateLimitPartition.GetTokenBucketLimiter(
+                    "support-ticket-create:" + PartitionKeyForCaller(context, limits.TrustForwardedFor),
+                    _ => AuthRateLimiting.Bucket(limits.Enabled, limits.SupportTicketCreate));
+            });
+
+            options.AddPolicy<string>(RateLimitPolicies.MessageWrite, context =>
+            {
+                var limits = Limits(context);
+
+                return RateLimitPartition.GetTokenBucketLimiter(
+                    "message-write:" + PartitionKeyForCaller(context, limits.TrustForwardedFor),
+                    _ => AuthRateLimiting.Bucket(limits.Enabled, limits.MessageWrite));
             });
 
             // The fallback is per caller, not global, so one busy client cannot throttle everyone.
