@@ -30,8 +30,41 @@ No `.env` opened. No remote database contacted. All database commands printed `L
 
 | # | Commit | Content | Worktree build |
 |---|---|---|---|
-| 1 | `af5d023` | fingerprint SQL + this progress log | pending |
-| 2 | see git log | PA-42…PA-46 routes (approve/reject/receive/inspect/cancel/ship), read route, message key scope+hash, text safety, migration/index update, 6 new DB proofs, guards 160 routes, baseline 126→132 | pending |
+| 1 | `af5d023` | fingerprint SQL + this progress log | 0/0 + 527/527 pass |
+| 2 | `ac9912e` | PA-42…PA-46 routes (approve/reject/receive/inspect/cancel/ship), read route, message key scope+hash, text safety, migration/index update, 6 new DB proofs, guards 160 routes, baseline 126→132 | 0/0 + 533/533 pass |
+| 3 | docs | final fingerprints, handoff rewrite, README row, progress log | pending |
+
+## Worktree verification (temporary worktrees, then removed)
+
+- `cf4cd9a`: build 0 warnings / 0 errors; tests 527/527 passed.
+- `af5d023`: build 0 warnings / 0 errors; tests 527/527 passed.
+- `ac9912e`: build 0 warnings / 0 errors; tests 533/533 passed.
+- Local PostgreSQL 16.4 (fresh `s11h`, migrations from zero): 15 migrations, 78 tables (77 application + history), 77/77 RLS, model clean.
+
+## Final fingerprints (after schema change, local database)
+
+- S10: **128 parts, md5 `cb67929cecd6010e8a966de8641e3023`** (unchanged).
+- S11: **188 parts, md5 `a52c13016cd873d6ba3470e8cb2e3bb7`** (was 187 / `c208ccadb391bdb86abd503241fe9776` before `request_hash` and the scoped index were added).
+
+## Soak (started; runs S11 database tests ×100, full suite ×5, then single-CPU once)
+
+Result: S11 DB loop **100/100 runs passed**; full suite **5/5 runs passed (533/533 each)**; **single-CPU run passed (533/533)**; `SOAK DONE fail=0`; no failure logs and no sleeps used.
+
+## Final gate (local PostgreSQL, host printed LOCAL)
+
+- `dotnet build -c Release`: 0 Warning(s), 0 Error(s).
+- Full suite run 1: `Passed! - Failed: 0, Passed: 533, Skipped: 0, Total: 533`.
+- Full suite run 2: `Passed! - Failed: 0, Passed: 533, Skipped: 0, Total: 533`.
+- `has-pending-model-changes`: `No changes have been made to the model since the last migration.`
+
+## Not done in this pass (S11 stays HARDENED)
+
+- HTTP-level tests against real PostgreSQL for the 21 S11 routes and the meta-test that fails when a served S11 route lacks a test.
+- Authorization sweep extension over all 160 routes.
+- Mutation proofs for S11 protections (disable → named test fails → restore → pass).
+- Real-API smoke on disposable PostgreSQL.
+- Mechanical coverage from OpenAPI + registry and the 74-entity table.
+- GitHub Actions (not run, not claimed).
 
 ## Step 2/3 — code changes (commit 2)
 
