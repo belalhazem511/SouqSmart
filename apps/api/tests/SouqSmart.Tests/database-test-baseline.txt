@@ -30,4 +30,6 @@
 # S4 product approval persistence test found by the S11 real-API smoke = 1.
 # S11 Part 3 persistence audit on real PostgreSQL = 5 (admin approve persists the publication, reject leaves
 # the product unchanged, a 409 drift writes nothing, a foreign review id writes nothing, a vendor draft edit persists).
-156
+# S11 cursor audit on real PostgreSQL = 4 (identical and microsecond-close keys at page size 1/2/3, a row inserted
+# between pages, a hidden row in the middle, catalog products that share one PublishedAt).
+160
