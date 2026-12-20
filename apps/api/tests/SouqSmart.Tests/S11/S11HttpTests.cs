@@ -492,6 +492,25 @@ public sealed class S11HttpTests
     }
 
     [Fact]
+    public async Task Starting_an_order_conversation_with_another_customers_order_is_404()
+    {
+        var (customer, _, companyId, seed) = await WorldAsync(_host, quantity: 1);
+        var stranger = await _host.ActorAsync([RoleCodes.Customer]);
+        var (_, foreignCompanyId) = await _host.CompanyAsync();
+
+        // Another customer cannot open an order conversation for someone else's order.
+        var foreign = await S11Http.SendAsync(stranger.Client, HttpMethod.Post, "/api/v1/conversations", new { type = "Order", subject = "Intrude", orderId = seed.OrderId, quotationRequestId = (Guid?)null, participantCompanyId = companyId, firstMessage = "Hi" });
+        foreign.StatusCode.Should().Be(HttpStatusCode.NotFound, "another customer's order looks missing");
+
+        // The owner cannot attach a company that has no vendor order in this order.
+        var wrongCompany = await S11Http.SendAsync(customer.Client, HttpMethod.Post, "/api/v1/conversations", new { type = "Order", subject = "Wrong company", orderId = seed.OrderId, quotationRequestId = (Guid?)null, participantCompanyId = foreignCompanyId, firstMessage = "Hi" });
+        wrongCompany.StatusCode.Should().Be(HttpStatusCode.NotFound, "a company outside the order looks missing");
+
+        await using var db = _host.CreateContext();
+        (await db.Conversations.CountAsync(c => c.OrderId == seed.OrderId)).Should().Be(0, "no conversation was created");
+    }
+
+    [Fact]
     public async Task Vendor_conversations_do_not_cross_companies()
     {
         var (customer, vendor, companyId, seed) = await WorldAsync(_host, quantity: 1);

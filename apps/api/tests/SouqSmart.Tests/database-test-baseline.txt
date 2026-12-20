@@ -24,5 +24,6 @@
 # only the caller counter, return decision/inspection transitions with money gated, reject/cancel),
 # S11 HTTP on real PostgreSQL = 9 (8 route tests + 1 route-coverage meta test; real WebApplicationFactory,
 # real stores, no in-memory replacement), S11 review lists to the contract = 5 (product and company cursor
-# pages with summary, cursor stability under new inserts, invalid cursor/sort/filter, refund estimate snapshot).
-146
+# pages with summary, cursor stability under new inserts, invalid cursor/sort/filter, refund estimate snapshot),
+# S11 authorization sweep gap test = 1 (order conversation with another customer's order is 404).
+147
