@@ -77,3 +77,38 @@ Files:
 - CREATE `docs/handoff/s11-route-authorization-sweep.md` — the 160-row table.
 
 Result: build 0/0; full suite **560/560** (413 non-database incl. 4 meta + 147 database); gap tests 8/8; no implementation file changed; no schema change.
+
+Worktree verification of `2c95408`: build 0 warnings / 0 errors; full suite **560/560** in the temporary worktree; worktree removed.
+
+## 4 — Remaining mutation proofs (M14–M25; all 25 in one table)
+
+Single table of ALL S11 mutation proofs: `docs/handoff/s11-mutation-proofs.md` — 25 rows (M1–M12 from part 2, M13 from part 3 Step 1, M14–M25 from this step), one row per protection with the exact way it was disabled, the named test and the result. **25 KILLED, 0 survived.**
+
+Missing tests added first (3 new real-PostgreSQL tests in `S11/Database/AfterSalesConcurrencyTests.cs`):
+- `Review_is_refused_for_a_fully_returned_item` — the only delivered unit is in a return; a review answers `REVIEW_NOT_ELIGIBLE` and no row is written (the non-refunded / fully-returned check had no test).
+- `Ship_return_is_atomic_when_the_second_move_fails` — a `DispatchProxy` over `IAfterSalesStore` throws on the `AwaitingShipment → InTransit` move; the handler's transaction must roll back so the row stays `Approved` and no `ReturnShipped` audit row exists (ship atomicity had no test).
+- `Parallel_ticket_creation_assigns_unique_sequential_numbers` — 8 parallel ticket creations with distinct subjects all succeed with 8 distinct ticket numbers (ticket numbering under parallel creation had no test).
+
+New proofs (each: exact string replaced in the source, build 0/0, named test FAILS, file restored from memory, clean rebuild 0/0):
+
+| # | Protection disabled | Named test (FAILED) |
+|---|---|---|
+| M14 | ship atomicity: early `CommitAsync` after `BeginTransactionAsync` in `ShipReturnHandler` | `Ship_return_is_atomic_when_the_second_move_fails` (row left `AwaitingShipment`) |
+| M15 | delivered-only return eligibility (`if (false && order.Status is not ...)`) | `Return_routes_enforce_roles_ownership_and_response_equals_database` |
+| M16 | review duplicate per order item pre-check (`if (false && FindReviewByOrderItemAsync ...)`) | `Reviews_enforce_purchase_eligibility_uniqueness_author_only_and_aggregates` |
+| M17 | review non-refunded / fully-returned check (`if (false && (returned >= item.Quantity ...))`) | `Review_is_refused_for_a_fully_returned_item` |
+| M18 | review verified-purchaser check (`if (order is null)` only) | `Reviews_enforce_purchase_eligibility_uniqueness_author_only_and_aggregates` (foreign customer got 201) |
+| M19 | duplicate-message 2 s window (`if (false && settings.DuplicateMessageWindowSeconds >= 0 ...)`) | `Message_idempotency_key_returns_the_same_message_and_internal_notes_stay_hidden` |
+| M20 | request-hash conflict (`if (false && !string.Equals(existing.RequestHash, requestHash ...))`) | `Idempotency_key_is_scoped_to_sender_and_covers_body_and_internal_flag` |
+| M21 | conversation unread-counter row lock (`LockConversationAsync` → `FindConversationAsync` in `SendMessageHandler`) | `Parallel_messages_keep_the_unread_counter_consistent` |
+| M22 | participant-only conversation access (`CanAccessAsync`: `c.CustomerUserId != Guid.Empty`) | `Support_tickets_and_conversations_enforce_access_visibility_idempotency_and_read_counters` |
+| M23 | participant-only ticket access (`GetTicketHandler`: `ticket.CustomerUserId == Guid.Empty`) | same |
+| M24 | ticket numbering sequence (`NextSequenceAsync("support_ticket_numbers")` → `7L`) | `Parallel_ticket_creation_assigns_unique_sequential_numbers` |
+| M25 | RLS guard (`UncoveredTables` blind to `rls_guard_probe`) | `The_guard_reports_a_table_that_has_no_row_level_security` |
+
+Files:
+- MODIFY `apps/api/tests/SouqSmart.Tests/S11/Database/AfterSalesConcurrencyTests.cs` — 3 new database tests + `FailingTransitionProxy`.
+- MODIFY `apps/api/tests/SouqSmart.Tests/database-test-baseline.txt` — 147 → **150** (3 new database-trait tests).
+- CREATE `docs/handoff/s11-mutation-proofs.md` — the single 25-row table.
+
+Result: build 0/0; full suite **563/563** (413 non-database incl. 4 meta + 150 database); new tests 3/3; no production file changed; no schema change.

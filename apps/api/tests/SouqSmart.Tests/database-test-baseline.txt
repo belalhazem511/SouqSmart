@@ -26,4 +26,5 @@
 # real stores, no in-memory replacement), S11 review lists to the contract = 5 (product and company cursor
 # pages with summary, cursor stability under new inserts, invalid cursor/sort/filter, refund estimate snapshot),
 # S11 authorization sweep gap test = 1 (order conversation with another customer's order is 404).
-147
+# S11 Part 3 mutation-proof tests = 3 (ship atomicity rollback, fully-returned review refused, parallel ticket numbers).
+150
