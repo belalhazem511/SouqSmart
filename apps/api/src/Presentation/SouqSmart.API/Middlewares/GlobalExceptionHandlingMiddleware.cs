@@ -129,6 +129,15 @@ public class GlobalExceptionHandlingMiddleware(RequestDelegate next)
     /// </summary>
     private static readonly Dictionary<string, int> StatusByCode = new(StringComparer.Ordinal)
     {
+        // Generic codes (contract §5.1): mapped explicitly so no catalog code depends on the type fallback.
+        [ErrorCodes.ValidationError] = StatusCodes.Status400BadRequest,
+        [ErrorCodes.BadRequest] = StatusCodes.Status400BadRequest,
+        [ErrorCodes.Unauthorized] = StatusCodes.Status401Unauthorized,
+        [ErrorCodes.Forbidden] = StatusCodes.Status403Forbidden,
+        [ErrorCodes.NotFound] = StatusCodes.Status404NotFound,
+        [ErrorCodes.Conflict] = StatusCodes.Status409Conflict,
+        [ErrorCodes.RouteNotFound] = StatusCodes.Status404NotFound,
+        [ErrorCodes.ServerError] = StatusCodes.Status500InternalServerError,
         [ErrorCodes.EmailAlreadyRegistered] = StatusCodes.Status409Conflict,
         [ErrorCodes.PhoneAlreadyRegistered] = StatusCodes.Status409Conflict,
         [ErrorCodes.CodeInvalidOrExpired] = StatusCodes.Status400BadRequest,
@@ -140,20 +149,20 @@ public class GlobalExceptionHandlingMiddleware(RequestDelegate next)
         [ErrorCodes.TwoFactorInvalid] = StatusCodes.Status401Unauthorized,
         [ErrorCodes.TwoFactorAlreadyEnabled] = StatusCodes.Status409Conflict,
         [ErrorCodes.RoleSwitchNotPermitted] = StatusCodes.Status403Forbidden,
+        [ErrorCodes.CsrfFailed] = StatusCodes.Status403Forbidden,
         [ErrorCodes.OAuthNotConfigured] = StatusCodes.Status400BadRequest,
         [ErrorCodes.MembershipRequired] = StatusCodes.Status403Forbidden,
         [ErrorCodes.CompanyNotActive] = StatusCodes.Status403Forbidden,
         [ErrorCodes.DocumentRequired] = StatusCodes.Status409Conflict,
         [ErrorCodes.IllegalStateTransition] = StatusCodes.Status409Conflict,
         [ErrorCodes.ApplicationAlreadySubmitted] = StatusCodes.Status409Conflict,
-        [ErrorCodes.ConcurrencyConflict] = StatusCodes.Status409Conflict,
+        // Contract §5.2 and §8: If-Match mismatch is 412, not 409.
+        [ErrorCodes.ConcurrencyConflict] = StatusCodes.Status412PreconditionFailed,
         [ErrorCodes.OwnerAlreadyExists] = StatusCodes.Status409Conflict,
         [ErrorCodes.PreconditionRequired] = StatusCodes.Status428PreconditionRequired,
-        [ErrorCodes.ValidationError] = StatusCodes.Status400BadRequest,
         [ErrorCodes.InvalidFilter] = StatusCodes.Status400BadRequest,
         [ErrorCodes.InvalidSort] = StatusCodes.Status400BadRequest,
         [ErrorCodes.InvalidCursor] = StatusCodes.Status400BadRequest,
-        [ErrorCodes.Conflict] = StatusCodes.Status409Conflict,
         [ErrorCodes.ReviewRequired] = StatusCodes.Status409Conflict,
         [ErrorCodes.SkuAlreadyExists] = StatusCodes.Status409Conflict,
         [ErrorCodes.BarcodeAlreadyExists] = StatusCodes.Status409Conflict,
@@ -189,6 +198,9 @@ public class GlobalExceptionHandlingMiddleware(RequestDelegate next)
         [ErrorCodes.PaymentAmountMismatch] = StatusCodes.Status409Conflict,
         [ErrorCodes.RefundExceedsCaptured] = StatusCodes.Status409Conflict,
         [ErrorCodes.WebhookSignatureInvalid] = StatusCodes.Status401Unauthorized,
+        // Unknown webhook event is logged and still acknowledged with 200; a replay is also acknowledged.
+        [ErrorCodes.WebhookEventUnknown] = StatusCodes.Status200OK,
+        [ErrorCodes.WebhookReplay] = StatusCodes.Status200OK,
         [ErrorCodes.PdfNotAvailable] = StatusCodes.Status404NotFound,
         [ErrorCodes.SettlementPeriodExists] = StatusCodes.Status409Conflict,
         [ErrorCodes.QuotationNotDraft] = StatusCodes.Status409Conflict,
@@ -209,6 +221,8 @@ public class GlobalExceptionHandlingMiddleware(RequestDelegate next)
         [ErrorCodes.ReviewNotEligible] = StatusCodes.Status409Conflict,
         [ErrorCodes.ReviewAlreadySubmitted] = StatusCodes.Status409Conflict,
         [ErrorCodes.MessageTicketClosed] = StatusCodes.Status409Conflict,
+        // Marking another user's notification is 404, never 403 (contracts/customer-services.md, INV-02).
+        [ErrorCodes.NotificationNotOwned] = StatusCodes.Status404NotFound,
         [ErrorCodes.RateLimited] = StatusCodes.Status429TooManyRequests,
     };
 
