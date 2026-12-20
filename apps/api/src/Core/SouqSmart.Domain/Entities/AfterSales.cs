@@ -62,7 +62,11 @@ public sealed class ReturnRequest : AuditableEntity
         };
     }
 
-    /// <summary>Records the refund amount computed from the order snapshot (INV-61). The client can never set it.</summary>
+    /// <summary>
+    /// Records the snapshot refund estimate computed from the order snapshot (INV-61). The client can never
+    /// set it. It is an ESTIMATE only: it is not approved, not refundable and never moves money. A real
+    /// <c>Refund</c> row exists only through the gated inspection acceptance (RefundId).
+    /// </summary>
     public void RecordEstimatedRefund(decimal amount, DateTimeOffset now)
     {
         if (amount < 0m)

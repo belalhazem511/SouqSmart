@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using MediatR;
 using SouqSmart.Application.Common.Abstractions;
@@ -11,8 +14,8 @@ using SouqSmart.Domain.Security;
 
 namespace SouqSmart.Application.Features.AfterSales;
 
-public sealed record ReturnItemDto(Guid OrderItemId, string ProductNameAr, string ProductNameEn, int Quantity, string Reason, string? Note, decimal RefundAmount);
-public sealed record ReturnSummaryDto(Guid Id, string Reference, string Status, Guid OrderId, int ItemCount, DateTimeOffset RequestedAt, DateTimeOffset UpdatedAt, decimal RefundAmount, bool CanCancel);
+public sealed record ReturnItemDto(Guid OrderItemId, string ProductNameAr, string ProductNameEn, int Quantity, string Reason, string? Note, decimal EstimatedRefundAmount);
+public sealed record ReturnSummaryDto(Guid Id, string Reference, string Status, Guid OrderId, int ItemCount, DateTimeOffset RequestedAt, DateTimeOffset UpdatedAt, decimal EstimatedRefundAmount, bool CanCancel);
 public sealed record ReturnDetailDto(ReturnSummaryDto Summary, IReadOnlyList<ReturnItemDto> Items, IReadOnlyList<StatusEventDto> Timeline, object? Refund, IReadOnlyList<DocumentRefDto> Evidence, IReadOnlyList<string> AllowedActions);
 public sealed record WarrantyDto(Guid Id, Guid OrderId, Guid OrderItemId, string ProductNameAr, string ProductNameEn, string? SerialNumber, DateOnly StartsAt, DateOnly EndsAt, int DurationMonths, string? Provider, string Status, string? CoverageSummaryAr, string? CoverageSummaryEn);
 public sealed record ReviewDto(Guid Id, Guid ProductId, Guid? OrderItemId, int Rating, string? Title, string? Body, IReadOnlyList<Guid> MediaFileIds, string Status, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, DateTimeOffset? PublishedAt);
@@ -203,10 +206,16 @@ internal static class ReturnQueries
             if (asset is not null)
                 evidence.Add(new DocumentRefDto(asset.Id, asset.Purpose, asset.FileName, asset.MimeType, asset.ScanStatus.ToString(), asset.CreatedAt));
         }
+        // The snapshot estimate is exposed ONLY as `estimatedRefundAmount`, never as a refundable amount.
+        // `refund` is present only when a real Refund row is linked (gated inspection acceptance).
         var summary = new ReturnSummaryDto(entity.Id, entity.ReturnNumber, entity.Status.ToString(), entity.OrderId, items.Count, entity.RequestedAt, entity.UpdatedAt ?? entity.CreatedAt, entity.RefundAmount, entity.CanCancel);
         var allowed = new List<string>();
         if (entity.CanCancel && (entity.CustomerUserId == caller.UserId || isAdmin)) allowed.Add("cancel");
-        object? refund = entity.RefundAmount > 0 ? new { amount = entity.RefundAmount, currency = "EGP", status = entity.Status == ReturnRequestStatus.Refunded ? "Completed" : "Pending" } : null;
+        object? refund = null;
+        if (entity.RefundId is { } refundId && await store.FindRefundAsync(refundId, ct) is { } refundRow)
+        {
+            refund = new { id = refundRow.Id, amount = refundRow.Amount, currency = refundRow.Currency, status = refundRow.Status.ToString() };
+        }
         return new ReturnDetailDto(summary, itemDtos, timeline, refund, evidence, allowed);
     }
 }
@@ -513,28 +522,172 @@ public sealed class UpdateReviewHandler(IAfterSalesStore store, IFileAssetStore 
     }
 }
 
-public sealed record ListProductReviewsQuery(Guid ProductId, int PageIndex, int PageSize) : IAnonymousRequest, IRequest<PaginatedResponse<ReviewDto>>;
-public sealed class ListProductReviewsHandler(IAfterSalesStore store) : IRequestHandler<ListProductReviewsQuery, PaginatedResponse<ReviewDto>>
+public sealed record PublicReviewAuthorDto(string DisplayName, bool VerifiedPurchase);
+public sealed record VendorReplyDto(string Body, DateTimeOffset CreatedAt);
+public sealed record PublicReviewDto(Guid Id, int Rating, string? Title, string? Body, PublicReviewAuthorDto Author, DateTimeOffset CreatedAt, VendorReplyDto? VendorReply);
+public sealed record CompanyReviewDto(Guid Id, int Rating, string? Body, string? AuthorDisplayName, string? OrderRef, DateTimeOffset CreatedAt, VendorReplyDto? VendorReply);
+public sealed record ReviewSummaryDto(decimal Average, int Count, IReadOnlyDictionary<string, int> Distribution);
+public sealed record ReviewCursorPage<T>(IReadOnlyList<T> Data, string? NextCursor, int Limit, ReviewSummaryDto Summary);
+
+/// <summary>
+/// Cursor paging for the public review lists (contract: cursor + summary). The cursor is opaque,
+/// bound to the route target, filter set and sort, and carries a total-order position.
+/// </summary>
+internal static class ReviewListSupport
 {
-    public async Task<PaginatedResponse<ReviewDto>> Handle(ListProductReviewsQuery request, CancellationToken cancellationToken)
+    public const int DefaultLimit = 20;
+    public const int MaxLimit = 100;
+
+    /// <summary>Contract sorts for product reviews: newest (default), rating_desc, rating_asc. The contract also names
+    /// `helpful`, but the frozen Review table has no helpful counter, so it answers 400 INVALID_SORT (recorded divergence).</summary>
+    public static string NormalizeSort(string? sort) => (sort ?? "newest").Trim().ToLowerInvariant() switch
     {
-        if (request.PageIndex < 1 || request.PageSize is < 1 or > 100) throw new BusinessRuleException(ErrorCodes.ValidationError);
-        var product = await store.FindProductAsync(request.ProductId, cancellationToken);
-        if (product is null || !product.IsPubliclyVisible) throw new NotFoundException();
-        var (rows, total) = await store.ListProductReviewsAsync(request.ProductId, request.PageIndex, request.PageSize, cancellationToken);
-        return new PaginatedResponse<ReviewDto>(request.PageIndex, request.PageSize, total, rows.Select(AfterSalesSupport.ToDto).ToArray());
+        "newest" => "newest",
+        "rating_desc" => "rating_desc",
+        "rating_asc" => "rating_asc",
+        _ => throw new BusinessRuleException(ErrorCodes.InvalidSort),
+    };
+
+    public static string FilterHash(string kind, Guid targetId, int? rating, bool withMedia, string sort)
+    {
+        var canonical = $"{kind}:{targetId:N}:rating={(rating?.ToString(CultureInfo.InvariantCulture) ?? "-")}:media={(withMedia ? "1" : "0")}:sort={sort}";
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)))[..16].ToLowerInvariant();
+    }
+
+    public static string Encode(string sort, int rating, DateTimeOffset publishedAt, Guid id, string filterHash)
+    {
+        var payload = JsonSerializer.Serialize(new CursorPayload(1, sort, filterHash, rating, publishedAt.ToUniversalTime().UtcTicks, id.ToString("N")));
+        return Base64UrlEncode(Encoding.UTF8.GetBytes(payload));
+    }
+
+    public static ReviewCursorPosition Decode(string cursor, string sort, string filterHash)
+    {
+        try
+        {
+            var payload = JsonSerializer.Deserialize<CursorPayload>(Encoding.UTF8.GetString(Base64UrlDecode(cursor)));
+            if (payload is null || payload.V != 1
+                || !string.Equals(payload.S, sort, StringComparison.Ordinal)
+                || !string.Equals(payload.H, filterHash, StringComparison.Ordinal)
+                || payload.R is < 1 or > 5
+                || payload.T < DateTimeOffset.MinValue.Ticks || payload.T > DateTimeOffset.MaxValue.Ticks
+                || !Guid.TryParseExact(payload.Id, "N", out var id))
+            {
+                throw new BusinessRuleException(ErrorCodes.InvalidCursor);
+            }
+
+            return new ReviewCursorPosition(sort, payload.R, new DateTimeOffset(payload.T, TimeSpan.Zero), id);
+        }
+        catch (Exception exception) when (exception is FormatException or JsonException or ArgumentOutOfRangeException)
+        {
+            throw new BusinessRuleException(ErrorCodes.InvalidCursor);
+        }
+    }
+
+    public static ReviewSummaryDto ToSummary(ReviewRatingSummary summary) => new(
+        summary.Average,
+        summary.Count,
+        new Dictionary<string, int>(StringComparer.Ordinal)
+        {
+            ["1"] = summary.One,
+            ["2"] = summary.Two,
+            ["3"] = summary.Three,
+            ["4"] = summary.Four,
+            ["5"] = summary.Five,
+        });
+
+    /// <summary>A masked order reference: never the full order number or another customer's order id.</summary>
+    public static string? MaskOrderRef(string? orderNumber)
+    {
+        if (string.IsNullOrWhiteSpace(orderNumber)) return null;
+        var trimmed = orderNumber.Trim();
+        if (trimmed.Length <= 4) return new string('*', trimmed.Length);
+        return $"{trimmed[..4]}****{trimmed[^2..]}";
+    }
+
+    private sealed record CursorPayload(int V, string S, string H, int R, long T, string Id);
+
+    private static string Base64UrlEncode(byte[] bytes) =>
+        Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    private static byte[] Base64UrlDecode(string value)
+    {
+        var padded = value.Replace('-', '+').Replace('_', '/');
+        padded += (padded.Length % 4) switch { 2 => "==", 3 => "=", _ => string.Empty };
+        return Convert.FromBase64String(padded);
     }
 }
 
-public sealed record ListCompanyReviewsQuery(Guid CompanyId, int PageIndex, int PageSize) : IAnonymousRequest, IRequest<PaginatedResponse<ReviewDto>>;
-public sealed class ListCompanyReviewsHandler(IAfterSalesStore store) : IRequestHandler<ListCompanyReviewsQuery, PaginatedResponse<ReviewDto>>
+public sealed record ListProductReviewsQuery(Guid ProductId, int? Rating, string? Sort, string? Cursor, int? Limit, bool? WithMedia)
+    : IAnonymousRequest, IRequest<ReviewCursorPage<PublicReviewDto>>;
+
+public sealed class ListProductReviewsHandler(IAfterSalesStore store)
+    : IRequestHandler<ListProductReviewsQuery, ReviewCursorPage<PublicReviewDto>>
 {
-    public async Task<PaginatedResponse<ReviewDto>> Handle(ListCompanyReviewsQuery request, CancellationToken cancellationToken)
+    public async Task<ReviewCursorPage<PublicReviewDto>> Handle(ListProductReviewsQuery request, CancellationToken cancellationToken)
     {
-        if (request.PageIndex < 1 || request.PageSize is < 1 or > 100) throw new BusinessRuleException(ErrorCodes.ValidationError);
+        var limit = request.Limit ?? ReviewListSupport.DefaultLimit;
+        if (limit is < 1 or > ReviewListSupport.MaxLimit) throw new BusinessRuleException(ErrorCodes.ValidationError);
+        if (request.Rating is < 1 or > 5) throw new BusinessRuleException(ErrorCodes.InvalidFilter);
+        var sort = ReviewListSupport.NormalizeSort(request.Sort);
+        var withMedia = request.WithMedia == true;
+        var product = await store.FindProductAsync(request.ProductId, cancellationToken);
+        if (product is null || !product.IsPubliclyVisible) throw new NotFoundException();
+
+        var filterHash = ReviewListSupport.FilterHash("product", request.ProductId, request.Rating, withMedia, sort);
+        var position = string.IsNullOrEmpty(request.Cursor) ? null : ReviewListSupport.Decode(request.Cursor, sort, filterHash);
+        var (rows, hasMore) = await store.ListProductReviewsAsync(request.ProductId, request.Rating, sort, position, limit, withMedia, cancellationToken);
+        var summary = ReviewListSupport.ToSummary(await store.GetReviewSummaryAsync(false, request.ProductId, cancellationToken));
+        var users = (await store.ListUsersAsync(rows.Select(r => r.CustomerUserId).Distinct().ToArray(), cancellationToken)).ToDictionary(u => u.Id);
+        var data = rows.Select(r => new PublicReviewDto(
+            r.Id,
+            r.Rating,
+            r.Title,
+            r.Body,
+            new PublicReviewAuthorDto(users.TryGetValue(r.CustomerUserId, out var user) ? user.DisplayName : string.Empty, true),
+            r.CreatedAt,
+            string.IsNullOrEmpty(r.VendorReply) ? null : new VendorReplyDto(r.VendorReply, r.VendorRepliedAt ?? r.CreatedAt))).ToArray();
+        var nextCursor = hasMore && rows.Count > 0
+            ? ReviewListSupport.Encode(sort, rows[^1].Rating, rows[^1].PublishedAt ?? rows[^1].CreatedAt, rows[^1].Id, filterHash)
+            : null;
+        return new ReviewCursorPage<PublicReviewDto>(data, nextCursor, limit, summary);
+    }
+}
+
+public sealed record ListCompanyReviewsQuery(Guid CompanyId, int? Rating, string? Sort, string? Cursor, int? Limit)
+    : IAnonymousRequest, IRequest<ReviewCursorPage<CompanyReviewDto>>;
+
+public sealed class ListCompanyReviewsHandler(IAfterSalesStore store)
+    : IRequestHandler<ListCompanyReviewsQuery, ReviewCursorPage<CompanyReviewDto>>
+{
+    public async Task<ReviewCursorPage<CompanyReviewDto>> Handle(ListCompanyReviewsQuery request, CancellationToken cancellationToken)
+    {
+        var limit = request.Limit ?? ReviewListSupport.DefaultLimit;
+        if (limit is < 1 or > ReviewListSupport.MaxLimit) throw new BusinessRuleException(ErrorCodes.ValidationError);
+        if (request.Rating is < 1 or > 5) throw new BusinessRuleException(ErrorCodes.InvalidFilter);
+        var sort = ReviewListSupport.NormalizeSort(request.Sort);
         var company = await store.FindCompanyAsync(request.CompanyId, cancellationToken);
         if (company is null) throw new NotFoundException();
-        var (rows, total) = await store.ListCompanyReviewsAsync(request.CompanyId, request.PageIndex, request.PageSize, cancellationToken);
-        return new PaginatedResponse<ReviewDto>(request.PageIndex, request.PageSize, total, rows.Select(AfterSalesSupport.ToDto).ToArray());
+
+        var filterHash = ReviewListSupport.FilterHash("company", request.CompanyId, request.Rating, false, sort);
+        var position = string.IsNullOrEmpty(request.Cursor) ? null : ReviewListSupport.Decode(request.Cursor, sort, filterHash);
+        var (rows, hasMore) = await store.ListCompanyReviewsAsync(request.CompanyId, request.Rating, sort, position, limit, cancellationToken);
+        var summary = ReviewListSupport.ToSummary(await store.GetReviewSummaryAsync(true, request.CompanyId, cancellationToken));
+        var users = (await store.ListUsersAsync(rows.Select(r => r.CustomerUserId).Distinct().ToArray(), cancellationToken)).ToDictionary(u => u.Id);
+        var orderNumbers = await store.ListOrderNumbersByItemAsync(
+            rows.Where(r => r.OrderItemId is not null).Select(r => r.OrderItemId!.Value).ToArray(), cancellationToken);
+        var data = rows.Select(r => new CompanyReviewDto(
+            r.Id,
+            r.Rating,
+            r.Body,
+            users.TryGetValue(r.CustomerUserId, out var user) ? user.DisplayName : string.Empty,
+            r.OrderItemId is { } orderItemId && orderNumbers.TryGetValue(orderItemId, out var orderNumber)
+                ? ReviewListSupport.MaskOrderRef(orderNumber)
+                : null,
+            r.CreatedAt,
+            string.IsNullOrEmpty(r.VendorReply) ? null : new VendorReplyDto(r.VendorReply, r.VendorRepliedAt ?? r.CreatedAt))).ToArray();
+        var nextCursor = hasMore && rows.Count > 0
+            ? ReviewListSupport.Encode(sort, rows[^1].Rating, rows[^1].PublishedAt ?? rows[^1].CreatedAt, rows[^1].Id, filterHash)
+            : null;
+        return new ReviewCursorPage<CompanyReviewDto>(data, nextCursor, limit, summary);
     }
 }

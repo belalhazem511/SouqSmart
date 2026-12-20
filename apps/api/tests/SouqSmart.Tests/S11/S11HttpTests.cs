@@ -319,9 +319,9 @@ public sealed class S11HttpTests
         ineligible.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await S11Http.JsonAsync(ineligible)).GetProperty("code").GetString().Should().Be("REVIEW_NOT_ELIGIBLE");
 
-        // Public lists return the published review.
+        // Public lists return the published review as a cursor page with a summary.
         var publicList = await S11Http.JsonAsync(await _host.Anonymous().GetAsync($"/api/v1/products/{seed.ProductId}/reviews"));
-        publicList.GetProperty("totalCount").GetInt32().Should().Be(1);
+        publicList.GetProperty("summary").GetProperty("count").GetInt32().Should().Be(1);
         publicList.GetProperty("data")[0].GetProperty("id").GetGuid().Should().Be(reviewId);
     }
 
