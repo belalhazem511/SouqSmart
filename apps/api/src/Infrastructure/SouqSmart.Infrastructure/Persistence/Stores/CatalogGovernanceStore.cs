@@ -41,7 +41,10 @@ public sealed class CatalogGovernanceStore(SouqSmartDbContext db) : ICatalogGove
         Guid productId,
         CancellationToken cancellationToken)
     {
-        var product = await db.Products.AsNoTracking()
+        // Tracked on purpose: UpdateVendorProductHandler edits this row (ApplySharedFields) and relies on
+        // SaveChangesAsync to persist it. AsNoTracking left every vendor edit in the response only
+        // (found by the S11 persistence audit on real PostgreSQL).
+        var product = await db.Products
             .FirstOrDefaultAsync(candidate => candidate.Id == productId
                                               && candidate.SubmittedByCompanyId == companyId,
                 cancellationToken);
@@ -78,7 +81,10 @@ public sealed class CatalogGovernanceStore(SouqSmartDbContext db) : ICatalogGove
 
     public async Task<GovernedProductRow?> FindProductRowAsync(Guid productId, CancellationToken cancellationToken)
     {
-        var product = await db.Products.AsNoTracking()
+        // Tracked on purpose: the admin approve/reject handlers mutate this row (ApplySharedFields,
+        // Publish, review state) and rely on SaveChangesAsync to persist it. AsNoTracking left the
+        // product Draft in the database while the review status changed (found by the S11 smoke).
+        var product = await db.Products
             .FirstOrDefaultAsync(candidate => candidate.Id == productId, cancellationToken);
 
         return product is null ? null : (await HydrateAsync([product], cancellationToken)).Single();

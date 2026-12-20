@@ -27,4 +27,7 @@
 # pages with summary, cursor stability under new inserts, invalid cursor/sort/filter, refund estimate snapshot),
 # S11 authorization sweep gap test = 1 (order conversation with another customer's order is 404).
 # S11 Part 3 mutation-proof tests = 3 (ship atomicity rollback, fully-returned review refused, parallel ticket numbers).
-150
+# S4 product approval persistence test found by the S11 real-API smoke = 1.
+# S11 Part 3 persistence audit on real PostgreSQL = 5 (admin approve persists the publication, reject leaves
+# the product unchanged, a 409 drift writes nothing, a foreign review id writes nothing, a vendor draft edit persists).
+156
