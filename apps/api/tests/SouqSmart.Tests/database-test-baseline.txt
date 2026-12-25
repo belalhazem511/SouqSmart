@@ -41,4 +41,4 @@
 # named test exists and runs on real PostgreSQL; 66 routes remain in the frozen gap list).
 # S11 Part 4 product revision tests on real PostgreSQL = 2 (rejected product edited, resubmitted and approved to
 # Published; published revision submitted, approved and applied to the live row; onboarding smoke findings).
-176
+180

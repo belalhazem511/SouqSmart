@@ -10,12 +10,12 @@ internal static class PersistenceReadbackRegistry
 
     public static readonly IReadOnlyDictionary<string, string> Entries = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["DELETE api/v1/account/addresses/{id:guid}"] = "",
+        ["DELETE api/v1/account/addresses/{id:guid}"] = "AccountPersistenceTests.Addresses_create_update_default_archive_and_refusals_are_stored",
         ["DELETE api/v1/cart/coupon"] = "",
         ["DELETE api/v1/cart/items/{itemId:guid}"] = "",
         ["DELETE api/v1/wishlist/items/{itemId:guid}"] = "",
-        ["PATCH api/v1/account/addresses/{id:guid}"] = "",
-        ["PATCH api/v1/account/profile"] = "",
+        ["PATCH api/v1/account/addresses/{id:guid}"] = "AccountPersistenceTests.Addresses_create_update_default_archive_and_refusals_are_stored",
+        ["PATCH api/v1/account/profile"] = "AccountPersistenceTests.Profile_patch_is_stored_and_an_invalid_patch_changes_nothing",
         ["PATCH api/v1/admin/companies/{id:guid}/status"] = "",
         ["PATCH api/v1/cart/items/{itemId:guid}"] = "",
         ["PATCH api/v1/notifications/{id:guid}/read"] = "",
@@ -28,9 +28,9 @@ internal static class PersistenceReadbackRegistry
         ["PATCH api/v1/vendor/profile"] = "",
         ["PATCH api/v1/vendor/quotation-offers/{id:guid}"] = "",
         ["PATCH api/v1/vendor/selling-status"] = "",
-        ["POST api/v1/account/addresses"] = "",
-        ["POST api/v1/account/deactivate"] = "",
-        ["POST api/v1/account/switch-role"] = "",
+        ["POST api/v1/account/addresses"] = "AccountPersistenceTests.Addresses_create_update_default_archive_and_refusals_are_stored",
+        ["POST api/v1/account/deactivate"] = "AccountPersistenceTests.Deactivate_marks_the_account_and_revokes_the_sessions_in_postgresql",
+        ["POST api/v1/account/switch-role"] = "AccountPersistenceTests.Switch_role_stores_the_active_role_and_company_and_refuses_a_non_member",
         ["POST api/v1/admin/brand-requests/{id:guid}/approve"] = "OnboardingPersistenceTests.Vendor_brand_request_and_admin_approval_persist_the_request_and_the_brand",
         ["POST api/v1/admin/brand-requests/{id:guid}/reject"] = "OnboardingPersistenceTests.Admin_brand_request_rejection_is_stored_and_creates_no_brand",
         ["POST api/v1/admin/category-requests/{id:guid}/approve"] = "OnboardingPersistenceTests.Vendor_category_request_and_admin_approval_persist_the_request_and_the_category",

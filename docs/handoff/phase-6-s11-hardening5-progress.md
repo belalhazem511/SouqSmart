@@ -73,3 +73,56 @@ measure); database tests 174/174; full suite 589/589. Baseline matches part 4.
   strings too) and throws `VALIDATION_ERROR` (400). **Mutation proof M33:** restore `Enum.Parse` →
   the named test **FAIL** ("found 500"); restored → PASS.
 - Baseline 174 → **176** (+2 COD tests).
+
+## Worktree verification
+
+- `f820593` (A+C+D): temporary worktree build **0 warnings / 0 errors**, full suite **592/592**
+  (176 database + 416 non-database).
+
+## B — closing the read-back gaps (order: (a) auth and account, (b) money, (c) rest)
+
+### Group (a) — account: 6 routes closed (commit "S11 part 5 B(a): account read-back tests")
+
+`S11/Database/AccountPersistenceTests.cs` (4 tests, real PostgreSQL, fresh `DbContext` read-back):
+
+| Route | Test | Negative cases |
+|---|---|---|
+| `PATCH /api/v1/account/profile` | `Profile_patch_is_stored_and_an_invalid_patch_changes_nothing` | locale `fr` → 400, stored row unchanged |
+| `POST /api/v1/account/addresses` | `Addresses_create_update_default_archive_and_refusals_are_stored` | — |
+| `PATCH /api/v1/account/addresses/{id:guid}` | same | another user's address → 404; unknown id → 404; row unchanged |
+| `DELETE /api/v1/account/addresses/{id:guid}` | same | another user's address → 404; row not archived |
+| `POST /api/v1/account/switch-role` | `Switch_role_stores_the_active_role_and_company_and_refuses_a_non_member` | non-member company → 4xx (observed 404), session unchanged |
+| `POST /api/v1/account/deactivate` | `Deactivate_marks_the_account_and_revokes_the_sessions_in_postgresql` | revoked session answers 401 after |
+
+Read-back notes: address delete is a soft archive (`ArchivedAt` set, default cleared); switching
+role writes `sessions.active_role` / `active_company_id`; deactivation sets
+`user_accounts.deactivated_at` and revokes every session. No defect found in these routes.
+
+Registry: 6 rows now covered, removed from `PersistenceReadbackFrozenGaps` (66 → 60, Maximum set
+to 60). Baseline 176 → 180. Meta-test + inventory test pass.
+
+### Remaining gaps (60) — next in this order
+
+- **(a) auth — 10:** `POST auth/forgot-password`, `auth/google`, `auth/login`, `auth/logout`,
+  `auth/recover-2fa`, `auth/register`, `auth/resend-code`, `auth/reset-password`,
+  `auth/verify-2fa`, `auth/verify-email`.
+- **(b) money — 13:** `DELETE cart/coupon`, `DELETE cart/items/{itemId:guid}`,
+  `PATCH cart/items/{itemId:guid}`, `POST cart/apply-coupon`, `POST cart/merge`,
+  `POST checkout/shipping-options`, `POST checkout/validate`,
+  `POST admin/payments/{id:guid}/confirm`, `POST admin/settlements`, `POST payments`,
+  `POST payments/{id:guid}/retry`, `POST payments/{id:guid}/transfer-proof`,
+  `POST webhooks/payments/{provider}`. Strictest checks: totals, snapshots, stock, ledger rows,
+  idempotency records read back and equal to the response.
+- **(c) rest — 37:** see `S11/PersistenceReadbackFrozenGaps.cs`.
+
+## E — soak on the final commit: NOT RUN YET
+
+Not started in this session (the gap list is not closed, and nothing may change after the soak).
+The next session runs it on the final commit with per-run progress written after every run
+(run number, pass/fail counts, failing test names, start/end time, failing test duration from the
+trx), at least 100 S11+persistence database runs, full suite 5 times and once with
+`DOTNET_PROCESSOR_COUNT=1`, then the final gate twice. **E is NOT proven; S11 stays HARDENED.**
+
+## Session cleanup (so the next session starts fresh)
+
+Local PostgreSQL stopped, temporary files/worktrees removed, `souqsmart_p5_base` dropped.

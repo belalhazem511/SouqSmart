@@ -87,12 +87,12 @@ method (tracked / AsNoTracking). These are recorded in the tests for the 32 cove
 
 | # | Route | Read-back test | Status |
 |---|---|---|---|
-| 1 | `DELETE api/v1/account/addresses/{id:guid}` | GAP | known gap |
+| 1 | `DELETE api/v1/account/addresses/{id:guid}` | `AccountPersistenceTests.Addresses_create_update_default_archive_and_refusals_are_stored` | covered (part 5) |
 | 2 | `DELETE api/v1/cart/coupon` | GAP | known gap |
 | 3 | `DELETE api/v1/cart/items/{itemId:guid}` | GAP | known gap |
 | 4 | `DELETE api/v1/wishlist/items/{itemId:guid}` | GAP | known gap |
-| 5 | `PATCH api/v1/account/addresses/{id:guid}` | GAP | known gap |
-| 6 | `PATCH api/v1/account/profile` | GAP | known gap |
+| 5 | `PATCH api/v1/account/addresses/{id:guid}` | `AccountPersistenceTests.Addresses_create_update_default_archive_and_refusals_are_stored` | covered (part 5) |
+| 6 | `PATCH api/v1/account/profile` | `AccountPersistenceTests.Profile_patch_is_stored_and_an_invalid_patch_changes_nothing` | covered (part 5) |
 | 7 | `PATCH api/v1/admin/companies/{id:guid}/status` | GAP | known gap |
 | 8 | `PATCH api/v1/cart/items/{itemId:guid}` | GAP | known gap |
 | 9 | `PATCH api/v1/notifications/{id:guid}/read` | GAP | known gap |
@@ -105,9 +105,9 @@ method (tracked / AsNoTracking). These are recorded in the tests for the 32 cove
 | 16 | `PATCH api/v1/vendor/profile` | GAP | known gap |
 | 17 | `PATCH api/v1/vendor/quotation-offers/{id:guid}` | GAP | known gap |
 | 18 | `PATCH api/v1/vendor/selling-status` | GAP | known gap |
-| 19 | `POST api/v1/account/addresses` | GAP | known gap |
-| 20 | `POST api/v1/account/deactivate` | GAP | known gap |
-| 21 | `POST api/v1/account/switch-role` | GAP | known gap |
+| 19 | `POST api/v1/account/addresses` | `AccountPersistenceTests.Addresses_create_update_default_archive_and_refusals_are_stored` | covered (part 5) |
+| 20 | `POST api/v1/account/deactivate` | `AccountPersistenceTests.Deactivate_marks_the_account_and_revokes_the_sessions_in_postgresql` | covered (part 5) |
+| 21 | `POST api/v1/account/switch-role` | `AccountPersistenceTests.Switch_role_stores_the_active_role_and_company_and_refuses_a_non_member` | covered (part 5) |
 | 22 | `POST api/v1/admin/brand-requests/{id:guid}/approve` | `OnboardingPersistenceTests.Vendor_brand_request_and_admin_approval_persist_the_request_and_the_brand` | covered |
 | 23 | `POST api/v1/admin/brand-requests/{id:guid}/reject` | `OnboardingPersistenceTests.Admin_brand_request_rejection_is_stored_and_creates_no_brand` | covered |
 | 24 | `POST api/v1/admin/category-requests/{id:guid}/approve` | `OnboardingPersistenceTests.Vendor_category_request_and_admin_approval_persist_the_request_and_the_category` | covered |
@@ -185,3 +185,12 @@ method (tracked / AsNoTracking). These are recorded in the tests for the 32 cove
 | 96 | `POST api/v1/vendor/quotation-offers` | GAP | known gap |
 | 97 | `POST api/v1/webhooks/payments/{provider}` | GAP | known gap |
 | 98 | `POST api/v1/wishlist/items` | GAP | known gap |
+
+
+## Part 5 — gap closure log
+
+- **Group (a) account: 6 of 16 closed** (above). Remaining in (a): the 10 auth routes.
+- The frozen gap baseline is `PersistenceReadbackFrozenGaps.cs` (was 66, now 60; Maximum 60).
+- Remaining gap groups: (a) 10 auth routes; (b) 13 money routes (cart x5, checkout x2,
+  admin/payments confirm, admin/settlements, payments x3, webhooks/payments); (c) 37 routes.
+  See `phase-6-s11-hardening5-progress.md` for the exact list and the work order.
