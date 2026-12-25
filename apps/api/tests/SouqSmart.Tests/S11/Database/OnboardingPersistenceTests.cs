@@ -265,7 +265,7 @@ public sealed class OnboardingPersistenceTests(S11RealPostgresHost host)
     }
 
     [Fact]
-    public async Task Vendor_submit_for_review_stores_a_revision_and_does_not_edit_the_live_product()
+    public async Task Vendor_submit_for_review_of_a_draft_stores_the_fields_and_a_matching_review()
     {
         var (vendor, companyId) = await ApprovedVendorAsync();
         var categoryId = await CategoryAsync();
@@ -286,8 +286,10 @@ public sealed class OnboardingPersistenceTests(S11RealPostgresHost host)
             new { nameEn = "Submitted name", submitForReview = true }), HttpStatusCode.OK, "submit for review");
 
         await using var check = _host.CreateContext();
+        // A draft is the vendor's workspace (INV-15): the submitted content is the live row and the
+        // review snapshot equals it, so the admin approval compares two identical hashes.
         var live = await check.Products.AsNoTracking().SingleAsync(p => p.Id == productId);
-        live.NameEn.Should().Be("Original name", "a submitted revision must not edit the live row");
+        live.NameEn.Should().Be("Submitted name", "a draft edit is the draft itself");
         var review = await check.ProductReviewRequests.AsNoTracking().SingleAsync(r => r.ProductId == productId);
         review.Status.Should().Be(ProductReviewRequestStatus.Pending);
         review.Revision.Should().Be(1);

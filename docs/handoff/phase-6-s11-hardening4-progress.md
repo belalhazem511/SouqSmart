@@ -101,3 +101,49 @@ could not start fulfilment while the payment was pending, so a COD order was imp
 ledger row, one invoice, stock 4 -> 0, parent Delivered, return opened); cancel before shipping
 restores stock once and never captures. Status machine reference: `docs/backend/01-status-machines.md`
 line 60 plus the new documented exception row.
+
+## B. Real onboarding end to end (one API process, real PostgreSQL)
+
+Driver: `D:/tmp/smoke4.mjs` (Node, cookie jar per actor, real TOTP computed by the script, CSRF and
+Origin headers as a browser sends them; temporary, deleted at cleanup). API: Release build,
+`ASPNETCORE_ENVIRONMENT=Development`, `Auth:LogVerificationCodes=true` so the script reads the
+e-mail code from the API log. The app binds to `0.0.0.0:<PORT>` by its own `Program.cs`
+(`PORT=5310`); the script calls `127.0.0.1:5310`. The smoke raised the rate-limit bursts through
+environment variables for its own client only (the limiter is untouched).
+
+Result: **`SMOKE4 OK: 51 checks passed`** (log kept in `docs/handoff/s11-real-api-smoke.md`).
+
+SQL rows written outside the API — the complete list:
+1. `user_roles` one row granting the Admin role to the registered admin user. **Gap:** no route and
+   no seed job creates the first admin.
+2. `file_assets` rows only, because upload answers 503 (OD-25): two `CompanyDocument` rows (one per
+   mandatory document) and one `ProductMedia` row, owned by the vendor user.
+
+Everything else went through the real routes: register, verify (code from the log), login; 2FA
+setup and enable with a real TOTP code, then login challenge and verify-2fa; admin
+`POST /admin/companies` (the company draft — **Gap:** only an admin creates the company draft,
+no vendor route exists) with the description; vendor switch-role; `POST /vendor/documents` x2;
+`POST /vendor/application`; admin approve; vendor category request and admin approve; vendor
+`POST /vendor/products` with offer, media and submitForReview; admin approve; Published and
+offer Active at 25 read back; customer register, verify, login, cart add, COD checkout; vendor
+Processing, Shipped, Delivered; order Delivered and COD payment Paid read back; second product
+rejected, edited, resubmitted, approved and Published read back.
+
+### Defects found by B (failing test first, fixed)
+
+1. **Rejected product could not be resubmitted and approved.** A Draft product's PATCH with
+   `submitForReview=true` stored the snapshot but left the live row unchanged, so the approval's
+   live-row hash check answered 409 CONFLICT; and a resubmission with no further field change was
+   a silent no-op (no review row). Fix: for a Draft the submitted fields are applied to the live
+   row and the review snapshot equals it; a submission always opens a review.
+   Test: `ProductRevisionTests.Rejected_product_is_edited_resubmitted_and_approved_then_published`.
+2. **A published product's revision could not be approved.** The approval compared the live row to
+   the proposed snapshot (always different) and `publishImmediately` defaults to true so the call
+   even tried to publish a Published product again (409 ILLEGAL_STATE_TRANSITION). Fix: the live-row
+   hash check applies to non-Published products (the open-review lock already blocks a second edit
+   while a revision is pending), and a Published product is not published again.
+   Test: `ProductRevisionTests.Published_product_revision_is_submitted_and_approved_and_applies_the_snapshot`.
+
+The A.1 test `Vendor_submit_for_review_...` was updated to the corrected Draft rule and renamed
+`Vendor_submit_for_review_of_a_draft_stores_the_fields_and_a_matching_review`.
+Baseline 172 -> 174 (2 new real-PostgreSQL tests).

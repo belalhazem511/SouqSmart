@@ -39,4 +39,6 @@
 # preview + confirm once, vendor submitForReview stores the revision, S1 2FA setup + enable stores the state).
 # S11 Part 4 persistence read-back registry meta test = 1 (every served mutating route has a registry row; every
 # named test exists and runs on real PostgreSQL; 66 routes remain in the frozen gap list).
-172
+# S11 Part 4 product revision tests on real PostgreSQL = 2 (rejected product edited, resubmitted and approved to
+# Published; published revision submitted, approved and applied to the live row; onboarding smoke findings).
+174
