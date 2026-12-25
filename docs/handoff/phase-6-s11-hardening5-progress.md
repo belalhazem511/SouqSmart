@@ -78,6 +78,8 @@ measure); database tests 174/174; full suite 589/589. Baseline matches part 4.
 
 - `f820593` (A+C+D): temporary worktree build **0 warnings / 0 errors**, full suite **592/592**
   (176 database + 416 non-database).
+- `bbb7063` (B(a) account): temporary worktree build **0 warnings / 0 errors**, full suite
+  **596/596** (180 database + 416 non-database).
 
 ## B — closing the read-back gaps (order: (a) auth and account, (b) money, (c) rest)
 
@@ -126,3 +128,15 @@ trx), at least 100 S11+persistence database runs, full suite 5 times and once wi
 ## Session cleanup (so the next session starts fresh)
 
 Local PostgreSQL stopped, temporary files/worktrees removed, `souqsmart_p5_base` dropped.
+
+## Status at the end of this session
+
+Commits on `backend-implementation`: `f820593` (A+C+D), `bbb7063` (B(a) account 6 routes), plus
+this docs update. Proven: A, C, D, and 6 of the 60 remaining gaps. NOT done: the other 60 gaps
+(10 auth, 13 money, 37 rest), E soak, coverage re-measure, final gate twice, the 10-section
+implementation rewrite / README / S12 prompt for part 5. **S11 stays HARDENED.**
+
+Resume: send the same part 5 prompt. Step 0 baseline is now 596 tests (database 180, baseline
+file 180), 66 → 60 gaps, build 0/0. Next commit should close the 10 auth routes, then the money
+group. Worktree check: `git worktree add --detach /d/tmp/wt5-<c> <c>`, build Release, full suite,
+remove the worktree.
