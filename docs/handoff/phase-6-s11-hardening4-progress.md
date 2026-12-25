@@ -167,3 +167,21 @@ After the soak was stopped two test-only changes were made and verified on the f
 
 To close E: re-run `/d/tmp/soak4.sh` on the final commit (about 40-60 minutes), then repeat the
 final gate. CI was not run. No retry, skip or sleep was added to any test.
+
+## Final gate (commit 5576660, local disposable PostgreSQL 16.4, host checked LOCAL)
+
+```
+== build
+    0 Warning(s)
+    0 Error(s)
+== model
+No changes have been made to the model since the last migration.
+== suite 1
+Passed!  - Failed:     0, Passed:   589, Skipped:     0, Total:   589, Duration: 1 m 1 s - SouqSmart.Tests.dll (net10.0)
+== suite 2
+Passed!  - Failed:     0, Passed:   589, Skipped:     0, Total:   589, Duration: 1 m 4 s - SouqSmart.Tests.dll (net10.0)
+```
+
+Database filter (Category=Database) on the final tree: 174/174.
+Worktree builds: aa70a61 575/575, ed3f98d 585/585, 717f9e7 587/587, 8a3c3b3 589/589 (all 0/0).
+CI was not run. Soak E was not completed (section E). S11 stays HARDENED.
