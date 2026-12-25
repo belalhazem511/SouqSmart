@@ -7,7 +7,7 @@ using SouqSmart.Domain.Entities;
 using SouqSmart.Domain.Enums;
 using SouqSmart.Domain.Security;
 
-namespace SouqSmart.Tests.S11;
+namespace SouqSmart.Tests.S11.Database;
 
 /// <summary>
 /// The persistence defect class the real-API smoke found: a store that returns an untracked row for a

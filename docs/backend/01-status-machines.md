@@ -59,6 +59,8 @@ States: `PendingPayment`, `Paid`, `Processing`, `PartiallyShipped`, `Shipped`, `
 
 Forbidden: `PendingPayment → Processing` (payment must be confirmed first); `Shipped → Cancelled` (use a return/refund); `Completed → Delivered` (no backwards states).
 
+COD exception (S11 part 4, `aa70a61`): `PendingPayment → Processing` IS permitted when the stored payment method is `Cod` (cash is collected at delivery). Prepaid orders still require `Paid` first. The domain rule is `VendorOrder.CanTransitionTo(target, cashOnDelivery)`; the handler passes `cashOnDelivery = pending payment method is Cod`.
+
 ---
 
 ## 3. Payment (`PaymentStatus`)

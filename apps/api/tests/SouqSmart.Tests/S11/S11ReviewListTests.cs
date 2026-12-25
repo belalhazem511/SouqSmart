@@ -6,7 +6,7 @@ using SouqSmart.Domain.Entities;
 using SouqSmart.Domain.Enums;
 using SouqSmart.Domain.Security;
 
-namespace SouqSmart.Tests.S11;
+namespace SouqSmart.Tests.S11.Database;
 
 /// <summary>
 /// Public review lists to the contract: an opaque cursor page with a stable tie-break plus a

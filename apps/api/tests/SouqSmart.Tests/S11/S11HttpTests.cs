@@ -11,7 +11,7 @@ using SouqSmart.Domain.Entities;
 using SouqSmart.Domain.Enums;
 using SouqSmart.Domain.Security;
 
-namespace SouqSmart.Tests.S11;
+namespace SouqSmart.Tests.S11.Database;
 
 /// <summary>
 /// HTTP-level tests against a real disposable local PostgreSQL database for every S11 route.

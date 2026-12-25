@@ -3,7 +3,7 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace SouqSmart.Tests.S11;
+namespace SouqSmart.Tests.S11.Database;
 
 /// <summary>
 /// Structural guard for the PERSISTENCE AUDIT (part 4). Every served mutating route (POST, PUT,

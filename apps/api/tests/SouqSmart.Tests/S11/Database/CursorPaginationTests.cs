@@ -6,7 +6,7 @@ using SouqSmart.Domain.Entities;
 using SouqSmart.Domain.Enums;
 using SouqSmart.Domain.Security;
 
-namespace SouqSmart.Tests.S11;
+namespace SouqSmart.Tests.S11.Database;
 
 /// <summary>
 /// Cursor paging under hard conditions: identical sort keys, keys one microsecond apart (PostgreSQL

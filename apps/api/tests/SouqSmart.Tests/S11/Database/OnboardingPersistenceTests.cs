@@ -6,7 +6,7 @@ using SouqSmart.Domain.Entities;
 using SouqSmart.Domain.Enums;
 using SouqSmart.Domain.Security;
 
-namespace SouqSmart.Tests.S11;
+namespace SouqSmart.Tests.S11.Database;
 
 /// <summary>
 /// The PERSISTENCE AUDIT gate of part 4: every remaining state-changing route runs on the real
@@ -108,7 +108,7 @@ public sealed class OnboardingPersistenceTests(S11RealPostgresHost host)
         var tag = Guid.NewGuid().ToString("N");
         var nameEn = $"Onboard brand {tag[..8]}";
         var created = await S11Http.SendAsync(vendor.Client, HttpMethod.Post, "/api/v1/vendor/brand-requests",
-            new { nameAr = "ماركة", nameEn });
+            new { nameAr = $"ماركة {tag[..8]}", nameEn });
         var body = await JsonAsync(created, HttpStatusCode.Created, "brand request create");
         var requestId = body.GetProperty("id").GetGuid();
 
@@ -138,7 +138,7 @@ public sealed class OnboardingPersistenceTests(S11RealPostgresHost host)
         var tag = Guid.NewGuid().ToString("N");
         var nameEn = $"Rejected brand {tag[..8]}";
         var created = await S11Http.SendAsync(vendor.Client, HttpMethod.Post, "/api/v1/vendor/brand-requests",
-            new { nameAr = "ماركة", nameEn });
+            new { nameAr = $"ماركة {tag[..8]}", nameEn });
         var requestId = (await JsonAsync(created, HttpStatusCode.Created, "brand request create")).GetProperty("id").GetGuid();
 
         await JsonAsync(await S11Http.SendAsync(admin.Client, HttpMethod.Post, $"/api/v1/admin/brand-requests/{requestId}/reject",

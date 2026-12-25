@@ -147,3 +147,23 @@ rejected, edited, resubmitted, approved and Published read back.
 The A.1 test `Vendor_submit_for_review_...` was updated to the corrected Draft rule and renamed
 `Vendor_submit_for_review_of_a_draft_stores_the_fields_and_a_matching_review`.
 Baseline 172 -> 174 (2 new real-PostgreSQL tests).
+
+## E. Soak on the final code — NOT COMPLETED (not proven)
+
+Script `/d/tmp/soak4.sh` (temporary): build, S11 database filter (`FullyQualifiedName~SouqSmart.Tests.S11&Category=Database`)
+100 times with per-run logs and failure capture, full suite 5 times, once with
+`DOTNET_PROCESSOR_COUNT=1`. It was started on commit `8a3c3b3`: the build was 0/0 and the S11 loop
+reached run 3 of 100 with 3/3 green and no failure (about 30-40 s per run on this machine). The loop
+was stopped to finish the cleanup and the final checks; the 100 runs, the 5 full runs and the
+single-CPU run were NOT completed. **E is not proven. S11 stays HARDENED.**
+
+After the soak was stopped two test-only changes were made and verified on the final tree:
+1. Namespace of the nine S11 database test classes changed to `SouqSmart.Tests.S11.Database` so
+   the CI exact-count gate (`*.Database.*` class names) counts them. Build 0/0; database filter
+   174/174.
+2. `OnboardingPersistenceTests` brand requests use a unique Arabic name per test (the duplicate
+   check compares nameAr too; `Admin_brand_request_rejection...` failed 409 DUPLICATE_BRAND when
+   the approval test ran first in the same database). Database filter 174/174 after the fix.
+
+To close E: re-run `/d/tmp/soak4.sh` on the final commit (about 40-60 minutes), then repeat the
+final gate. CI was not run. No retry, skip or sleep was added to any test.
