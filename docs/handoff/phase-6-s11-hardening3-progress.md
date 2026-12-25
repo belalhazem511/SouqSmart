@@ -112,3 +112,39 @@ Files:
 - CREATE `docs/handoff/s11-mutation-proofs.md` — the single 25-row table.
 
 Result: build 0/0; full suite **563/563** (413 non-database incl. 4 meta + 150 database); new tests 3/3; no production file changed; no schema change.
+
+## 5 — Real-API smoke and the persistence defect it found
+
+Smoke: a separate API process (Release, Development) on a disposable local PostgreSQL 16.4, all 15
+migrations, host checked and printed `LOCAL`. The driver is a Node script with one cookie jar per
+actor; the output is redacted (check names only). Result: **`SMOKE OK: 42 checks passed`** — see
+`docs/handoff/s11-real-api-smoke.md` for the verbatim log, the BankTransfer path (COD cannot leave
+`PendingPayment` without a delivery) and the list of what the smoke did NOT verify.
+
+Defect found: admin approval marked the product review Approved but the product stayed Draft in
+PostgreSQL, because `FindProductRowAsync` returned an `AsNoTracking` row that the handler mutates.
+Failing test first (`S4/Database/ProductApprovalPersistenceTests`), then the fix (row loaded tracked,
+comment says why), then the test passes. The persistence audit (`docs/handoff/s11-persistence-audit.md`)
+found the same defect on the vendor product edit path (`FindVendorProductAsync`): a vendor edit was in
+the response only. Fixed, failing test first, proof M28. Commit `9af5e67`; baseline 151 → 156;
+worktree build 0 warnings / 0 errors and **569/569** tests. M27 (restore `AsNoTracking` on the
+product row) and M28 (same on the vendor row) both KILLED.
+
+The smoke's page-2 failure was a wrong expectation in the smoke, not a product defect: the second
+review is the newest, so page 1 holds it and page 2 the first review. The live API returned the right
+rows. Commit `ae02e21` adds `CursorPaginationTests` (4 real-PostgreSQL tests: identical timestamps,
+keys one microsecond apart, page sizes 1/2/3, three or more pages, a row inserted between pages, a
+hidden row in the middle, catalog products sharing one `PublishedAt`, one shared pager that fails on
+a repeat). M26 broke the review id tie-break: 3 of 4 tests failed. Baseline 156 → 160; worktree build
+0/0 and **573/573** tests.
+
+## 6 — Soak on the final code
+
+S11 database tests (39) in a loop of **100 runs: 100/100 green**, per-run logs, failure capture armed,
+no sleep added. Full suite 5 times: runs 1-3 green (573/573), run 4 failed 6 S1 in-memory tests because
+the machine was suspended for 53 minutes inside `Exceeding_the_limit_returns_429…` (53 m 38 s in one
+test): the sliding rate-limit window and the short-lived codes had expired, so the tests saw 401 instead
+of 429/200. Environment pause, not a product failure: the next run with `DOTNET_PROCESSOR_COUNT=1` was
+green 573/573, and after the restart a fresh cluster was built from zero and the final gate passed
+twice (573/573, 1 m 10 s and 2 m 42 s). Build 0 warnings / 0 errors; model clean; 15 migrations, 78
+tables, 0 without RLS. No test was skipped, deleted or retried.
