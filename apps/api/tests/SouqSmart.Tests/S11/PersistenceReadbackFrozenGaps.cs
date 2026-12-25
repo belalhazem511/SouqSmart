@@ -10,7 +10,7 @@ namespace SouqSmart.Tests.S11;
 internal static class PersistenceReadbackFrozenGaps
 {
     /// <summary>The frozen maximum number of gaps. It never increases.</summary>
-    public const int Maximum = 60;
+    public const int Maximum = 50;
 
     public static readonly IReadOnlySet<string> Keys = new HashSet<string>(StringComparer.Ordinal)
     {
@@ -31,16 +31,6 @@ internal static class PersistenceReadbackFrozenGaps
         "POST api/v1/admin/payments/{id:guid}/confirm",
         "POST api/v1/admin/quotations/{id:guid}/assign",
         "POST api/v1/admin/settlements",
-        "POST api/v1/auth/forgot-password",
-        "POST api/v1/auth/google",
-        "POST api/v1/auth/login",
-        "POST api/v1/auth/logout",
-        "POST api/v1/auth/recover-2fa",
-        "POST api/v1/auth/register",
-        "POST api/v1/auth/resend-code",
-        "POST api/v1/auth/reset-password",
-        "POST api/v1/auth/verify-2fa",
-        "POST api/v1/auth/verify-email",
         "POST api/v1/cart/apply-coupon",
         "POST api/v1/cart/merge",
         "POST api/v1/checkout/shipping-options",

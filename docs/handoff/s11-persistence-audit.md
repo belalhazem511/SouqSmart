@@ -76,14 +76,14 @@ notification assertion in `GovernancePersistenceTests`. The structural guard is
 ## Part 4 — mutating-route read-back table (mechanical)
 
 Source: the 98 mutating routes (POST, PUT, PATCH, DELETE) extracted from the served route
-table in `s11-route-authorization-sweep.md` (160 routes). `32` have a named real-PostgreSQL
-read-back test; `66` are in the frozen known-gap list of `PersistenceReadbackRegistry.cs`.
+table in `s11-route-authorization-sweep.md` (160 routes). `42` have a named real-PostgreSQL
+read-back test; `50` are in the frozen known-gap list of `PersistenceReadbackRegistry.cs`.
 The meta-test `PersistenceReadbackMetaTests.Every_served_mutating_route_has_a_readback_entry_and_every_named_test_exists`
 reads the real `EndpointDataSource` and fails on any served mutating route without a registry row
 or any named test that does not exist or does not run on real PostgreSQL.
 
 Not yet in this table: the handler method and the entity list per route, and the store loading
-method (tracked / AsNoTracking). These are recorded in the tests for the 32 covered routes.
+method (tracked / AsNoTracking). These are recorded in the tests for the 42 covered routes.
 
 | # | Route | Read-back test | Status |
 |---|---|---|---|
@@ -127,16 +127,16 @@ method (tracked / AsNoTracking). These are recorded in the tests for the 32 cove
 | 38 | `POST api/v1/admin/settlements` | GAP | known gap |
 | 39 | `POST api/v1/auth/2fa/enable` | `OnboardingPersistenceTests.Two_factor_enrolment_is_stored_and_the_setup_sessions_are_revoked` | covered |
 | 40 | `POST api/v1/auth/2fa/setup` | `OnboardingPersistenceTests.Two_factor_enrolment_is_stored_and_the_setup_sessions_are_revoked` | covered |
-| 41 | `POST api/v1/auth/forgot-password` | GAP | known gap |
-| 42 | `POST api/v1/auth/google` | GAP | known gap |
-| 43 | `POST api/v1/auth/login` | GAP | known gap |
-| 44 | `POST api/v1/auth/logout` | GAP | known gap |
-| 45 | `POST api/v1/auth/recover-2fa` | GAP | known gap |
-| 46 | `POST api/v1/auth/register` | GAP | known gap |
-| 47 | `POST api/v1/auth/resend-code` | GAP | known gap |
-| 48 | `POST api/v1/auth/reset-password` | GAP | known gap |
-| 49 | `POST api/v1/auth/verify-2fa` | GAP | known gap |
-| 50 | `POST api/v1/auth/verify-email` | GAP | known gap |
+| 41 | `POST api/v1/auth/forgot-password` | `AuthPersistenceTests.Forgot_and_reset_password_replace_the_hash_and_revoke_all_sessions` | covered (part 5) |
+| 42 | `POST api/v1/auth/google` | `AuthPersistenceTests.Google_sign_in_answers_not_configured_and_writes_nothing` | covered (part 5) |
+| 43 | `POST api/v1/auth/login` | `AuthPersistenceTests.Login_stores_the_session_and_a_wrong_password_counts_a_failed_attempt` | covered (part 5) |
+| 44 | `POST api/v1/auth/logout` | `AuthPersistenceTests.Logout_revokes_the_caller_session_or_every_session_with_all_devices` | covered (part 5) |
+| 45 | `POST api/v1/auth/recover-2fa` | `AuthPersistenceTests.Recovery_code_consumes_once_revokes_old_sessions_and_rejects_reuse` | covered (part 5) |
+| 46 | `POST api/v1/auth/register` | `AuthPersistenceTests.Register_stores_the_account_role_profile_and_token_and_refuses_a_duplicate` | covered (part 5) |
+| 47 | `POST api/v1/auth/resend-code` | `AuthPersistenceTests.Resend_code_supersedes_the_old_token_and_answers_the_same_for_unknown_or_verified_emails` | covered (part 5) |
+| 48 | `POST api/v1/auth/reset-password` | `AuthPersistenceTests.Forgot_and_reset_password_replace_the_hash_and_revoke_all_sessions` | covered (part 5) |
+| 49 | `POST api/v1/auth/verify-2fa` | `AuthPersistenceTests.Two_factor_login_accepts_one_totp_code_once_and_rejects_a_replay` | covered (part 5) |
+| 50 | `POST api/v1/auth/verify-email` | `AuthPersistenceTests.Verify_email_marks_the_account_consumes_the_token_and_creates_a_session` | covered (part 5) |
 | 51 | `POST api/v1/cart/apply-coupon` | GAP | known gap |
 | 52 | `POST api/v1/cart/items` | `CodOrderTests.Cod_order_is_processed_shipped_and_delivered_then_captured_once_and_can_be_returned` | covered |
 | 53 | `POST api/v1/cart/merge` | GAP | known gap |
@@ -189,8 +189,13 @@ method (tracked / AsNoTracking). These are recorded in the tests for the 32 cove
 
 ## Part 5 — gap closure log
 
-- **Group (a) account: 6 of 16 closed** (above). Remaining in (a): the 10 auth routes.
-- The frozen gap baseline is `PersistenceReadbackFrozenGaps.cs` (was 66, now 60; Maximum 60).
-- Remaining gap groups: (a) 10 auth routes; (b) 13 money routes (cart x5, checkout x2,
-  admin/payments confirm, admin/settlements, payments x3, webhooks/payments); (c) 37 routes.
-  See `phase-6-s11-hardening5-progress.md` for the exact list and the work order.
+- **Group (a) account: 6 of 16 closed** (above). **Group (a) auth: 10 of 16 closed** by
+  `AuthPersistenceTests` (9 tests): register, verify-email, resend-code, login, logout,
+  forgot-password, reset-password, verify-2fa, recover-2fa, google. Group (a) is CLOSED.
+- The frozen gap baseline is `PersistenceReadbackFrozenGaps.cs` (was 66, now 50; Maximum 50).
+- Remaining gap groups: (b) 13 money routes (cart x5, checkout x2, admin/payments confirm,
+  admin/settlements, payments x3, webhooks/payments); (c) 37 routes. See
+  `phase-6-s11-hardening5-progress.md` for the exact list and the work order.
+- No defect was found in the auth routes. Mutation proofs M34 (no `token.Consume` in
+  verify-email) and M35 (no `session.Revoke` in logout) each made the named test FAIL, then passed
+  again after the restore: the tests do fail when the route stops writing.
