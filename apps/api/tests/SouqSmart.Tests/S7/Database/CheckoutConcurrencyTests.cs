@@ -384,10 +384,11 @@ public sealed class CheckoutConcurrencyTests(PostgresFixture fixture)
     {
         var offer = await SeedOfferAsync(stock: 5);
         var buyer = await SeedBuyerAsync(offer, quantity: 1);
-        var confirmation = await ConfirmAsync(buyer.UserId, "illegal-transition", 25m);
+        var confirmation = await ConfirmAsync(buyer.UserId, "illegal-transition", 25m, paymentMethod: "BankTransfer");
         var vendorOrderId = confirmation.Body!.VendorOrders.Single().Id;
 
-        // PendingPayment -> Processing is forbidden (payment must be confirmed first).
+        // A prepaid (BankTransfer) order: PendingPayment -> Processing stays forbidden, the payment
+        // must be confirmed first. COD is the one exception (see CodOrderTests).
         var outcome = await VendorTransitionAsync(offer.CompanyId, offer.VendorUserId, vendorOrderId, "Processing");
 
         outcome.Should().NotBeNull();
@@ -518,7 +519,8 @@ public sealed class CheckoutConcurrencyTests(PostgresFixture fixture)
         string key,
         decimal expectedGrandTotal,
         ICheckoutFaultInjector? fault = null,
-        string? couponCode = null)
+        string? couponCode = null,
+        string paymentMethod = "Cod")
     {
         await using var provider = BuildProvider(userId, Now, fault: fault);
 
@@ -527,7 +529,7 @@ public sealed class CheckoutConcurrencyTests(PostgresFixture fixture)
             await using var scope = provider.CreateAsyncScope();
             var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
             var body = await mediator.Send(
-                new ConfirmCheckoutCommand(null, null, "Cod", couponCode, null, expectedGrandTotal, key));
+                new ConfirmCheckoutCommand(null, null, paymentMethod, couponCode, null, expectedGrandTotal, key));
 
             return new CheckoutAttempt(true, body, null, null);
         }

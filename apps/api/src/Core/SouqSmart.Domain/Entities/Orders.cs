@@ -189,9 +189,16 @@ public sealed class VendorOrder : AuditableEntity
             CreatedAt = now,
         };
 
-    public bool CanTransitionTo(VendorOrderStatus target) =>
+    /// <summary>
+    /// The vendor order state machine. A prepaid order must be Paid before it is processed. Cash on
+    /// delivery is the one documented exception: its payment is collected at delivery (S8), so the
+    /// vendor starts Processing while the payment is still Pending, otherwise a COD order can never
+    /// be fulfilled. The caller proves the payment method; this domain method never reads a payment.
+    /// </summary>
+    public bool CanTransitionTo(VendorOrderStatus target, bool cashOnDelivery = false) =>
         (Status, target) switch
         {
+            (VendorOrderStatus.PendingPayment, VendorOrderStatus.Processing) => cashOnDelivery,
             (VendorOrderStatus.Paid, VendorOrderStatus.Processing) => true,
             (VendorOrderStatus.Paid, VendorOrderStatus.Cancelled) => true,
             (VendorOrderStatus.Processing, VendorOrderStatus.PartiallyShipped) => true,

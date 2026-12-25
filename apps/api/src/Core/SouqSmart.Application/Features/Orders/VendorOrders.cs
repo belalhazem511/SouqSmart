@@ -86,7 +86,14 @@ public sealed class UpdateVendorOrderStatusHandler(
         var vo = await orders.FindVendorOrderAsync(request.Id, companyId, cancellationToken)
             ?? throw new NotFoundException(ErrorCodes.NotFound);
         var status = Enum.Parse<VendorOrderStatus>(request.Status, true);
-        if (!vo.CanTransitionTo(status))
+
+        // Cash on delivery is collected at the last delivery, so its vendor order is still
+        // PendingPayment while the vendor processes and ships it. Every other method must be Paid
+        // first. The method comes from the stored payment of the order, never from the request.
+        var group = await finance.FindPaymentGroupForOrderAsync(vo.OrderId, cancellationToken);
+        var pending = group is null ? null : await finance.FindPendingPaymentAsync(group.Id, cancellationToken);
+        var cashOnDelivery = pending is { Method: PaymentMethod.Cod };
+        if (!vo.CanTransitionTo(status, cashOnDelivery))
         {
             throw new BusinessRuleException(ErrorCodes.Conflict);
         }
@@ -142,9 +149,6 @@ public sealed class UpdateVendorOrderStatusHandler(
         // membership session, never from the body.
         if (status == VendorOrderStatus.Delivered && derived == OrderStatus.Delivered)
         {
-            var group = await finance.FindPaymentGroupForOrderAsync(vo.OrderId, cancellationToken);
-            var pending = group is null ? null : await finance.FindPendingPaymentAsync(group.Id, cancellationToken);
-
             if (pending is { Method: PaymentMethod.Cod })
             {
                 await PaymentCapture.ApplyAsync(

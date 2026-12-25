@@ -32,4 +32,6 @@
 # the product unchanged, a 409 drift writes nothing, a foreign review id writes nothing, a vendor draft edit persists).
 # S11 cursor audit on real PostgreSQL = 4 (identical and microsecond-close keys at page size 1/2/3, a row inserted
 # between pages, a hidden row in the middle, catalog products that share one PublishedAt).
-160
+# S11 Part 4 COD end-to-end on real PostgreSQL = 2 (COD checkout to delivery captures once, ledger, invoice,
+# stock and a return; COD cancel before shipping restores stock once and never captures).
+162
