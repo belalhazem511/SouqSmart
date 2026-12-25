@@ -80,6 +80,8 @@ measure); database tests 174/174; full suite 589/589. Baseline matches part 4.
   (176 database + 416 non-database).
 - `bbb7063` (B(a) account): temporary worktree build **0 warnings / 0 errors**, full suite
   **596/596** (180 database + 416 non-database).
+- `21751ab` (B(a) auth): temporary worktree build **0 warnings / 0 errors**, full suite
+  **605/605** (189 database + 416 non-database).
 
 ## B — closing the read-back gaps (order: (a) auth and account, (b) money, (c) rest)
 
@@ -103,11 +105,39 @@ role writes `sessions.active_role` / `active_company_id`; deactivation sets
 Registry: 6 rows now covered, removed from `PersistenceReadbackFrozenGaps` (66 → 60, Maximum set
 to 60). Baseline 176 → 180. Meta-test + inventory test pass.
 
-### Remaining gaps (60) — next in this order
+### Group (a) — auth: 10 routes closed (commit "S11 part 5 B(a): auth read-back tests")
 
-- **(a) auth — 10:** `POST auth/forgot-password`, `auth/google`, `auth/login`, `auth/logout`,
-  `auth/recover-2fa`, `auth/register`, `auth/resend-code`, `auth/reset-password`,
-  `auth/verify-2fa`, `auth/verify-email`.
+`S11/Database/AuthPersistenceTests.cs` (9 tests, real PostgreSQL, fresh `DbContext` read-back):
+
+| Route | Test | Negative cases |
+|---|---|---|
+| `POST auth/register` | `Register_stores_the_account_role_profile_and_token_and_refuses_a_duplicate` | duplicate email 409, weak password 400, no extra row |
+| `POST auth/verify-email` | `Verify_email_marks_the_account_consumes_the_token_and_creates_a_session` | wrong code 400, token still Pending (1 attempt), no session |
+| `POST auth/resend-code` | `Resend_code_supersedes_the_old_token_and_answers_the_same_for_unknown_or_verified_emails` | verified and unknown email both 202, no new token |
+| `POST auth/login` | `Login_stores_the_session_and_a_wrong_password_counts_a_failed_attempt` | wrong password 401 + count 1, vendor mode 403, no session |
+| `POST auth/logout` | `Logout_revokes_the_caller_session_or_every_session_with_all_devices` | anonymous 401, single-device leaves the other session |
+| `POST auth/forgot-password` | `Forgot_and_reset_password_replace_the_hash_and_revoke_all_sessions` | — |
+| `POST auth/reset-password` | same | wrong code 400, hash and sessions unchanged |
+| `POST auth/verify-2fa` | `Two_factor_login_accepts_one_totp_code_once_and_rejects_a_replay` | replay of the same time step 401, unknown challenge 400 |
+| `POST auth/recover-2fa` | `Recovery_code_consumes_once_revokes_old_sessions_and_rejects_reuse` | reused code 401, no new session |
+| `POST auth/google` | `Google_sign_in_answers_not_configured_and_writes_nothing` | empty token 400, no user/session/audit row written |
+
+Read-back notes: register stores only the PBKDF2 hash, the Customer role and one
+`email_verification` token hash; verify-email consumes the token and starts the first session;
+reset-password replaces the hash and revokes every session (`PasswordReset`); verify-2fa stores the
+used TOTP step so a replay in the same window is refused; recover-2fa consumes the recovery code and
+revokes every old session (`TwoFactorRecovered`); google writes nothing in S1. No defect found.
+
+**Mutation proofs:** M34 (remove `token.Consume` in VerifyEmail) → named test **FAIL**
+("found Pending"); M35 (remove `session.Revoke` in Logout) → named test **FAIL**
+("RevokedAt found null"); both restored → PASS.
+
+Registry: 10 rows now covered, removed from `PersistenceReadbackFrozenGaps` (60 → 50, Maximum set
+to 50). Baseline 180 → 189. Meta-test + inventory test pass; `--filter "Category=Database"` gives
+189/189. Group (a) is CLOSED.
+
+### Remaining gaps (50) — next in this order
+
 - **(b) money — 13:** `DELETE cart/coupon`, `DELETE cart/items/{itemId:guid}`,
   `PATCH cart/items/{itemId:guid}`, `POST cart/apply-coupon`, `POST cart/merge`,
   `POST checkout/shipping-options`, `POST checkout/validate`,
@@ -131,12 +161,13 @@ Local PostgreSQL stopped, temporary files/worktrees removed, `souqsmart_p5_base`
 
 ## Status at the end of this session
 
-Commits on `backend-implementation`: `f820593` (A+C+D), `bbb7063` (B(a) account 6 routes), plus
-this docs update. Proven: A, C, D, and 6 of the 60 remaining gaps. NOT done: the other 60 gaps
-(10 auth, 13 money, 37 rest), E soak, coverage re-measure, final gate twice, the 10-section
-implementation rewrite / README / S12 prompt for part 5. **S11 stays HARDENED.**
+Commits on `backend-implementation`: `f820593` (A+C+D), `bbb7063` (B(a) account 6 routes),
+`21751ab` (B(a) auth 10 routes), plus this docs update. Proven: A, C, D, and 16 of the 66 gaps;
+group (a) auth and account is closed. NOT done: 50 gaps (13 money, 37 rest), E soak, coverage
+re-measure, final gate twice, the 10-section implementation rewrite / README / S12 prompt for
+part 5. **S11 stays HARDENED.**
 
-Resume: send the same part 5 prompt. Step 0 baseline is now 596 tests (database 180, baseline
-file 180), 66 → 60 gaps, build 0/0. Next commit should close the 10 auth routes, then the money
-group. Worktree check: `git worktree add --detach /d/tmp/wt5-<c> <c>`, build Release, full suite,
+Resume: send the same part 5 prompt. Step 0 baseline is now 605 tests (database 189, baseline
+file 189), 66 → 50 gaps, build 0/0. Next commit should close the money group, then the rest.
+Worktree check: `git worktree add --detach /d/tmp/wt5-<c> <c>`, build Release, full suite,
 remove the worktree.
