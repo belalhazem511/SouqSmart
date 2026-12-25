@@ -171,4 +171,89 @@ public sealed class CodOrderTests(S11RealPostgresHost host)
             (await db.Invoices.AsNoTracking().CountAsync(i => i.OrderId == orderId)).Should().Be(0);
         }
     }
+
+    [Fact]
+    public async Task Cod_order_cannot_be_delivered_twice_and_captures_payment_exactly_once()
+    {
+        var setup = await SeedCodShopAsync();
+        var (orderId, vendorOrderId, _) = await PlaceCodOrderAsync(setup);
+
+        await JsonAsync(await MoveAsync(setup, vendorOrderId, "Processing"), HttpStatusCode.OK, "process the COD order");
+        await JsonAsync(await MoveAsync(setup, vendorOrderId, "Shipped"), HttpStatusCode.OK, "ship the COD order");
+        await JsonAsync(await MoveAsync(setup, vendorOrderId, "Delivered"), HttpStatusCode.OK, "deliver the COD order");
+
+        Guid paymentId;
+        DateTimeOffset paidAt;
+        await using (var db = _host.CreateContext())
+        {
+            var group = await db.PaymentGroups.AsNoTracking().SingleAsync(g => g.OrderId == orderId);
+            var payment = await db.Payments.AsNoTracking().SingleAsync(p => p.PaymentGroupId == group.Id);
+            payment.Status.Should().Be(PaymentStatus.Paid);
+            paymentId = payment.Id;
+            paidAt = payment.UpdatedAt ?? payment.CreatedAt;
+        }
+
+        foreach (var actor in new[] { setup.Vendor, setup.Customer })
+        {
+            var again = actor == setup.Vendor
+                ? await MoveAsync(setup, vendorOrderId, "Delivered")
+                : await S11Http.SendAsync(setup.Customer.Client, HttpMethod.Post, $"/api/v1/orders/{orderId}/cancel", new { reason = "too late" });
+            ((int)again.StatusCode).Should().BeOneOf(new[] { 400, 409 },
+                "the state machine refuses a second delivery and a cancel after delivery: " + await again.Content.ReadAsStringAsync());
+        }
+
+        await using (var db = _host.CreateContext())
+        {
+            var payment = await db.Payments.AsNoTracking().SingleAsync(p => p.Id == paymentId);
+            payment.Status.Should().Be(PaymentStatus.Paid, "one capture only");
+            (payment.UpdatedAt ?? payment.CreatedAt).Should().Be(paidAt, "the refused second delivery does not touch the captured payment");
+            (await db.FinancialTransactions.AsNoTracking().CountAsync(t => t.OrderId == orderId && t.Type == FinancialTransactionType.Sale))
+                .Should().Be(1, "one Sale ledger row only");
+            (await db.Invoices.AsNoTracking().CountAsync(i => i.OrderId == orderId)).Should().Be(1, "one invoice only");
+            var inventory = await db.Inventories.AsNoTracking().SingleAsync(i => i.Id == setup.InventoryId);
+            inventory.QuantityOnHand.Should().Be(4, "stock is sold once");
+            inventory.QuantityReserved.Should().Be(0);
+            (await db.VendorOrders.AsNoTracking().SingleAsync(v => v.Id == vendorOrderId)).Status.Should().Be(VendorOrderStatus.Delivered);
+            (await db.Orders.AsNoTracking().SingleAsync(o => o.Id == orderId)).Status.Should().Be(OrderStatus.Delivered);
+        }
+    }
+
+    [Fact]
+    public async Task Cod_order_cancel_is_refused_after_processing_and_there_is_no_delivery_failure_transition()
+    {
+        // The status machine (VendorOrderStatus) has no delivery-failed or refused state, so a
+        // failed delivery cannot be expressed through the API; recorded as a gap in the handoff.
+        Enum.GetNames<VendorOrderStatus>().Should().NotContain(name =>
+            name.Contains("Fail", StringComparison.OrdinalIgnoreCase) || name.Contains("Refus", StringComparison.OrdinalIgnoreCase));
+
+        var setup = await SeedCodShopAsync();
+        var (orderId, vendorOrderId, _) = await PlaceCodOrderAsync(setup);
+        await JsonAsync(await MoveAsync(setup, vendorOrderId, "Processing"), HttpStatusCode.OK, "process the COD order");
+
+        var cancel = await S11Http.SendAsync(setup.Customer.Client, HttpMethod.Post, $"/api/v1/orders/{orderId}/cancel",
+            new { reason = "Changed my mind" });
+        ((int)cancel.StatusCode).Should().BeOneOf(new[] { 400, 409 }, await cancel.Content.ReadAsStringAsync());
+
+        var failed = await MoveAsync(setup, vendorOrderId, "DeliveryFailed");
+        failed.StatusCode.Should().Be(HttpStatusCode.BadRequest, await failed.Content.ReadAsStringAsync());
+
+        await using (var db = _host.CreateContext())
+        {
+            (await db.Orders.AsNoTracking().SingleAsync(o => o.Id == orderId)).Status.Should().NotBe(OrderStatus.Cancelled,
+                "a processed COD order is not cancelled by the customer");
+            (await db.VendorOrders.AsNoTracking().SingleAsync(v => v.Id == vendorOrderId)).Status.Should().Be(VendorOrderStatus.Processing);
+            var inventory = await db.Inventories.AsNoTracking().SingleAsync(i => i.Id == setup.InventoryId);
+            inventory.QuantityOnHand.Should().Be(4, "the unit is still sold to the order, a refused cancel does not return it");
+            inventory.QuantityReserved.Should().Be(0);
+            (await db.InventoryTransactions.AsNoTracking().CountAsync(t => t.ReferenceId == orderId
+                && t.Type == InventoryTransactionType.Return)).Should().Be(0, "no stock is returned by a refused cancel");
+
+            var group = await db.PaymentGroups.AsNoTracking().SingleAsync(g => g.OrderId == orderId);
+            var payment = await db.Payments.AsNoTracking().SingleAsync(p => p.PaymentGroupId == group.Id);
+            payment.Status.Should().Be(PaymentStatus.Pending, "no capture without delivery");
+            (await db.FinancialTransactions.AsNoTracking().CountAsync(t => t.OrderId == orderId
+                && t.Type == FinancialTransactionType.Sale)).Should().Be(0, "no Sale ledger row");
+            (await db.Invoices.AsNoTracking().CountAsync(i => i.OrderId == orderId)).Should().Be(0, "no invoice");
+        }
+    }
 }

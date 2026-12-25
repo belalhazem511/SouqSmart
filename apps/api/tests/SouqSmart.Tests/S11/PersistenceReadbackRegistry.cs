@@ -7,8 +7,6 @@ namespace SouqSmart.Tests.S11;
 /// </summary>
 internal static class PersistenceReadbackRegistry
 {
-    /// <summary>The frozen number of known gaps (mutating routes without a real-PostgreSQL read-back test yet).</summary>
-    public const int KnownGapCount = 66;
 
     public static readonly IReadOnlyDictionary<string, string> Entries = new Dictionary<string, string>(StringComparer.Ordinal)
     {

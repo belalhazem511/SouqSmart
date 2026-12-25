@@ -85,7 +85,12 @@ public sealed class UpdateVendorOrderStatusHandler(
         }
         var vo = await orders.FindVendorOrderAsync(request.Id, companyId, cancellationToken)
             ?? throw new NotFoundException(ErrorCodes.NotFound);
-        var status = Enum.Parse<VendorOrderStatus>(request.Status, true);
+        // An unknown status string is a bad request, not a server error (S11 part 5, D).
+        if (!Enum.TryParse<VendorOrderStatus>(request.Status, true, out var status) || int.TryParse(request.Status, out _))
+        {
+            throw new BusinessRuleException(ErrorCodes.ValidationError);
+        }
+
 
         // Cash on delivery is collected at the last delivery, so its vendor order is still
         // PendingPayment while the vendor processes and ships it. Every other method must be Paid
