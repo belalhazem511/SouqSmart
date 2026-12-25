@@ -18,6 +18,7 @@ public sealed class CartRateLimitHost : S6TestHost
             {
                 ["RateLimits:CartWrite:TokensPerMinute"] = "1",
                 ["RateLimits:CartWrite:Burst"] = "2",
+                ["RateLimits:CartWrite:ReplenishmentSeconds"] = "86400",
                 ["RateLimits:Fallback:Burst"] = "100000",
             }));
     }

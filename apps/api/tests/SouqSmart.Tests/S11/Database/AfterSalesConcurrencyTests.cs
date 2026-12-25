@@ -1,3 +1,5 @@
+using System.Reflection;
+using System.Runtime.ExceptionServices;
 using FluentAssertions;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
@@ -343,6 +345,90 @@ public sealed class AfterSalesConcurrencyTests(PostgresFixture fixture)
     }
 
     [Fact]
+    public async Task Review_is_refused_for_a_fully_returned_item()
+    {
+        var world = await SeedAsync(quantity: 1, deliveredDaysAgo: 1);
+        var returned = await CreateReturnAsync(world, 1);
+        returned.Ok.Should().BeTrue();
+
+        // The only delivered unit is now inside a return: the item is no longer reviewable
+        // (a refunded item or a fully returned one must not be reviewed).
+        var attempt = await CreateReviewAsync(world, 5);
+        attempt.Ok.Should().BeFalse();
+        attempt.Code.Should().Be(ErrorCodes.ReviewNotEligible);
+
+        await using var db = fixture.CreateContext();
+        (await db.Reviews.CountAsync(r => r.OrderItemId == world.ItemId)).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Ship_return_is_atomic_when_the_second_move_fails()
+    {
+        var world = await SeedAsync(quantity: 1, deliveredDaysAgo: 1);
+        var created = await CreateReturnAsync(world, 1);
+        created.Ok.Should().BeTrue();
+        var id = created.ReturnId!.Value;
+        await using (var scope = BuildProvider(world.StaffUserId, RoleCodes.Admin).CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IMediator>().Send(new ApproveReturnCommand(id));
+        }
+
+        // A store whose second ship move (AwaitingShipment -> InTransit) fails: the first move
+        // (Approved -> AwaitingShipment) must roll back with it, so no partial status is left.
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddApplicationServices();
+        services.AddScoped(_ => fixture.CreateContext());
+        services.AddScoped<AfterSalesStore>();
+        services.AddScoped<IAfterSalesStore>(sp => FailingTransitionProxy.Create(sp.GetRequiredService<AfterSalesStore>(), "InTransit"));
+        services.AddScoped<IFileAssetStore, FileAssetStore>();
+        services.AddSingleton<ICallerContextAccessor>(_ => new TestCaller(world.CustomerUserId, RoleCodes.Customer));
+        services.AddSingleton<TimeProvider>(new FixedClock(Now));
+        services.AddSingleton<IAfterSalesSettings>(new Settings());
+        await using (var provider = services.BuildServiceProvider())
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+            var act = async () => await mediator.Send(new ShipReturnCommand(id, "Carrier", "TRACK-FAIL"));
+            await act.Should().ThrowAsync<InvalidOperationException>();
+        }
+
+        await using var db = fixture.CreateContext();
+        var row = await db.ReturnRequests.AsNoTracking().SingleAsync(r => r.Id == id);
+        row.Status.Should().Be(ReturnRequestStatus.Approved, "the first move must not survive the failed second move");
+        (await db.AuditLogs.CountAsync(a => a.EntityId == id.ToString() && a.Action == "ReturnShipped")).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Parallel_ticket_creation_assigns_unique_sequential_numbers()
+    {
+        var world = await SeedAsync(quantity: 1, deliveredDaysAgo: 1);
+        const int count = 8;
+        using var barrier = new Barrier(count);
+        var results = await Task.WhenAll(Enumerable.Range(0, count).Select(i => Task.Run(async () =>
+        {
+            barrier.SignalAndWait();
+            try
+            {
+                await using var scope = BuildProvider(world.CustomerUserId, RoleCodes.Customer).CreateAsyncScope();
+                var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+                var detail = await mediator.Send(new CreateTicketCommand($"Parallel ticket {i}", "Other", $"Description {i}", null, null, "Normal"));
+                return (Ok: true, Reference: detail.Ticket.Reference, Code: (string?)null);
+            }
+            catch (AppException exception)
+            {
+                return (Ok: false, Reference: string.Empty, Code: exception.Code);
+            }
+        })).ToArray());
+
+        results.Should().OnlyContain(r => r.Ok, "distinct subjects avoid the duplicate-ticket window, so every creation succeeds");
+        var references = results.Select(r => r.Reference).ToArray();
+        references.Distinct().Should().HaveCount(count, "each ticket gets its own number from the sequence");
+        await using var db = fixture.CreateContext();
+        (await db.SupportTickets.CountAsync(t => references.Contains(t.TicketNumber))).Should().Be(count);
+    }
+
+    [Fact]
     public async Task Return_reject_and_cancel_are_limited_to_allowed_states_and_actor()
     {
         var world = await SeedAsync(quantity: 1, deliveredDaysAgo: 1);
@@ -492,6 +578,40 @@ public sealed class AfterSalesConcurrencyTests(PostgresFixture fixture)
         catch (AppException exception)
         {
             return new MessageAttempt(false, null, exception.Code, false);
+        }
+    }
+
+    public class FailingTransitionProxy : DispatchProxy
+    {
+        private IAfterSalesStore _inner = null!;
+        private string _failTarget = string.Empty;
+
+        public static IAfterSalesStore Create(IAfterSalesStore inner, string failTarget)
+        {
+            var proxy = Create<IAfterSalesStore, FailingTransitionProxy>();
+            var typed = (FailingTransitionProxy)(object)proxy;
+            typed._inner = inner;
+            typed._failTarget = failTarget;
+            return proxy;
+        }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            if (targetMethod is not null && targetMethod.Name == "TransitionReturnAsync"
+                && args is { Length: > 2 } && args[2] is string target && target == _failTarget)
+            {
+                throw new InvalidOperationException("simulated failure of the second ship move");
+            }
+
+            try
+            {
+                return targetMethod!.Invoke(_inner, args);
+            }
+            catch (TargetInvocationException exception) when (exception.InnerException is not null)
+            {
+                ExceptionDispatchInfo.Capture(exception.InnerException).Throw();
+                throw;
+            }
         }
     }
 

@@ -22,8 +22,10 @@ public sealed class S7RateLimitHost : S7TestHost
             {
                 ["RateLimits:Checkout:TokensPerMinute"] = "1",
                 ["RateLimits:Checkout:Burst"] = "2",
+                ["RateLimits:Checkout:ReplenishmentSeconds"] = "86400",
                 ["RateLimits:OrderWrite:TokensPerMinute"] = "1",
                 ["RateLimits:OrderWrite:Burst"] = "2",
+                ["RateLimits:OrderWrite:ReplenishmentSeconds"] = "86400",
                 ["RateLimits:Fallback:Burst"] = "100000",
             }));
     }

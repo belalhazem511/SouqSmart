@@ -126,6 +126,7 @@ public sealed class PublicRateLimitingTests
         protected override Dictionary<string, string> Limits() => new()
         {
             ["RateLimits:CatalogSearch:Burst"] = "2",
+            ["RateLimits:CatalogSearch:ReplenishmentSeconds"] = "86400",
             ["RateLimits:CatalogSearch:TokensPerMinute"] = "2",
             ["RateLimits:CatalogRead:Burst"] = Huge,
             ["RateLimits:Writes:Burst"] = Huge,
@@ -138,6 +139,7 @@ public sealed class PublicRateLimitingTests
         protected override Dictionary<string, string> Limits() => new()
         {
             ["RateLimits:Fallback:Burst"] = "2",
+            ["RateLimits:Fallback:ReplenishmentSeconds"] = "86400",
             ["RateLimits:Fallback:TokensPerMinute"] = "2",
             ["RateLimits:CatalogRead:Burst"] = Huge,
             ["RateLimits:CatalogSearch:Burst"] = Huge,
@@ -159,6 +161,7 @@ public sealed class PublicRateLimitingTests
                     ["RateLimits:CatalogRead:Burst"] = Huge,
                     ["RateLimits:CatalogSearch:Burst"] = Huge,
                     ["RateLimits:Writes:Burst"] = "2",
+                    ["RateLimits:Writes:ReplenishmentSeconds"] = "86400",
                     ["RateLimits:Writes:TokensPerMinute"] = "2",
                     ["RateLimits:Fallback:Burst"] = Huge,
                 }));

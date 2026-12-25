@@ -26,6 +26,7 @@ public sealed class SessionAuthenticationHandler(
     IIdentityStore store,
     ICompanyStore companies,
     ISessionTokenService tokens,
+    IClock clock,
     HttpCallerContextAccessor callerAccessor) : AuthenticationHandler<AuthenticationSchemeOptions>(options, logger, encoder)
 {
     public const string SchemeName = "Session";
@@ -37,7 +38,8 @@ public sealed class SessionAuthenticationHandler(
             return AuthenticateResult.NoResult();
         }
 
-        var now = DateTimeOffset.UtcNow;
+        // The injected clock, not the wall clock: session lifetime is testable and a paused runner cannot move it.
+        var now = clock.UtcNow;
         var session = await store.FindSessionByTokenHashAsync(tokens.HashSessionToken(token), Context.RequestAborted);
 
         if (session is null || !session.IsActive(now))

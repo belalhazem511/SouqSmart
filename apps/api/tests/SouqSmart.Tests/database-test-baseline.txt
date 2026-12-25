@@ -21,5 +21,26 @@
 # consultation duplicate race, expiry versus schedule, real-DI expiry worker with database clock and
 # failure isolation), S11 = 12 (6 original after-sales/support proofs + key scoped to sender and
 # payload hash, 20 concurrent same-key sends, text safety characters/control/bidi, read clears
-# only the caller counter, return decision/inspection transitions with money gated, reject/cancel).
-132
+# only the caller counter, return decision/inspection transitions with money gated, reject/cancel),
+# S11 HTTP on real PostgreSQL = 9 (8 route tests + 1 route-coverage meta test; real WebApplicationFactory,
+# real stores, no in-memory replacement), S11 review lists to the contract = 5 (product and company cursor
+# pages with summary, cursor stability under new inserts, invalid cursor/sort/filter, refund estimate snapshot),
+# S11 authorization sweep gap test = 1 (order conversation with another customer's order is 404).
+# S11 Part 3 mutation-proof tests = 3 (ship atomicity rollback, fully-returned review refused, parallel ticket numbers).
+# S4 product approval persistence test found by the S11 real-API smoke = 1.
+# S11 Part 3 persistence audit on real PostgreSQL = 5 (admin approve persists the publication, reject leaves
+# the product unchanged, a 409 drift writes nothing, a foreign review id writes nothing, a vendor draft edit persists).
+# S11 cursor audit on real PostgreSQL = 4 (identical and microsecond-close keys at page size 1/2/3, a row inserted
+# between pages, a hidden row in the middle, catalog products that share one PublishedAt).
+# S11 Part 4 COD end-to-end on real PostgreSQL = 2 (COD checkout to delivery captures once, ledger, invoice,
+# stock and a return; COD cancel before shipping restores stock once and never captures).
+# S11 Part 4 onboarding persistence on real PostgreSQL = 9 (company approve with notification, company reject,
+# brand request create + approve, brand reject, category request create + approve, category reject, import
+# preview + confirm once, vendor submitForReview stores the revision, S1 2FA setup + enable stores the state).
+# S11 Part 4 persistence read-back registry meta test = 1 (every served mutating route has a registry row; every
+# named test exists and runs on real PostgreSQL; 66 routes remain in the frozen gap list).
+# S11 Part 4 product revision tests on real PostgreSQL = 2 (rejected product edited, resubmitted and approved to
+# Published; published revision submitted, approved and applied to the live row; onboarding smoke findings).
+# S11 Part 5 auth read-back on real PostgreSQL = 9 (register, verify-email, resend-code, login, logout,
+# forgot + reset password, verify-2fa with a TOTP replay, recover-2fa with a reuse, google not configured).
+189

@@ -104,14 +104,20 @@ public sealed class ReviewsController(IMediator mediator) : ControllerBase
         Ok(await mediator.Send(new UpdateReviewCommand(id, request.Rating, request.Title, request.Body, request.MediaFileAssetIds), cancellationToken));
 
     [HttpGet("/api/v1/products/{productId:guid}/reviews")]
+    [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicies.CatalogRead)]
-    public async Task<ActionResult<PaginatedResponse<ReviewDto>>> ListProduct(Guid productId, [FromQuery] int pageIndex = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default) =>
-        Ok(await mediator.Send(new ListProductReviewsQuery(productId, pageIndex, pageSize), cancellationToken));
+    public async Task<ActionResult<ReviewCursorPage<PublicReviewDto>>> ListProduct(
+        Guid productId, [FromQuery] int? rating, [FromQuery] string? sort, [FromQuery] string? cursor,
+        [FromQuery] int? limit, [FromQuery] bool? withMedia, CancellationToken cancellationToken = default) =>
+        Ok(await mediator.Send(new ListProductReviewsQuery(productId, rating, sort, cursor, limit, withMedia), cancellationToken));
 
     [HttpGet("/api/v1/companies/{companyId:guid}/reviews")]
+    [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicies.CatalogRead)]
-    public async Task<ActionResult<PaginatedResponse<ReviewDto>>> ListCompany(Guid companyId, [FromQuery] int pageIndex = 1, [FromQuery] int pageSize = 20, CancellationToken cancellationToken = default) =>
-        Ok(await mediator.Send(new ListCompanyReviewsQuery(companyId, pageIndex, pageSize), cancellationToken));
+    public async Task<ActionResult<ReviewCursorPage<CompanyReviewDto>>> ListCompany(
+        Guid companyId, [FromQuery] int? rating, [FromQuery] string? sort, [FromQuery] string? cursor,
+        [FromQuery] int? limit, CancellationToken cancellationToken = default) =>
+        Ok(await mediator.Send(new ListCompanyReviewsQuery(companyId, rating, sort, cursor, limit), cancellationToken));
 }
 
 public sealed record CreateReviewRequest(Guid OrderItemId, int Rating, string? Title, string? Body, IReadOnlyList<Guid>? MediaFileAssetIds, bool ReviewCompany);

@@ -10,6 +10,12 @@ public interface IAfterSalesSettings
     int DuplicateMessageWindowSeconds { get; }
 }
 
+/// <summary>Ordering position of a review cursor. PublishedAt is the effective publish time (PublishedAt ?? CreatedAt).</summary>
+public sealed record ReviewCursorPosition(string Sort, int Rating, DateTimeOffset PublishedAt, Guid Id);
+
+/// <summary>Published-only rating summary of a product or company.</summary>
+public sealed record ReviewRatingSummary(int Count, decimal Average, int One, int Two, int Three, int Four, int Five);
+
 public interface IAfterSalesStore
 {
     Task<ITransactionScope> BeginTransactionAsync(CancellationToken cancellationToken);
@@ -55,9 +61,12 @@ public interface IAfterSalesStore
     Task<Review?> FindReviewByOrderItemAsync(Guid orderItemId, CancellationToken cancellationToken);
     Task RecomputeProductRatingAsync(Guid productId, CancellationToken cancellationToken);
     Task RecomputeCompanyRatingAsync(Guid companyId, CancellationToken cancellationToken);
-    Task<(IReadOnlyList<Review> Items, int TotalCount)> ListProductReviewsAsync(Guid productId, int pageIndex, int pageSize, CancellationToken cancellationToken);
-    Task<(IReadOnlyList<Review> Items, int TotalCount)> ListCompanyReviewsAsync(Guid companyId, int pageIndex, int pageSize, CancellationToken cancellationToken);
+    Task<(IReadOnlyList<Review> Items, bool HasMore)> ListProductReviewsAsync(Guid productId, int? rating, string sort, ReviewCursorPosition? position, int limit, bool withMedia, CancellationToken cancellationToken);
+    Task<(IReadOnlyList<Review> Items, bool HasMore)> ListCompanyReviewsAsync(Guid companyId, int? rating, string sort, ReviewCursorPosition? position, int limit, CancellationToken cancellationToken);
+    Task<ReviewRatingSummary> GetReviewSummaryAsync(bool forCompany, Guid targetId, CancellationToken cancellationToken);
     Task<(IReadOnlyList<Review> Items, int TotalCount)> ListCustomerReviewsAsync(Guid customerUserId, int pageIndex, int pageSize, CancellationToken cancellationToken);
+    Task<Refund?> FindRefundAsync(Guid id, CancellationToken cancellationToken);
+    Task<IReadOnlyDictionary<Guid, string>> ListOrderNumbersByItemAsync(IReadOnlyCollection<Guid> orderItemIds, CancellationToken cancellationToken);
 
     Task AddTicketAsync(SupportTicket ticket, CancellationToken cancellationToken);
     Task<SupportTicket?> FindTicketAsync(Guid id, CancellationToken cancellationToken);

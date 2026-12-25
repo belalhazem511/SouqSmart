@@ -409,7 +409,9 @@ public sealed class UpdateVendorProductHandler(
             request.BrandId,
             request.CategoryId);
 
-        if (snapshot.ChangedFields(product).Length == 0)
+        // A request that changes nothing is a no-op, unless it asks for review: a rejected draft
+        // that was edited in an earlier request must still be submittable (persistence audit part 4).
+        if (snapshot.ChangedFields(product).Length == 0 && !request.SubmitForReview)
         {
             return row.ToVendorDto();
         }
@@ -426,6 +428,25 @@ public sealed class UpdateVendorProductHandler(
 
         if (request.SubmitForReview)
         {
+            if (product.Status == ProductStatus.Draft)
+            {
+                // A draft is the vendor's own workspace (INV-15). The submitted content IS the live
+                // row, so the edit is applied here and the review snapshot equals the row the
+                // reviewer will see; the approval compares the two hashes.
+                product.ApplySharedFields(
+                    snapshot.NameAr!,
+                    snapshot.NameEn!,
+                    snapshot.ShortDescriptionAr,
+                    snapshot.ShortDescriptionEn,
+                    snapshot.DescriptionAr,
+                    snapshot.DescriptionEn,
+                    snapshot.BrandId,
+                    snapshot.CategoryId,
+                    now);
+
+                snapshot = ProductReviewSnapshot.Of(product);
+            }
+
             var revision = await store.CountReviewsAsync(product.Id, cancellationToken) + 1;
 
             await store.AddReviewAsync(

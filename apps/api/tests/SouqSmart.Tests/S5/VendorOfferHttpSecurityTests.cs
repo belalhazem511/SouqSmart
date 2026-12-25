@@ -256,6 +256,7 @@ public sealed class VendorOfferHttpSecurityTests : IClassFixture<S4TestHost>
                 new Dictionary<string, string?>
                 {
                     ["RateLimits:Writes:Burst"] = "2",
+                    ["RateLimits:Writes:ReplenishmentSeconds"] = "86400",
                     ["RateLimits:Writes:TokensPerMinute"] = "2",
                 }));
         }

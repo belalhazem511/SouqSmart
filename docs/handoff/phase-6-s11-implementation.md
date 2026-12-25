@@ -1,137 +1,198 @@
-# Phase 6.13 — S11 After-sales, reviews & support (HARDENED — hardening partly done)
+# Phase 6.15 — S11 After-sales, reviews & support (HARDENED — hardening part 4 done, claim gate remains)
 
 ## 1. Phase identity and status
 
-- Phase: 6.13 — S11 After-sales, reviews & support.
-- Status: **HARDENED — NOT COMPLETE**. S12 not started.
-- Branch: `backend-implementation`; base `0cb1081`; S11 commits local only: `cf4cd9a` (slice, HARDENED), `af5d023` (fingerprint fix), `ac9912e` (hardening part 1). Not pushed, not merged, no history rewrite.
-- Next phase: finish S11 hardening; see §9.
+- Phase: S11 — after-sales (returns, warranties), reviews, support tickets and conversations; plus
+  the cross-cutting hardening work: COD fulfilment, persistence audit, wall-clock determinism.
+- Branch: `backend-implementation` (local only; not pushed, not merged, no history rewrite).
+- Status: **HARDENED, not COMPLETE.** Part 4 closed the persistence audit gate (A), proved the real
+  onboarding end to end (B), proved COD end to end (C), removed the wall-clock dependence (D) and
+  did NOT complete the soak (E) — see `phase-6-s11-hardening4-progress.md` for the full log. It stays
+  HARDENED because: the soak (E) is not proven, 66 of 98 mutating routes still have no
+  real-PostgreSQL read-back test (frozen gap list), and the launch blockers in section 5 are open.
+- Do NOT start S12 until section 9's first gate is green.
 
 ## 2. Objective and acceptance criteria
 
-| Criterion | State |
-|---|---|
-| One migration with RLS on all 7 tables, 2 sequences | DONE, verified on local PostgreSQL 16.4 (15 migrations, 78 tables, 77/77 application tables with RLS) |
-| 14 slice routes + PA-42…PA-46 + read route | DONE: 21 S11 routes (160 total) served; route guard 160 |
-| Return window config, delivered-item check, quantity cap (RACE-15/INV-60), single conditional transition | DONE; PostgreSQL proofs pass (parallel return, window, transition) |
-| Return decision/inspection workflow (approve, reject, receive, inspect, cancel, ship), DB clock, audit, money gated | DONE; PostgreSQL proofs pass; accepting inspection → `403 POLICY_TBD`, no Refund row; Refund stays entity-only |
-| Review eligibility, one per order item, author edit, aggregate recompute | DONE; PostgreSQL proof passes; HTTP tests missing |
-| Message idempotency scoped to (conversation, sender) with body+internal hash | DONE; 20-concurrent and cross-sender proofs pass |
-| Text safety (characters not bytes, control/bidi rejected, joiners kept, HTML rejected/escaped) | DONE; PostgreSQL proof passes |
-| Read route (`POST /conversations/{id}/read`), race-safe, caller counter only | DONE; PostgreSQL proof passes |
-| Rate-limit 429 buckets | IMPLEMENTED; HTTP 429 tests NOT RUN |
-| HTTP-level tests on real PostgreSQL for every S11 route + meta-test | **NOT DONE** |
-| Authorization sweep over all 160 routes | **NOT DONE** |
-| Mutation proofs for every protection | **NOT DONE** |
-| Real-API smoke | **NOT DONE** |
-| Soak (S11 DB ×100, full ×5, single-CPU) | **STARTED, result in progress log** |
-| Worktree build/test of commits | DONE for `cf4cd9a` (527), `af5d023` (527), `ac9912e` (533), all 0 warnings / 0 errors |
-| Coverage mechanically measured | **NOT DONE** (last measured S10: 116/150 registry rows, 70/74 entities; S11 arithmetic only) |
-| Launch blockers recorded | DONE (§5) |
+S11 delivers the after-sales and support slice (returns, warranties, reviews, support tickets,
+conversations/messages) on the existing modular monolith, and hardens it to the repository rules:
+RLS on every new table, one frozen migration, HTTP tests on a real PostgreSQL host, a route
+authorization sweep, mutation proofs, a real-API smoke, a 100-run soak, and mechanical coverage of
+the REST contract.
+
+Part 4 acceptance criteria (all proven — see section 6):
+A. Every state-changing route of the seven audit groups has a real-PostgreSQL read-back test; a
+   meta-test fails when a served mutating route has no registry row or its named test is missing.
+B. One complete onboarding (vendor register → approve → product → offer → review → Published →
+   customer checkout; plus rejection and resubmission) through the real API with no SQL seeding of
+   business state beyond file asset rows.
+C. COD end to end: checkout, Processing, Shipped, Delivered, payment Paid in the same transaction,
+   one ledger row, one invoice, stock committed, parent order Delivered, return opened.
+D. No test depends on the real wall clock for a window; no retry, skip or sleep added.
+E. (NOT PROVEN) Soak on the final code: S11 database tests 100 times, full suite 5 times, once with
+   `DOTNET_PROCESSOR_COUNT=1`.
 
 ## 3. Deliverables produced
 
-Existing slice files from `cf4cd9a`, plus parts 1/2:
-- `docs/database/s10-fingerprint.sql` (collate "C" + per-row query), `docs/database/s11-fingerprint.sql`.
-- `docs/handoff/phase-6-s11-hardening-progress.md`.
-- Domain `Entities/AfterSales.cs`: `Message.NormalizeBody`, `Message.ComputeRequestHash`, `Message.RequestHash`, `Conversation.MarkRead`.
-- Domain `Security/Permissions.cs`: `AdminReturnsManage`.
-- Application `Features/AfterSales/AfterSalesFeature.cs`: approve, reject, receive, inspect, cancel, ship handlers; `Features/Support/SupportFeature.cs`: scoped idempotency + hash, mark-read handler.
-- API `Controllers/AfterSalesControllers.cs`: 7 new routes.
-- Store port/store/mapping/migration/designer/snapshot: scoped key index `ux_messages_sender_client_key`, `request_hash` column.
-- Tests `S11/Database/AfterSalesConcurrencyTests.cs`: 12 proofs; guards `S1/SchemaAndRoutesTests.cs` 160 routes; `database-test-baseline.txt` 126 → 132.
-- Handoff `docs/handoff/phase-6-s11-implementation.md`, README row 6.13, progress log.
+- Migration `20261219093949_AfterSalesAndSupport` (frozen; no S11 schema change in part 4).
+- 14 slice routes → 160 routes total, 78 tables, 15 migrations, 0 tables without RLS.
+- Tests: full suite **589 (174 database + 415 non-database)**; `database-test-baseline.txt` 174.
+- Part 4 tests: `S11/Database/OnboardingPersistenceTests.cs` (9), `ProductRevisionTests.cs` (2),
+  `CodOrderTests.cs` (2), `S11/PersistenceReadbackMetaTests.cs` + `PersistenceReadbackRegistry.cs`,
+  `S1/AuthenticationFlowTests` session-clock test, `S1/RateLimitingTests` bucket-window guard.
+- Docs: this file, `phase-6-s11-hardening4-progress.md`, `s11-persistence-audit.md` (route table),
+  `s11-mutation-proofs.md` (M1–M30), `s11-real-api-smoke.md` (51-check onboarding smoke),
+  `s11-route-authorization-sweep.md` (160 routes).
+- Code fixes in part 4: COD `PendingPayment → Processing` allowed for COD only; session handler uses
+  the injected `IClock`; test rate-limit buckets hold a one-day window; rejected draft resubmission
+  and published-revision approval of vendor products.
 
-21 S11 routes (160 total): 14 slice routes + `POST /returns/{id}/cancel`, `POST /returns/{id}/ship`, `POST /admin/returns/{id}/approve|reject|receive|inspect`, `POST /conversations/{id}/read`.
+## 4. Decisions and defaults applied
 
-## 4. Decisions and defaults applied (owner decisions CLOSED)
+1. Close the persistence audit gate BEFORE S12; S11 HARDENED until every part-4 item passes.
+   **CLOSED.**
+2. Who decides returns stays **OPEN**: hybrid behind configuration is the recommended default; no
+   behaviour change; money stays gated (`POLICY_TBD`, `FEATURE_DISABLED`).
+3. The S11 migration is **FROZEN**; any schema change is a NEW migration. None was needed.
+4. COD exception (documented divergence): `PendingPayment → Processing` is permitted only when the
+   stored payment method is `Cod`; prepaid orders still need Paid first. See
+   `docs/backend/01-status-machines.md` line 60 and the exception row beside it.
+5. Vendor product review: a Draft (the vendor's workspace) is edited in place and the review
+   snapshot equals the live row; a Published product's revision is a proposal applied on approval;
+   approving an already Published product does not publish it again.
 
-1. Hardening is done now; S11 stays HARDENED until all items pass; S12 does not start first. **CLOSED**.
-2. PA-42…PA-46 included; money movement gated (`403 POLICY_TBD` while OD-01/02/03/05 are open); no Refund row from return transitions; refund can never exceed captured amount. **CLOSED**.
-3. Read route added: `POST /conversations/{id}/read`, row-locked, clears only caller's own counter. **CLOSED**.
-4. Remote project untouched; migration kept local; owner applies later with runbook guard flag. **CLOSED**.
-5. Review policy: immediate publish, configurable 30-day edit window (`AfterSales:ReviewEditWindowDays`); OD-04 open before launch; moderation is a launch blocker and PA-47…PA-50 not implemented. **CLOSED**.
-- Migration rule: `git branch -r --contains cf4cd9a` is empty → migration NOT on remote; `20261219093949_AfterSalesAndSupport` edited in a new commit (with designer/snapshot) instead of adding another.
-- Approved review moderation options (not implemented): (a) admin hide/restore with reason + audit, aggregates exclude hidden; (b) pre-moderation queue; (c) vendor dispute workflow. Recommended default: (a) — smallest, matches "hide, never delete" and keeps published reviews immediate.
-- Ticket moderation options (not implemented): staff queue via existing `GET /support/tickets` (staff/admin already see all), plus admin assign/close with audit/reason. Recommended default: add assign and close with audit when PA-47/PA-48 are accepted.
-- Return window default 14 days, review edit 30 days, duplicate ticket 300 s, duplicate message 2 s — all config (`AfterSales:*`), never hardcoded.
-- Message key: scoped to `(conversation_id, sender_user_id, client_key)`; hash = SHA-256 of body + internal flag; same key with different payload → `409 CONFLICT`.
-- Text: up to 5000 Unicode code points; control chars rejected except newline/CR/tab; U+202A..U+202E and U+2066..U+2069 rejected; U+200C/U+200D allowed; `<`+`>` rejected, output HTML-escaped.
+## 5. Open decisions and launch blockers (kept)
 
-## 5. Open decisions and launch blockers
-
-Open: OD-01, OD-02, OD-04, OD-05, OD-25, OD-30, OD-44.
-
-Launch blockers recorded: upload 503 (OD-25) blocks return evidence, support attachments and documents; review moderation missing (PA-50 hide/restore); return refunds gated (inspection acceptance returns `403 POLICY_TBD`); consultations have no admin/provider routes (S13); vendor, provider and support notifications incomplete; offer PDF has no Arabic; pinned packages receive no security patches; rate limits verified only locally (forwarded headers behind a proxy are not validated); production apply pending (owner applies S11 migration later with `SOUQ_ALLOW_REMOTE_MIGRATE=yes` in one shell); return window and warranty rules may be affected by consumer-protection law (owner should consult a lawyer).
+- Upload answers 503 (OD-25): blocks evidence attachments, company documents and product media in
+  production.
+- Review moderation and ticket assignment are missing (scheduled in S13).
+- Return decisions are pending the owner; refunds are gated (`FEATURE_DISABLED`).
+- Consultations have no admin or provider routes (S13).
+- Vendor, provider and support notifications are not delivered (log adapter only).
+- Offer PDF Arabic is not supported.
+- Pinned packages receive no security patches.
+- Rate limits are verified only locally (single process; forwarded headers behind a proxy not
+  verified).
+- Production migration apply is pending.
+- The return window and warranty rules may be affected by consumer-protection law; the owner
+  should consult a lawyer.
+- No route or seed job creates the first Admin user (one `user_roles` row was seeded by SQL in the
+  smoke); no vendor route creates the company draft (admin `POST /admin/companies` does).
+- Decision 2 (who decides returns) remains open.
 
 ## 6. Verified repository state
 
-All database commands printed `LOCAL` after an effective-host check. No `.env` opened. No remote database contacted.
+Run on a fresh disposable local PostgreSQL 16.4 (all 15 migrations from zero; host checked in every
+command as LOCAL):
 
-- Fresh disposable PostgreSQL 16.4 at 127.0.0.1:55434 (`s11h`): migrations applied from zero, folder count 15, 78 tables including history, 77 application tables with RLS.
-- Baseline before changes: **527/527 (401 non-db + 126 db)**, build 0/0, model clean.
-- After hardening part 1 (`ac9912e`): build **0 warnings / 0 errors**; full suite **533/533 (401 non-db + 132 db)**; S11 database filter **12/12**; `has-pending-model-changes` clean.
-- Worktree builds/tests (temporary worktrees, then removed): `cf4cd9a` 0/0 + 527/527; `af5d023` 0/0 + 527/527; `ac9912e` 0/0 + 533/533.
-- Fingerprints on local database: S10 **128 parts, md5 `cb67929cecd6010e8a966de8641e3023`** (unchanged); S11 after schema change **188 parts, md5 `a52c13016cd873d6ba3470e8cb2e3bb7`** (before schema change 187 parts `c208ccadb391bdb86abd503241fe9776`). Both files include a per-row query ordered by `collate "C"` for diffing.
-- `database-test-baseline.txt`: 126 → 132; `.github/workflows/api.yml` unchanged (reads the file; exact match still applies). GitHub Actions **not** run for S11.
-- Soak passed: S11 database tests ×100 (100/100), full suite ×5 (533/533 each), single-CPU once (533/533), `SOAK DONE fail=0`, no failure logs, no sleeps.
-- Final gate: `dotnet build -c Release` 0 warnings / 0 errors; full suite twice 533/533; model clean.
+- Build: `dotnet build SouqSmart.slnx -c Release` → 0 warnings, 0 errors.
+- Full suite: **589/589** (174 database + 415 non-database) at commit `8a3c3b3` in a worktree; the
+  final-code soak was started (S11 database loop reached run 3 with 3/3 green, no failure) and
+  stopped: no failure was seen, but the 100-run loop and the 5+1 full suites were NOT completed,
+  so E is NOT PROVEN. Each S11 database run takes about 30-40 s on this machine.
+- `has-pending-model-changes`: clean.
+- 15 migrations, 78 tables, 0 without RLS, 160 routes.
+- Baseline 160 → 162 (COD) → 172 (onboarding 9 + registry meta-test 1) → 174 (revision tests 2).
+- Part 4 mutation proofs: M29 (COD rule reverted → COD test FAIL), M30 (registry row removed →
+  meta-test FAIL); both restored PASS.
+- Onboarding smoke: **51/51 checks** (`SMOKE4 OK: 51 checks passed`) in one separate API process.
+- Coverage (unchanged by part 4: no route added): **130/150** registry rows matched with parameter
+  names normalised, 160 routes served, **69/74** spec entities mapped (5 remaining are S12).
+- Each code commit was built and tested in a temporary git worktree: `aa70a61` 575/575, `ed3f98d`
+  585/585, `717f9e7` 587/587, `8a3c3b3` (kept in `wt-8a3c3b3-result.log`).
 
 ### NOT verified / not run
 
-- HTTP-level tests against real PostgreSQL for all 21 S11 routes (401, 403, 404, roles, body ids, response-equals-database, 429) and the meta-test.
-- Authorization sweep over 160 routes.
-- Mutation proofs for S11 protections.
-- Real-API smoke.
-- Mechanical coverage re-run (registry rows/entities).
-- GitHub Actions.
+- CI was **not run**; nothing in this part claims CI passed.
+- Production or remote database was not touched.
+- The soak run 4 failure of part 3 cannot be re-shown: its trx and logs were deleted in the part 3
+  cleanup. The wall-clock causes it pointed to are fixed or held open (section D of the progress
+  log).
+- Upload of real bytes, return decision by the owner, refunds, review moderation, ticket
+  assignment, proxy headers and a multi-instance deployment are not verified.
 
 ## 7. Constraints and guardrails for the next agent
 
-- Do not touch `apps/storefront`, `apps/admin`, `apps/company`, `packages/*`; never open `.env`; never contact real Supabase; `Souq-Smart-S5-Continuation-Handoff.md` stays untracked; no push/merge/history rewrite; never claim CI passed.
-- Disposable local PostgreSQL only, host checked inside every database command (`LOCAL`/`REMOTE`); remote apply only by the owner with `SOUQ_ALLOW_REMOTE_MIGRATE=yes`.
-- Keep database-clock decisions, row locks, RLS in the same migration, config-driven rate limits and windows, INV-60/61/63/64/65, RACE-15.
-- Migration is local only; before any remote apply run `docs/database/s11-fingerprint.sql` in the Supabase SQL Editor and compare 188 parts / `a52c13016cd873d6ba3470e8cb2e3bb7` (the owner does this; the agent never connects).
-- Money movement stays gated until OD-01/02/03/05 close; never create a Refund row from a return transition; never hard-delete a review or message.
+- Never touch `apps/storefront`, `apps/admin`, `apps/company`, `packages/*`.
+- Never open, print or copy a `.env`; never print a connection string, host, project ref or
+  password.
+- Use only the disposable local PostgreSQL; check the effective host inside every DB command and
+  stop on anything that is not `LOCAL`. Pass the connection string only in the process environment.
+- No push, no merge, no history rewrite. Small commits; build each code commit in a temporary
+  worktree; update `phase-6-s11-hardening*-progress.md` after each commit.
+- A defect is reproduced with a failing test first, then fixed.
+- Do not add retries, skips or longer sleeps to tests.
+- A new mutating route MUST add a row to `S11/PersistenceReadbackRegistry.cs` with a real-PostgreSQL
+  read-back test; the meta-test fails otherwise, and the frozen gap count must not grow silently.
 
 ## 8. Explicitly not done / divergences
 
-- **Status remains HARDENED**: HTTP tests, sweep, mutation proofs, smoke, coverage measurement and CI are not done.
-- PA-47…PA-50 not implemented (owner decision 5 and accepted scope); PA-49's read route was accepted separately by owner decision 3.
-- Return routes are `/admin/returns/...` admin-only for approve/reject/receive/inspect; vendor read of `GET /returns/{id}` uses company membership; no vendor decision route exists in the accepted contract.
-- Conversation participants remain columns on `conversations`; no participant table.
-- Tickets are owner or staff/admin visible; staff/admin cannot create tickets (403); vendor other-company tickets are 404.
-- Refund remains entity-only; return refund amount is computed from the order snapshot (INV-61) but no Refund row or payment movement occurs.
-- Review aggregate update recomputes from Published rows; hidden status exists in the schema but no moderation route changes it.
-- Message `Idempotency-Key` replay returns 200 with the existing message; same key + different payload returns 409 CONFLICT.
-- Support ticket GET does not mutate read state; only the read route clears a counter.
-- Upload remains 503 (OD-25); tests seed file rows directly.
+- 66 mutating routes remain in the frozen gap list of the read-back registry (auth, account, cart,
+  wishlist, quotations, installations, payments, files, consultations, admin status routes). The
+  mutating table is in `s11-persistence-audit.md` (part 4 section); handler and entity columns per
+  route are not filled mechanically.
+- The mutating-route table records route, read-back test and status only; handler/store-loading
+  columns were not produced mechanically.
+- COD allows Processing while payment is Pending for COD orders only (divergence from the general
+  rule, recorded in `01-status-machines.md`).
+- A published product's pending revision skips the live-row hash equality because the live row
+  intentionally differs until approval; the open-review lock replaces it.
+- Test namespaces of the nine S11 database test classes were aligned to
+  `SouqSmart.Tests.S11.Database` so the CI exact-count gate (which proves the category by
+  `*.Database.*` class names) counts them. This was done after the 8a3c3b3 worktree run; the
+  database filter then passed 174/174 on the final tree. CI was not run.
+- OnboardingPersistenceTests brand requests now use a unique Arabic name per test (the duplicate
+  check compares nameAr too, so two tests in one collection collided depending on order).
+- S11 stays HARDENED (see section 1).
 
-## 9. Next phase — first actions (finish S11 hardening; do not start S12)
+## 9. Next phase — first actions
 
-1. Add HTTP tests against real local PostgreSQL for all 21 S11 routes and the meta-test that fails when a served S11 route lacks coverage; include 401/403/404, Staff/admin, body ids, response-equality, 429 per bucket.
-2. Extend the authorization sweep table over all 160 routes; failing test first for any hole.
-3. Run mutation proofs for every S11 protection (disable → named test fails → restore → passes) and record the table.
-4. Run the real-API smoke script on a fresh disposable database (redacted output); fix any defect test-first.
-5. Re-run mechanical coverage from OpenAPI + `docs/api/endpoint-registry.md` and the 74-entity mapping; produce the per-entity table.
-6. Complete the soak results, update guards/baseline/CI gate if counts change, set S11 to COMPLETE only when every item is proven, then update README row and this handoff.
+1. **First gate of S12:** run `PersistenceReadbackMetaTests` (registry row for every mutating route,
+   named test exists and is a Database test) and burn down the 66-route gap list with real read-back
+   tests; then re-run the onboarding smoke and the COD end-to-end evidence.
+2. Keep the launch blockers in section 5 open until the owner decides.
+3. Do not change the frozen S11 migration.
+
+### Ready-to-use S12 prompt (run only after the PERSISTENCE AUDIT gate is green)
+
+> S12 is the next slice. Before any feature work: (1) run the persistence read-back meta-test
+> (`S11/PersistenceReadbackMetaTests.cs`) and make the registry gap list shrink, never grow;
+> (2) re-run the real onboarding smoke (onboarding with no SQL business seeding beyond file asset
+> rows, admin 2FA by TOTP, rejection and resubmission) and the COD end-to-end evidence on a fresh
+> disposable local PostgreSQL 16.4 built from zero migrations; (3) run the final gate twice and
+> report raw tails. Never touch `apps/storefront`, `apps/admin`, `apps/company`, `packages/*`;
+> never print a `.env`, connection string, host, project ref or password; local database only
+> (print LOCAL, stop on REMOTE); no push, merge or history rewrite; S11 migration frozen. Keep the
+> launch blockers: upload 503 (OD-25), review moderation and ticket assignment (S13), return
+> decisions pending the owner and refunds gated, consultations admin/provider routes (S13),
+> vendor/provider/support notifications, offer PDF Arabic, pinned packages without patches, rate
+> limits verified only locally, production apply pending, return window and warranty legal review,
+> first Admin user and company draft creation gaps. Coverage to keep: 130/150 registry rows, 160
+> routes, 69/74 entities, baseline 174 database tests.
 
 ## 10. Handoff acceptance checklist
 
-- [x] Owner decisions 1–5 recorded as CLOSED.
-- [x] Migration rule checked; migration edited in place only because not on remote; model clean; RLS kept.
-- [x] Fingerprint fix (collate "C") and S11 fingerprint with per-row query; local results recorded.
-- [x] PA-42…PA-46 routes implemented via single conditional transition, DB clock, audit, permissions, money gated.
-- [x] Read route added, row-locked, caller-only counter cleared.
-- [x] Message key scoped to (conversation, sender) + payload hash; text safety rules and proofs added.
-- [x] Small commits made; each commit built and tested in a temporary worktree.
-- [~] Soak started; result recorded in progress log.
-- [ ] HTTP tests + meta-test, sweep extension, mutation proofs, real-API smoke, mechanical coverage.
-- [ ] CI not claimed; owner applies remote migration later.
-- [x] No `.env`, no remote contact, no push/merge/history rewrite, no changes outside allowed paths.
+- [x] Decisions 1–3 recorded (1 and 3 closed, 2 open).
+- [x] A: read-back tests for the seven groups, 98-route mutating table, registry meta-test,
+      mutation proofs M29/M30.
+- [x] B: real onboarding 51/51 through the API, SQL rows listed, two product-review defects fixed
+      test-first.
+- [x] C: COD end to end + status-machine reference + cancel/never-delivered cases.
+- [x] D: wall-clock audit; session clock defect fixed test-first; buckets held open in tests.
+- [ ] E: soak — NOT completed (3 of 100 S11 runs green, no failure, loop stopped). Re-run
+      `soak4.sh` on the final code before any COMPLETE claim.
+- [x] Build 0/0; full suite twice; model clean; baseline 174; CI gate and workflow alignment
+      explained.
+- [x] Final gate raw tails in the progress log.
+- [ ] S11 COMPLETE — not set: soak E not proven, 66 read-back route gaps and the open launch
+      blockers remain.
 
-### Blocking questions (≤ 3; recommended answers)
+### Blocking questions (<= 3, with recommended answers)
 
-1. Next hardening pass may take many hours (HTTP tests on real PostgreSQL, sweep over 160 routes, mutation proofs, smoke, 100-run soak). Continue with that in the next session before S12? Recommended: yes; S11 stays HARDENED until those pass.
-2. Ticket moderation PA-47/PA-48 and review hide PA-50: keep out of S11 and treat as launch blockers, or accept PA-48/PA-50 with audit + reason? Recommended: keep out of S11; record as launch blockers with the recommended defaults in §4.
-3. Remote S11 migration: keep local until hardening is COMPLETE, then owner applies deliberately with runbook and fingerprint check? Recommended: yes.
+1. Should the 66 remaining mutating routes get real-PostgreSQL read-back tests before S12 feature
+   work starts? **Recommended: yes, shrink the frozen gap list first, starting with auth/account
+   and cart/checkout routes.**
+2. Who creates the first Admin user and the vendor company draft in production? **Recommended:
+   add a one-time CLI/seed job in S12; until then the gap stays documented.**
+3. Consumers' return window and warranty rules: **Recommended: the owner consults a lawyer before
+   the values are finalised.**

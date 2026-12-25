@@ -143,8 +143,13 @@ public sealed class ApproveProductHandler(
 
         // Two independent checks: the stored snapshot was not altered, and the live product still
         // matches what the reviewer saw. Either mismatch is `409 CONFLICT` (contract §12).
-        if (snapshot.Hash() != review.SnapshotHash
-            || ProductReviewSnapshot.Of(row.Product).Hash() != review.SnapshotHash)
+        // A Published product's pending revision is a proposal: the live row keeps the old values
+        // until this approval applies the snapshot, and the open-review lock already refuses a
+        // second vendor edit while the revision is pending (persistence audit part 4).
+        var liveMatchesSnapshot = row.Product.Status == ProductStatus.Published
+            || ProductReviewSnapshot.Of(row.Product).Hash() == review.SnapshotHash;
+
+        if (snapshot.Hash() != review.SnapshotHash || !liveMatchesSnapshot)
         {
             throw new BusinessRuleException(ErrorCodes.Conflict);
         }
@@ -165,7 +170,9 @@ public sealed class ApproveProductHandler(
             snapshot.CategoryId,
             now);
 
-        if (request.PublishImmediately)
+        // A revision of a live product is already Published; approving it must not try to publish
+        // again (publishImmediately defaults to true at the route).
+        if (request.PublishImmediately && row.Product.Status != ProductStatus.Published)
         {
             var variants = await catalog.ListVariantsAsync(row.Product.Id, includeInactive: false, cancellationToken);
             var media = await catalog.ListMediaAsync([row.Product.Id], cancellationToken);

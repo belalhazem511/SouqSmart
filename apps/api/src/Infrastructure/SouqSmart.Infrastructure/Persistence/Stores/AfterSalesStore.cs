@@ -193,23 +193,86 @@ public sealed class AfterSalesStore(SouqSmartDbContext db) : IAfterSalesStore
              WHERE id = {companyId}
              """, cancellationToken);
 
-    public async Task<(IReadOnlyList<Review> Items, int TotalCount)> ListProductReviewsAsync(Guid productId, int pageIndex, int pageSize, CancellationToken cancellationToken)
+    public Task<Refund?> FindRefundAsync(Guid id, CancellationToken cancellationToken) =>
+        db.Refunds.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyDictionary<Guid, string>> ListOrderNumbersByItemAsync(IReadOnlyCollection<Guid> orderItemIds, CancellationToken cancellationToken)
     {
-        var query = db.Reviews.AsNoTracking().Where(r => r.ProductId == productId && r.Status == ReviewStatus.Published);
-        var total = await query.CountAsync(cancellationToken);
-        var rows = await query.OrderByDescending(r => r.PublishedAt).ThenByDescending(r => r.Id)
-            .Skip((pageIndex - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
-        return (rows, total);
+        var ids = orderItemIds.Where(id => id != Guid.Empty).Distinct().ToArray();
+        if (ids.Length == 0) return new Dictionary<Guid, string>();
+        return await (from item in db.OrderItems.AsNoTracking()
+                      join order in db.Orders.AsNoTracking() on item.OrderId equals order.Id
+                      where ids.Contains(item.Id)
+                      select new { item.Id, order.OrderNumber })
+            .ToDictionaryAsync(x => x.Id, x => x.OrderNumber, cancellationToken);
     }
 
-    public async Task<(IReadOnlyList<Review> Items, int TotalCount)> ListCompanyReviewsAsync(Guid companyId, int pageIndex, int pageSize, CancellationToken cancellationToken)
+    private IQueryable<Review> PublishedReviewQuery(bool forCompany, Guid targetId) =>
+        forCompany
+            ? db.Reviews.AsNoTracking().Where(r => r.Status == ReviewStatus.Published && r.CompanyId == targetId)
+            : db.Reviews.AsNoTracking().Where(r => r.Status == ReviewStatus.Published && r.ProductId == targetId);
+
+    public async Task<ReviewRatingSummary> GetReviewSummaryAsync(bool forCompany, Guid targetId, CancellationToken cancellationToken)
     {
-        var query = db.Reviews.AsNoTracking().Where(r => r.CompanyId == companyId && r.Status == ReviewStatus.Published);
-        var total = await query.CountAsync(cancellationToken);
-        var rows = await query.OrderByDescending(r => r.PublishedAt).ThenByDescending(r => r.Id)
-            .Skip((pageIndex - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
-        return (rows, total);
+        var grouped = await PublishedReviewQuery(forCompany, targetId)
+            .GroupBy(r => r.Rating)
+            .Select(g => new { Rating = g.Key, Count = g.Count() })
+            .ToListAsync(cancellationToken);
+        var count = grouped.Sum(g => g.Count);
+        var average = count == 0
+            ? 0m
+            : Math.Round(grouped.Sum(g => (decimal)g.Rating * g.Count) / count, 2, MidpointRounding.AwayFromZero);
+        int At(int rating) => grouped.Where(g => g.Rating == rating).Sum(g => g.Count);
+        return new ReviewRatingSummary(count, average, At(1), At(2), At(3), At(4), At(5));
     }
+
+    /// <summary>
+    /// Published-only keyset pagination. Ordering is total: (PublishedAt, Id) for the newest sort and
+    /// (Rating, PublishedAt, Id) for the rating sorts, so a page boundary is stable and no row repeats or skips.
+    /// </summary>
+    private async Task<(IReadOnlyList<Review> Items, bool HasMore)> ListReviewsAsync(
+        bool forCompany, Guid targetId, int? rating, string sort, ReviewCursorPosition? position, int limit, bool withMedia, CancellationToken cancellationToken)
+    {
+        var query = PublishedReviewQuery(forCompany, targetId);
+        if (rating is { } wanted) query = query.Where(r => r.Rating == wanted);
+        if (withMedia) query = query.Where(r => r.MediaFileIds != "[]");
+        if (position is { } anchor)
+        {
+            var anchorPublished = anchor.PublishedAt;
+            var anchorId = anchor.Id;
+            var anchorRating = anchor.Rating;
+            query = sort switch
+            {
+                "rating_desc" => query.Where(r => r.Rating < anchorRating
+                    || (r.Rating == anchorRating && ((r.PublishedAt ?? r.CreatedAt) < anchorPublished
+                        || ((r.PublishedAt ?? r.CreatedAt) == anchorPublished && r.Id.CompareTo(anchorId) < 0)))),
+                "rating_asc" => query.Where(r => r.Rating > anchorRating
+                    || (r.Rating == anchorRating && ((r.PublishedAt ?? r.CreatedAt) < anchorPublished
+                        || ((r.PublishedAt ?? r.CreatedAt) == anchorPublished && r.Id.CompareTo(anchorId) < 0)))),
+                _ => query.Where(r => (r.PublishedAt ?? r.CreatedAt) < anchorPublished
+                    || ((r.PublishedAt ?? r.CreatedAt) == anchorPublished && r.Id.CompareTo(anchorId) < 0)),
+            };
+        }
+
+        var ordered = sort switch
+        {
+            "rating_desc" => query.OrderByDescending(r => r.Rating).ThenByDescending(r => r.PublishedAt ?? r.CreatedAt).ThenByDescending(r => r.Id),
+            "rating_asc" => query.OrderBy(r => r.Rating).ThenByDescending(r => r.PublishedAt ?? r.CreatedAt).ThenByDescending(r => r.Id),
+            _ => query.OrderByDescending(r => r.PublishedAt ?? r.CreatedAt).ThenByDescending(r => r.Id),
+        };
+        var rows = await ordered.Take(limit + 1).ToListAsync(cancellationToken);
+        var hasMore = rows.Count > limit;
+        if (hasMore) rows.RemoveAt(rows.Count - 1);
+        return (rows, hasMore);
+    }
+
+    public Task<(IReadOnlyList<Review> Items, bool HasMore)> ListProductReviewsAsync(
+        Guid productId, int? rating, string sort, ReviewCursorPosition? position, int limit, bool withMedia, CancellationToken cancellationToken) =>
+        ListReviewsAsync(false, productId, rating, sort, position, limit, withMedia, cancellationToken);
+
+    public Task<(IReadOnlyList<Review> Items, bool HasMore)> ListCompanyReviewsAsync(
+        Guid companyId, int? rating, string sort, ReviewCursorPosition? position, int limit, CancellationToken cancellationToken) =>
+        ListReviewsAsync(true, companyId, rating, sort, position, limit, false, cancellationToken);
 
     public async Task<(IReadOnlyList<Review> Items, int TotalCount)> ListCustomerReviewsAsync(Guid customerUserId, int pageIndex, int pageSize, CancellationToken cancellationToken)
     {

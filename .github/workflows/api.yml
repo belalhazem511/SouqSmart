@@ -115,16 +115,16 @@ jobs:
           executed=$(counter executed)
           passed=$(counter passed)
           failed=$(counter failed)
-          # A TRX report does not carry test traits, so the category is proven by the test
-          # classes: every database test sits in a *.Database.* namespace next to its fixture.
-          database_classes=$(grep -o 'className="[^"]*"' "$report" | grep -c '\.Database\.' || true)
-
-          echo "baseline=$expected total=${total:-0} executed=${executed:-0} passed=${passed:-0} failed=${failed:-0} database-classes=$database_classes"
+          # The count comes from the Category=Database trait (the filter above), never from a
+          # namespace: a moved test keeps its place. A database test that loses its trait drops out
+          # of this run and the exact equality fails; the unit test
+          # DatabaseTestInventoryTests also counts the trait in the assembly against the same file, so
+          # a lost trait or a missing baseline update fails before CI.
+          echo "baseline=$expected total=${total:-0} executed=${executed:-0} passed=${passed:-0} failed=${failed:-0}"
 
           test "${total:-0}" -eq "$expected" || { echo "::error::Expected exactly $expected database tests, the report has ${total:-0}."; exit 1; }
           test "${executed:-0}" -eq "$expected" || { echo "::error::Expected exactly $expected database tests to execute, ${executed:-0} ran."; exit 1; }
           test "${failed:-0}" -eq 0 || { echo "::error::${failed} database tests failed."; exit 1; }
-          test "$database_classes" -eq "${total:-0}" || { echo "::error::$database_classes of ${total:-0} tests come from a *.Database test class; the Database category did not select the expected suite."; exit 1; }
 
       - name: Unit and integration tests
         run: >
