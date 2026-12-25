@@ -98,6 +98,8 @@ public sealed class GovernancePersistenceTests(S11RealPostgresHost host)
         stored.NameEn.Should().Be(seeded.NameEn, "a rejection never edits the live shared fields");
         (await db.ProductReviewRequests.AsNoTracking().SingleAsync(r => r.Id == seeded.ReviewId))
             .Status.Should().Be(ProductReviewRequestStatus.Rejected);
+        (await db.Notifications.AsNoTracking().CountAsync(n => n.Type == "ProductRejected"))
+            .Should().BeGreaterThan(0, "the rejection writes the owner notification");
     }
 
     [Fact]

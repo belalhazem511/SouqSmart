@@ -34,4 +34,9 @@
 # between pages, a hidden row in the middle, catalog products that share one PublishedAt).
 # S11 Part 4 COD end-to-end on real PostgreSQL = 2 (COD checkout to delivery captures once, ledger, invoice,
 # stock and a return; COD cancel before shipping restores stock once and never captures).
-162
+# S11 Part 4 onboarding persistence on real PostgreSQL = 9 (company approve with notification, company reject,
+# brand request create + approve, brand reject, category request create + approve, category reject, import
+# preview + confirm once, vendor submitForReview stores the revision, S1 2FA setup + enable stores the state).
+# S11 Part 4 persistence read-back registry meta test = 1 (every served mutating route has a registry row; every
+# named test exists and runs on real PostgreSQL; 66 routes remain in the frozen gap list).
+172

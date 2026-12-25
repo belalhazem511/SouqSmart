@@ -66,3 +66,122 @@ in-memory host, which is exactly what hid defect 1:
 
 Until each has a real-PostgreSQL test that reads the row back with a fresh `DbContext`, S11 stays
 HARDENED and the S12 prompt carries this list as its first gate.
+
+**Part 4 update:** items 1–7 now each have a real-PostgreSQL read-back test in
+`apps/api/tests/SouqSmart.Tests/S11/Database/OnboardingPersistenceTests.cs` (9 tests) plus the
+notification assertion in `GovernancePersistenceTests`. The structural guard is
+`PersistenceReadbackMetaTests` with the registry `PersistenceReadbackRegistry.cs`.
+
+
+## Part 4 — mutating-route read-back table (mechanical)
+
+Source: the 98 mutating routes (POST, PUT, PATCH, DELETE) extracted from the served route
+table in `s11-route-authorization-sweep.md` (160 routes). `32` have a named real-PostgreSQL
+read-back test; `66` are in the frozen known-gap list of `PersistenceReadbackRegistry.cs`.
+The meta-test `PersistenceReadbackMetaTests.Every_served_mutating_route_has_a_readback_entry_and_every_named_test_exists`
+reads the real `EndpointDataSource` and fails on any served mutating route without a registry row
+or any named test that does not exist or does not run on real PostgreSQL.
+
+Not yet in this table: the handler method and the entity list per route, and the store loading
+method (tracked / AsNoTracking). These are recorded in the tests for the 32 covered routes.
+
+| # | Route | Read-back test | Status |
+|---|---|---|---|
+| 1 | `DELETE api/v1/account/addresses/{id:guid}` | GAP | known gap |
+| 2 | `DELETE api/v1/cart/coupon` | GAP | known gap |
+| 3 | `DELETE api/v1/cart/items/{itemId:guid}` | GAP | known gap |
+| 4 | `DELETE api/v1/wishlist/items/{itemId:guid}` | GAP | known gap |
+| 5 | `PATCH api/v1/account/addresses/{id:guid}` | GAP | known gap |
+| 6 | `PATCH api/v1/account/profile` | GAP | known gap |
+| 7 | `PATCH api/v1/admin/companies/{id:guid}/status` | GAP | known gap |
+| 8 | `PATCH api/v1/cart/items/{itemId:guid}` | GAP | known gap |
+| 9 | `PATCH api/v1/notifications/{id:guid}/read` | GAP | known gap |
+| 10 | `PATCH api/v1/quotations/{id:guid}` | GAP | known gap |
+| 11 | `PATCH api/v1/reviews/{id:guid}` | `S11HttpTests.Reviews_enforce_purchase_eligibility_uniqueness_author_only_and_aggregates` | covered |
+| 12 | `PATCH api/v1/vendor/inventory/{inventoryId:guid}` | GAP | known gap |
+| 13 | `PATCH api/v1/vendor/offers/{offerId:guid}` | GAP | known gap |
+| 14 | `PATCH api/v1/vendor/orders/{id:guid}/status` | `CodOrderTests.Cod_order_is_processed_shipped_and_delivered_then_captured_once_and_can_be_returned` | covered |
+| 15 | `PATCH api/v1/vendor/products/{id:guid}` | `GovernancePersistenceTests.A_vendor_edit_of_a_draft_product_is_stored_in_postgresql` | covered |
+| 16 | `PATCH api/v1/vendor/profile` | GAP | known gap |
+| 17 | `PATCH api/v1/vendor/quotation-offers/{id:guid}` | GAP | known gap |
+| 18 | `PATCH api/v1/vendor/selling-status` | GAP | known gap |
+| 19 | `POST api/v1/account/addresses` | GAP | known gap |
+| 20 | `POST api/v1/account/deactivate` | GAP | known gap |
+| 21 | `POST api/v1/account/switch-role` | GAP | known gap |
+| 22 | `POST api/v1/admin/brand-requests/{id:guid}/approve` | `OnboardingPersistenceTests.Vendor_brand_request_and_admin_approval_persist_the_request_and_the_brand` | covered |
+| 23 | `POST api/v1/admin/brand-requests/{id:guid}/reject` | `OnboardingPersistenceTests.Admin_brand_request_rejection_is_stored_and_creates_no_brand` | covered |
+| 24 | `POST api/v1/admin/category-requests/{id:guid}/approve` | `OnboardingPersistenceTests.Vendor_category_request_and_admin_approval_persist_the_request_and_the_category` | covered |
+| 25 | `POST api/v1/admin/category-requests/{id:guid}/reject` | `OnboardingPersistenceTests.Admin_category_request_rejection_is_stored_and_creates_no_category` | covered |
+| 26 | `POST api/v1/admin/companies` | GAP | known gap |
+| 27 | `POST api/v1/admin/companies/{id:guid}/approve` | `OnboardingPersistenceTests.Admin_company_approval_is_stored_with_the_notification` | covered |
+| 28 | `POST api/v1/admin/companies/{id:guid}/reject` | `OnboardingPersistenceTests.Admin_company_rejection_is_stored_and_the_company_is_not_approved` | covered |
+| 29 | `POST api/v1/admin/installations/{id:guid}/assign` | GAP | known gap |
+| 30 | `POST api/v1/admin/payments/{id:guid}/confirm` | GAP | known gap |
+| 31 | `POST api/v1/admin/products/{id:guid}/approve` | `GovernancePersistenceTests.Admin_approval_publishes_the_product_in_postgresql_not_only_in_the_response` | covered |
+| 32 | `POST api/v1/admin/products/{id:guid}/reject` | `GovernancePersistenceTests.Admin_rejection_changes_the_review_only_and_leaves_the_product_unchanged` | covered |
+| 33 | `POST api/v1/admin/quotations/{id:guid}/assign` | GAP | known gap |
+| 34 | `POST api/v1/admin/returns/{id:guid}/approve` | `S11HttpTests.Return_routes_enforce_roles_ownership_and_response_equals_database` | covered |
+| 35 | `POST api/v1/admin/returns/{id:guid}/inspect` | `S11HttpTests.Return_routes_enforce_roles_ownership_and_response_equals_database` | covered |
+| 36 | `POST api/v1/admin/returns/{id:guid}/receive` | `S11HttpTests.Return_routes_enforce_roles_ownership_and_response_equals_database` | covered |
+| 37 | `POST api/v1/admin/returns/{id:guid}/reject` | `S11HttpTests.Return_routes_enforce_roles_ownership_and_response_equals_database` | covered |
+| 38 | `POST api/v1/admin/settlements` | GAP | known gap |
+| 39 | `POST api/v1/auth/2fa/enable` | `OnboardingPersistenceTests.Two_factor_enrolment_is_stored_and_the_setup_sessions_are_revoked` | covered |
+| 40 | `POST api/v1/auth/2fa/setup` | `OnboardingPersistenceTests.Two_factor_enrolment_is_stored_and_the_setup_sessions_are_revoked` | covered |
+| 41 | `POST api/v1/auth/forgot-password` | GAP | known gap |
+| 42 | `POST api/v1/auth/google` | GAP | known gap |
+| 43 | `POST api/v1/auth/login` | GAP | known gap |
+| 44 | `POST api/v1/auth/logout` | GAP | known gap |
+| 45 | `POST api/v1/auth/recover-2fa` | GAP | known gap |
+| 46 | `POST api/v1/auth/register` | GAP | known gap |
+| 47 | `POST api/v1/auth/resend-code` | GAP | known gap |
+| 48 | `POST api/v1/auth/reset-password` | GAP | known gap |
+| 49 | `POST api/v1/auth/verify-2fa` | GAP | known gap |
+| 50 | `POST api/v1/auth/verify-email` | GAP | known gap |
+| 51 | `POST api/v1/cart/apply-coupon` | GAP | known gap |
+| 52 | `POST api/v1/cart/items` | `CodOrderTests.Cod_order_is_processed_shipped_and_delivered_then_captured_once_and_can_be_returned` | covered |
+| 53 | `POST api/v1/cart/merge` | GAP | known gap |
+| 54 | `POST api/v1/checkout/confirm` | `CodOrderTests.Cod_order_is_processed_shipped_and_delivered_then_captured_once_and_can_be_returned` | covered |
+| 55 | `POST api/v1/checkout/shipping-options` | GAP | known gap |
+| 56 | `POST api/v1/checkout/validate` | GAP | known gap |
+| 57 | `POST api/v1/compatibility/check` | GAP | known gap |
+| 58 | `POST api/v1/consultations` | GAP | known gap |
+| 59 | `POST api/v1/conversations` | `S11HttpTests.Support_tickets_and_conversations_enforce_access_visibility_idempotency_and_read_counters` | covered |
+| 60 | `POST api/v1/conversations/{id:guid}/messages` | `S11HttpTests.Support_tickets_and_conversations_enforce_access_visibility_idempotency_and_read_counters` | covered |
+| 61 | `POST api/v1/conversations/{id:guid}/read` | `S11HttpTests.Support_tickets_and_conversations_enforce_access_visibility_idempotency_and_read_counters` | covered |
+| 62 | `POST api/v1/files/uploads` | GAP | known gap |
+| 63 | `POST api/v1/files/uploads/{id:guid}/complete` | GAP | known gap |
+| 64 | `POST api/v1/installations` | GAP | known gap |
+| 65 | `POST api/v1/installations/{id:guid}/confirm` | GAP | known gap |
+| 66 | `POST api/v1/installations/{id:guid}/reschedule` | GAP | known gap |
+| 67 | `POST api/v1/orders/{id:guid}/cancel` | `CodOrderTests.Cod_order_cancelled_before_shipping_restores_stock_once_and_never_captures_payment` | covered |
+| 68 | `POST api/v1/payments` | GAP | known gap |
+| 69 | `POST api/v1/payments/{id:guid}/retry` | GAP | known gap |
+| 70 | `POST api/v1/payments/{id:guid}/transfer-proof` | GAP | known gap |
+| 71 | `POST api/v1/products/{productId:guid}/stock-alerts` | GAP | known gap |
+| 72 | `POST api/v1/products/compare` | GAP | known gap |
+| 73 | `POST api/v1/provider/installations/{id:guid}/complete` | GAP | known gap |
+| 74 | `POST api/v1/provider/installations/{id:guid}/fail` | GAP | known gap |
+| 75 | `POST api/v1/provider/installations/{id:guid}/start` | GAP | known gap |
+| 76 | `POST api/v1/quotations` | GAP | known gap |
+| 77 | `POST api/v1/quotations/{id:guid}/accept-offer` | GAP | known gap |
+| 78 | `POST api/v1/quotations/{id:guid}/cancel` | GAP | known gap |
+| 79 | `POST api/v1/quotations/{id:guid}/compare` | GAP | known gap |
+| 80 | `POST api/v1/quotations/{id:guid}/submit` | GAP | known gap |
+| 81 | `POST api/v1/returns` | `S11HttpTests.Return_routes_enforce_roles_ownership_and_response_equals_database` | covered |
+| 82 | `POST api/v1/returns/{id:guid}/cancel` | `S11HttpTests.Return_routes_enforce_roles_ownership_and_response_equals_database` | covered |
+| 83 | `POST api/v1/returns/{id:guid}/ship` | `S11HttpTests.Return_routes_enforce_roles_ownership_and_response_equals_database` | covered |
+| 84 | `POST api/v1/reviews` | `S11HttpTests.Reviews_enforce_purchase_eligibility_uniqueness_author_only_and_aggregates` | covered |
+| 85 | `POST api/v1/support/tickets` | `S11HttpTests.Support_tickets_and_conversations_enforce_access_visibility_idempotency_and_read_counters` | covered |
+| 86 | `POST api/v1/vendor/application` | GAP | known gap |
+| 87 | `POST api/v1/vendor/application/reopen` | GAP | known gap |
+| 88 | `POST api/v1/vendor/brand-requests` | `OnboardingPersistenceTests.Vendor_brand_request_and_admin_approval_persist_the_request_and_the_brand` | covered |
+| 89 | `POST api/v1/vendor/category-requests` | `OnboardingPersistenceTests.Vendor_category_request_and_admin_approval_persist_the_request_and_the_category` | covered |
+| 90 | `POST api/v1/vendor/documents` | GAP | known gap |
+| 91 | `POST api/v1/vendor/offers/{offerId:guid}/archive` | GAP | known gap |
+| 92 | `POST api/v1/vendor/products` | GAP | known gap |
+| 93 | `POST api/v1/vendor/products/{productId:guid}/offers` | GAP | known gap |
+| 94 | `POST api/v1/vendor/products/import/confirm` | `OnboardingPersistenceTests.Import_preview_persists_the_job_and_confirm_persists_the_products_once` | covered |
+| 95 | `POST api/v1/vendor/products/import/preview` | `OnboardingPersistenceTests.Import_preview_persists_the_job_and_confirm_persists_the_products_once` | covered |
+| 96 | `POST api/v1/vendor/quotation-offers` | GAP | known gap |
+| 97 | `POST api/v1/webhooks/payments/{provider}` | GAP | known gap |
+| 98 | `POST api/v1/wishlist/items` | GAP | known gap |
