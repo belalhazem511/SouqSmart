@@ -19,6 +19,22 @@ public sealed class RateLimitAccountTests
     private const string Password = "correct horse battery";
 
     [Fact]
+    public void A_paused_runner_cannot_refill_a_bucket_inside_a_test()
+    {
+        var production = SouqSmart.API.Security.RateLimiting.AuthRateLimiting.Bucket(true,
+            new SouqSmart.API.Security.RateLimiting.BucketLimits());
+
+        production.ReplenishmentPeriod.Should().Be(TimeSpan.FromMinutes(1), "production keeps the per-minute rate");
+
+        var held = SouqSmart.API.Security.RateLimiting.AuthRateLimiting.Bucket(true,
+            new SouqSmart.API.Security.RateLimiting.BucketLimits { Burst = 2, TokensPerMinute = 2, ReplenishmentSeconds = 86400 });
+
+        held.ReplenishmentPeriod.Should().Be(TimeSpan.FromDays(1),
+            "the test hosts hold the bucket window open, so an OS pause of 53 minutes cannot refill a tight bucket");
+        held.TokenLimit.Should().Be(2);
+    }
+
+    [Fact]
     public async Task Requests_within_the_limit_get_the_normal_answer()
     {
         await using var host = new AccountLimitHost();
@@ -204,6 +220,7 @@ public sealed class RateLimitAccountTests
                 {
                     ["RateLimits:Ip:Burst"] = "100000",
                     ["RateLimits:Account:Burst"] = "2",
+                    ["RateLimits:Account:ReplenishmentSeconds"] = "86400",
                     ["RateLimits:Account:TokensPerMinute"] = "2",
                 }));
         }
@@ -297,6 +314,7 @@ public sealed class RateLimitAddressTests
                 new Dictionary<string, string?>
                 {
                     ["RateLimits:Ip:Burst"] = "2",
+                    ["RateLimits:Ip:ReplenishmentSeconds"] = "86400",
                     ["RateLimits:Ip:TokensPerMinute"] = "2",
                     ["RateLimits:Account:Burst"] = "100000",
                 }));
@@ -342,6 +360,7 @@ public sealed class RateLimitForwardedHeaderTests
                 new Dictionary<string, string?>
                 {
                     ["RateLimits:Ip:Burst"] = "2",
+                    ["RateLimits:Ip:ReplenishmentSeconds"] = "86400",
                     ["RateLimits:Ip:TokensPerMinute"] = "2",
                     ["RateLimits:Account:Burst"] = "100000",
                     ["RateLimits:TrustForwardedFor"] = "true",

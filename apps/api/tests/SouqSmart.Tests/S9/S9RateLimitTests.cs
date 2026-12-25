@@ -15,12 +15,16 @@ public sealed class S9RateLimitHost : S9TestHost
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["RateLimits:QuotationCreate:Burst"] = "1",
+            ["RateLimits:QuotationCreate:ReplenishmentSeconds"] = "86400",
             ["RateLimits:QuotationCreate:TokensPerMinute"] = "1",
             ["RateLimits:QuotationOfferWrite:Burst"] = "1",
+            ["RateLimits:QuotationOfferWrite:ReplenishmentSeconds"] = "86400",
             ["RateLimits:QuotationOfferWrite:TokensPerMinute"] = "1",
             ["RateLimits:QuotationAccept:Burst"] = "1",
+            ["RateLimits:QuotationAccept:ReplenishmentSeconds"] = "86400",
             ["RateLimits:QuotationAccept:TokensPerMinute"] = "1",
             ["RateLimits:QuotationPdf:Burst"] = "1",
+            ["RateLimits:QuotationPdf:ReplenishmentSeconds"] = "86400",
             ["RateLimits:QuotationPdf:TokensPerMinute"] = "1",
         }));
     }

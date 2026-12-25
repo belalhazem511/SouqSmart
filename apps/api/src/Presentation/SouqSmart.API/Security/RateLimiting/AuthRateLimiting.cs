@@ -24,6 +24,12 @@ public sealed class BucketLimits
     public int TokensPerMinute { get; set; } = 5;
 
     public int Burst { get; set; } = 10;
+
+    /// <summary>
+    /// How long one replenishment step takes. The production value is one minute (the per-minute rate).
+    /// A test host sets it to a day so a paused or slow runner cannot refill a bucket between requests.
+    /// </summary>
+    public int ReplenishmentSeconds { get; set; } = 60;
 }
 
 public sealed class RateLimitOptions
@@ -114,11 +120,11 @@ public static class AuthRateLimiting
 {
     private const int DisabledPermitLimit = 1_000_000;
 
-    internal static TokenBucketRateLimiterOptions Bucket(bool enabled, BucketLimits buckets) => new()
+    public static TokenBucketRateLimiterOptions Bucket(bool enabled, BucketLimits buckets) => new()
     {
         TokenLimit = enabled ? buckets.Burst : DisabledPermitLimit,
         TokensPerPeriod = enabled ? Math.Max(1, buckets.TokensPerMinute) : DisabledPermitLimit,
-        ReplenishmentPeriod = TimeSpan.FromMinutes(1),
+        ReplenishmentPeriod = TimeSpan.FromSeconds(Math.Max(1, buckets.ReplenishmentSeconds)),
         QueueLimit = 0,
         AutoReplenishment = true,
     };

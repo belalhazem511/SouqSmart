@@ -68,3 +68,36 @@ Mutation proofs: M29 (COD rule reverted) -> `CodOrderTests` FAIL, restored PASS.
 `POST api/v1/auth/2fa/setup` removed) -> meta-test FAIL, restored PASS. See
 `docs/handoff/s11-mutation-proofs.md`.
 
+
+## D. Soak run 4 and wall-clock dependence
+
+Evidence for run 4: **cannot be shown**. The trx file and the per-run logs of part 3 were deleted in the
+part 3 cleanup; no copy exists in the repository. The only record is the part 3 progress log
+(`phase-6-s11-hardening3-progress.md` lines 144-147): the failing test name was
+`Exceeding_the_limit_returns_429_with_the_envelope_and_retry_after` (53 m 38 s in one test), 6 S1
+in-memory tests failed and the next run was green. The six names and messages cannot be displayed.
+
+Every real wall-clock dependency found:
+
+| Where | Dependency | Change |
+|---|---|---|
+| `SessionAuthenticationHandler` | `DateTimeOffset.UtcNow` for session activity | **Defect fixed**: injects `IClock` (production `SystemClock`, tests `TestClock`). Failing test first: `AuthenticationFlowTests.Session_expiry_follows_the_injected_clock_not_the_wall_clock` returned 200 after the clock moved 31 days; now 401. |
+| Auth and public token buckets (`AuthRateLimiting.Bucket`) | 1 minute replenishment on the real clock | `BucketLimits.ReplenishmentSeconds` (default 60, production unchanged). Every test host that lowers a bucket sets `ReplenishmentSeconds = 86400`, so a paused runner cannot refill a tight bucket. Guard test `RateLimitAccountTests.A_paused_runner_cannot_refill_a_bucket_inside_a_test`. |
+| `TestClock` (S1/S2 hosts), `IClock` users: verification codes, recovery codes, 2FA challenges, tokens | already `IClock`, only advances when a test asks | none |
+| `AuthCookies` cookie `Expires` (30 days) | `DateTimeOffset.UtcNow` | cookie attribute only; the server decides from the session row and `IClock`; no test depends on it |
+| `FileAssets` upload complete timestamp, `Orders` factory default `CreatedAt`, `UpdateProfile` birth-date rule | `DateTimeOffset.UtcNow` | not used by a window assertion in any test |
+| Hosted services `Task.Delay` loops (expiry workers, idempotency cleanup) | real timer | tests drive the worker methods directly with a fixed clock; no test waits on the loop |
+| S10 HTTP tests `DateOnly.FromDateTime(DateTime.UtcNow.AddDays(2/3))` | window date 2-3 days ahead | a pause cannot cross a 2-day margin; left as is |
+| `S1` primitive tests | `DateTimeOffset.UtcNow` as a value passed in | deterministic (no clock read inside the code under test) |
+
+No retry, skip or longer sleep was added. Tests: S1 + all RateLimit filters 120/120 green.
+
+## C. Cash on delivery
+
+Commit `aa70a61`. `VendorOrder.CanTransitionTo(target, cashOnDelivery = false)` permits
+`PendingPayment -> Processing` only when the stored payment method is COD. Before the fix the vendor
+could not start fulfilment while the payment was pending, so a COD order was impossible.
+`CodOrderTests`: checkout to Processing, Shipped, Delivered captures once (payment Paid, one Sale
+ledger row, one invoice, stock 4 -> 0, parent Delivered, return opened); cancel before shipping
+restores stock once and never captures. Status machine reference: `docs/backend/01-status-machines.md`
+line 60 plus the new documented exception row.

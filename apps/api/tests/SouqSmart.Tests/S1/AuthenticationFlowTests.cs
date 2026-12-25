@@ -345,6 +345,29 @@ public sealed class AuthenticationFlowTests : IClassFixture<S1TestHost>
         (await client.GetAsync("/api/v1/auth/me")).StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
+    [Fact]
+    public async Task Session_expiry_follows_the_injected_clock_not_the_wall_clock()
+    {
+        var email = await RegisterAsync("clock.expiry@example.com");
+        await VerifyAsync(email);
+
+        var client = _host.CreateBrowser();
+        (await LoginAsync(client, email)).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await client.GetAsync("/api/v1/auth/me")).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        _host.Clock.Advance(TimeSpan.FromDays(31));
+
+        try
+        {
+            (await client.GetAsync("/api/v1/auth/me")).StatusCode.Should().Be(HttpStatusCode.Unauthorized,
+                "the session handler must read the injected clock, so a paused or slow runner cannot keep a session alive past its lifetime");
+        }
+        finally
+        {
+            _host.Clock.Advance(TimeSpan.FromDays(-31));
+        }
+    }
+
     private async Task<string> RegisterAsync(string email)
     {
         var response = await S1TestHost.PostAsJsonAsync(_host.CreateBrowser(), "/api/v1/auth/register", new

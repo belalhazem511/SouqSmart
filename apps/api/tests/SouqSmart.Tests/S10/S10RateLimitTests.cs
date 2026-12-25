@@ -15,14 +15,19 @@ public sealed class S10RateLimitHost : S10TestHost
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["RateLimits:InstallationCreate:Burst"] = "1",
+            ["RateLimits:InstallationCreate:ReplenishmentSeconds"] = "86400",
             ["RateLimits:InstallationCreate:TokensPerMinute"] = "1",
             ["RateLimits:InstallationWrite:Burst"] = "1",
+            ["RateLimits:InstallationWrite:ReplenishmentSeconds"] = "86400",
             ["RateLimits:InstallationWrite:TokensPerMinute"] = "1",
             ["RateLimits:ConsultationCreate:Burst"] = "1",
+            ["RateLimits:ConsultationCreate:ReplenishmentSeconds"] = "86400",
             ["RateLimits:ConsultationCreate:TokensPerMinute"] = "1",
             ["RateLimits:ConsultationWrite:Burst"] = "1",
+            ["RateLimits:ConsultationWrite:ReplenishmentSeconds"] = "86400",
             ["RateLimits:ConsultationWrite:TokensPerMinute"] = "1",
             ["RateLimits:Writes:Burst"] = "1",
+            ["RateLimits:Writes:ReplenishmentSeconds"] = "86400",
             ["RateLimits:Writes:TokensPerMinute"] = "1",
         }));
     }

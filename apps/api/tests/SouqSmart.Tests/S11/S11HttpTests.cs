@@ -545,6 +545,7 @@ public sealed class S11HttpTests
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["RateLimits:SupportTicketCreate:Burst"] = "1",
+                ["RateLimits:SupportTicketCreate:ReplenishmentSeconds"] = "86400",
                 ["RateLimits:SupportTicketCreate:TokensPerMinute"] = "1",
             }));
         }))
@@ -563,6 +564,7 @@ public sealed class S11HttpTests
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["RateLimits:MessageWrite:Burst"] = "1",
+                ["RateLimits:MessageWrite:ReplenishmentSeconds"] = "86400",
                 ["RateLimits:MessageWrite:TokensPerMinute"] = "1",
             }));
         }))
@@ -583,6 +585,7 @@ public sealed class S11HttpTests
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["RateLimits:InstallationCreate:Burst"] = "1",
+                ["RateLimits:InstallationCreate:ReplenishmentSeconds"] = "86400",
                 ["RateLimits:InstallationCreate:TokensPerMinute"] = "1",
             }));
         }))
@@ -601,6 +604,7 @@ public sealed class S11HttpTests
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["RateLimits:InstallationWrite:Burst"] = "1",
+                ["RateLimits:InstallationWrite:ReplenishmentSeconds"] = "86400",
                 ["RateLimits:InstallationWrite:TokensPerMinute"] = "1",
             }));
         }))
