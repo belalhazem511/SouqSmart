@@ -121,6 +121,15 @@ public sealed class S11RealPostgresHost : WebApplicationFactory<Program>, IAsync
             ["RateLimits:InstallationWrite:Burst"] = "100000",
             ["RateLimits:SupportTicketCreate:Burst"] = "100000",
             ["RateLimits:MessageWrite:Burst"] = "100000",
+            ["RateLimits:CartWrite:Burst"] = "100000",
+            ["RateLimits:CouponApply:Burst"] = "100000",
+            ["RateLimits:Checkout:Burst"] = "100000",
+            ["RateLimits:PaymentWrite:Burst"] = "100000",
+            ["RateLimits:Webhook:Burst"] = "100000",
+            // Test-only webhook secret: the real HMAC verifier runs against this constant.
+            ["Payments:Webhook:Secret"] = "s11-webhook-secret",
+            ["Payments:Webhook:Providers:0"] = "test",
+            ["Payments:Webhook:ToleranceSeconds"] = "300",
         }));
 
         // Pin the DbContext to this test database explicitly. Other test hosts set the process

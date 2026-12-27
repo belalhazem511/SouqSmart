@@ -10,15 +10,12 @@ namespace SouqSmart.Tests.S11;
 internal static class PersistenceReadbackFrozenGaps
 {
     /// <summary>The frozen maximum number of gaps. It never increases.</summary>
-    public const int Maximum = 50;
+    public const int Maximum = 37;
 
     public static readonly IReadOnlySet<string> Keys = new HashSet<string>(StringComparer.Ordinal)
     {
-        "DELETE api/v1/cart/coupon",
-        "DELETE api/v1/cart/items/{itemId:guid}",
         "DELETE api/v1/wishlist/items/{itemId:guid}",
         "PATCH api/v1/admin/companies/{id:guid}/status",
-        "PATCH api/v1/cart/items/{itemId:guid}",
         "PATCH api/v1/notifications/{id:guid}/read",
         "PATCH api/v1/quotations/{id:guid}",
         "PATCH api/v1/vendor/inventory/{inventoryId:guid}",
@@ -28,13 +25,7 @@ internal static class PersistenceReadbackFrozenGaps
         "PATCH api/v1/vendor/selling-status",
         "POST api/v1/admin/companies",
         "POST api/v1/admin/installations/{id:guid}/assign",
-        "POST api/v1/admin/payments/{id:guid}/confirm",
         "POST api/v1/admin/quotations/{id:guid}/assign",
-        "POST api/v1/admin/settlements",
-        "POST api/v1/cart/apply-coupon",
-        "POST api/v1/cart/merge",
-        "POST api/v1/checkout/shipping-options",
-        "POST api/v1/checkout/validate",
         "POST api/v1/compatibility/check",
         "POST api/v1/consultations",
         "POST api/v1/files/uploads",
@@ -42,9 +33,6 @@ internal static class PersistenceReadbackFrozenGaps
         "POST api/v1/installations",
         "POST api/v1/installations/{id:guid}/confirm",
         "POST api/v1/installations/{id:guid}/reschedule",
-        "POST api/v1/payments",
-        "POST api/v1/payments/{id:guid}/retry",
-        "POST api/v1/payments/{id:guid}/transfer-proof",
         "POST api/v1/products/{productId:guid}/stock-alerts",
         "POST api/v1/products/compare",
         "POST api/v1/provider/installations/{id:guid}/complete",
@@ -62,7 +50,6 @@ internal static class PersistenceReadbackFrozenGaps
         "POST api/v1/vendor/products",
         "POST api/v1/vendor/products/{productId:guid}/offers",
         "POST api/v1/vendor/quotation-offers",
-        "POST api/v1/webhooks/payments/{provider}",
         "POST api/v1/wishlist/items",
     };
 }

@@ -18,8 +18,13 @@ public sealed class TotpService : ITotpService
     public string GenerateSecret() =>
         Base32Encode(RandomNumberGenerator.GetBytes(20));
 
-    public bool Verify(string base32Secret, string code, DateTimeOffset utcNow)
+    public bool Verify(string base32Secret, string code, DateTimeOffset utcNow) =>
+        TryVerify(base32Secret, code, utcNow, out _);
+
+    public bool TryVerify(string base32Secret, string code, DateTimeOffset utcNow, out long matchedStep)
     {
+        matchedStep = 0;
+
         if (string.IsNullOrWhiteSpace(base32Secret) || code.Length != Digits)
         {
             return false;
@@ -42,6 +47,7 @@ public sealed class TotpService : ITotpService
                 Encoding.ASCII.GetBytes(candidate),
                 Encoding.ASCII.GetBytes(code)))
             {
+                matchedStep = counter + offset;
                 return true;
             }
         }

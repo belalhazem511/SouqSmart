@@ -56,7 +56,7 @@ public sealed class VerifyTwoFactorHandler(
         }
 
         if (user.TwoFactorSecretEncrypted is null
-            || !totp.Verify(protector.Unprotect(user.TwoFactorSecretEncrypted), request.Code, now))
+            || !totp.TryVerify(protector.Unprotect(user.TwoFactorSecretEncrypted), request.Code, now, out var step))
         {
             challenge.RegisterFailedAttempt(now);
             await store.SaveChangesAsync(cancellationToken);
@@ -64,9 +64,9 @@ public sealed class VerifyTwoFactorHandler(
         }
 
         // A TOTP code is accepted once per time step, so a second login with the same code
-        // inside its 30-second window fails instead of minting another session.
-        var step = now.ToUnixTimeSeconds() / 30;
-
+        // inside its 30-second window fails instead of minting another session. The consumed
+        // step is the step of the MATCHED code, not the clock step: with the clock step, a code
+        // used just before a boundary was accepted again just after it (found by the part 5 soak).
         if (!user.TryConsumeTwoFactorStep(step, now))
         {
             challenge.RegisterFailedAttempt(now);

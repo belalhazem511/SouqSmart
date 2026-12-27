@@ -76,8 +76,9 @@ notification assertion in `GovernancePersistenceTests`. The structural guard is
 ## Part 4 — mutating-route read-back table (mechanical)
 
 Source: the 98 mutating routes (POST, PUT, PATCH, DELETE) extracted from the served route
-table in `s11-route-authorization-sweep.md` (160 routes). `42` have a named real-PostgreSQL
-read-back test; `50` are in the frozen known-gap list of `PersistenceReadbackRegistry.cs`.
+table in `s11-route-authorization-sweep.md` (160 routes). `61` have a named real-PostgreSQL
+read-back test; `37` are in the frozen known-gap list of `PersistenceReadbackRegistry.cs`
+(part 5 closed the 16 auth/account rows and the 13 money rows).
 The meta-test `PersistenceReadbackMetaTests.Every_served_mutating_route_has_a_readback_entry_and_every_named_test_exists`
 reads the real `EndpointDataSource` and fails on any served mutating route without a registry row
 or any named test that does not exist or does not run on real PostgreSQL.
@@ -88,13 +89,13 @@ method (tracked / AsNoTracking). These are recorded in the tests for the 42 cove
 | # | Route | Read-back test | Status |
 |---|---|---|---|
 | 1 | `DELETE api/v1/account/addresses/{id:guid}` | `AccountPersistenceTests.Addresses_create_update_default_archive_and_refusals_are_stored` | covered (part 5) |
-| 2 | `DELETE api/v1/cart/coupon` | GAP | known gap |
-| 3 | `DELETE api/v1/cart/items/{itemId:guid}` | GAP | known gap |
+| 2 | `DELETE api/v1/cart/coupon` | `MoneyPersistenceTests.Cart_coupon_is_applied_replaced_refused_and_removed_in_postgresql` | covered (part 5) |
+| 3 | `DELETE api/v1/cart/items/{itemId:guid}` | `MoneyPersistenceTests.Cart_lines_can_be_updated_removed_and_refusals_leave_the_rows_unchanged` | covered (part 5) |
 | 4 | `DELETE api/v1/wishlist/items/{itemId:guid}` | GAP | known gap |
 | 5 | `PATCH api/v1/account/addresses/{id:guid}` | `AccountPersistenceTests.Addresses_create_update_default_archive_and_refusals_are_stored` | covered (part 5) |
 | 6 | `PATCH api/v1/account/profile` | `AccountPersistenceTests.Profile_patch_is_stored_and_an_invalid_patch_changes_nothing` | covered (part 5) |
 | 7 | `PATCH api/v1/admin/companies/{id:guid}/status` | GAP | known gap |
-| 8 | `PATCH api/v1/cart/items/{itemId:guid}` | GAP | known gap |
+| 8 | `PATCH api/v1/cart/items/{itemId:guid}` | `MoneyPersistenceTests.Cart_lines_can_be_updated_removed_and_refusals_leave_the_rows_unchanged` | covered (part 5) |
 | 9 | `PATCH api/v1/notifications/{id:guid}/read` | GAP | known gap |
 | 10 | `PATCH api/v1/quotations/{id:guid}` | GAP | known gap |
 | 11 | `PATCH api/v1/reviews/{id:guid}` | `S11HttpTests.Reviews_enforce_purchase_eligibility_uniqueness_author_only_and_aggregates` | covered |
@@ -116,7 +117,7 @@ method (tracked / AsNoTracking). These are recorded in the tests for the 42 cove
 | 27 | `POST api/v1/admin/companies/{id:guid}/approve` | `OnboardingPersistenceTests.Admin_company_approval_is_stored_with_the_notification` | covered |
 | 28 | `POST api/v1/admin/companies/{id:guid}/reject` | `OnboardingPersistenceTests.Admin_company_rejection_is_stored_and_the_company_is_not_approved` | covered |
 | 29 | `POST api/v1/admin/installations/{id:guid}/assign` | GAP | known gap |
-| 30 | `POST api/v1/admin/payments/{id:guid}/confirm` | GAP | known gap |
+| 30 | `POST api/v1/admin/payments/{id:guid}/confirm` | `MoneyPersistenceTests.Bank_transfer_confirmation_captures_once_and_writes_payment_order_ledger_invoice_and_audit` | covered (part 5) |
 | 31 | `POST api/v1/admin/products/{id:guid}/approve` | `GovernancePersistenceTests.Admin_approval_publishes_the_product_in_postgresql_not_only_in_the_response` | covered |
 | 32 | `POST api/v1/admin/products/{id:guid}/reject` | `GovernancePersistenceTests.Admin_rejection_changes_the_review_only_and_leaves_the_product_unchanged` | covered |
 | 33 | `POST api/v1/admin/quotations/{id:guid}/assign` | GAP | known gap |
@@ -124,7 +125,7 @@ method (tracked / AsNoTracking). These are recorded in the tests for the 42 cove
 | 35 | `POST api/v1/admin/returns/{id:guid}/inspect` | `S11HttpTests.Return_routes_enforce_roles_ownership_and_response_equals_database` | covered |
 | 36 | `POST api/v1/admin/returns/{id:guid}/receive` | `S11HttpTests.Return_routes_enforce_roles_ownership_and_response_equals_database` | covered |
 | 37 | `POST api/v1/admin/returns/{id:guid}/reject` | `S11HttpTests.Return_routes_enforce_roles_ownership_and_response_equals_database` | covered |
-| 38 | `POST api/v1/admin/settlements` | GAP | known gap |
+| 38 | `POST api/v1/admin/settlements` | `MoneyPersistenceTests.Settlement_draft_stores_the_ledger_totals_and_a_second_period_is_refused` | covered (part 5) |
 | 39 | `POST api/v1/auth/2fa/enable` | `OnboardingPersistenceTests.Two_factor_enrolment_is_stored_and_the_setup_sessions_are_revoked` | covered |
 | 40 | `POST api/v1/auth/2fa/setup` | `OnboardingPersistenceTests.Two_factor_enrolment_is_stored_and_the_setup_sessions_are_revoked` | covered |
 | 41 | `POST api/v1/auth/forgot-password` | `AuthPersistenceTests.Forgot_and_reset_password_replace_the_hash_and_revoke_all_sessions` | covered (part 5) |
@@ -137,12 +138,12 @@ method (tracked / AsNoTracking). These are recorded in the tests for the 42 cove
 | 48 | `POST api/v1/auth/reset-password` | `AuthPersistenceTests.Forgot_and_reset_password_replace_the_hash_and_revoke_all_sessions` | covered (part 5) |
 | 49 | `POST api/v1/auth/verify-2fa` | `AuthPersistenceTests.Two_factor_login_accepts_one_totp_code_once_and_rejects_a_replay` | covered (part 5) |
 | 50 | `POST api/v1/auth/verify-email` | `AuthPersistenceTests.Verify_email_marks_the_account_consumes_the_token_and_creates_a_session` | covered (part 5) |
-| 51 | `POST api/v1/cart/apply-coupon` | GAP | known gap |
+| 51 | `POST api/v1/cart/apply-coupon` | `MoneyPersistenceTests.Cart_coupon_is_applied_replaced_refused_and_removed_in_postgresql` | covered (part 5) |
 | 52 | `POST api/v1/cart/items` | `CodOrderTests.Cod_order_is_processed_shipped_and_delivered_then_captured_once_and_can_be_returned` | covered |
-| 53 | `POST api/v1/cart/merge` | GAP | known gap |
+| 53 | `POST api/v1/cart/merge` | `MoneyPersistenceTests.Cart_merge_moves_guest_lines_once_and_marks_the_guest_cart_converted` | covered (part 5) |
 | 54 | `POST api/v1/checkout/confirm` | `CodOrderTests.Cod_order_is_processed_shipped_and_delivered_then_captured_once_and_can_be_returned` | covered |
-| 55 | `POST api/v1/checkout/shipping-options` | GAP | known gap |
-| 56 | `POST api/v1/checkout/validate` | GAP | known gap |
+| 55 | `POST api/v1/checkout/shipping-options` | `MoneyPersistenceTests.Checkout_validation_and_shipping_options_answer_without_writing_any_row` | covered (part 5) |
+| 56 | `POST api/v1/checkout/validate` | `MoneyPersistenceTests.Checkout_validation_and_shipping_options_answer_without_writing_any_row` | covered (part 5) |
 | 57 | `POST api/v1/compatibility/check` | GAP | known gap |
 | 58 | `POST api/v1/consultations` | GAP | known gap |
 | 59 | `POST api/v1/conversations` | `S11HttpTests.Support_tickets_and_conversations_enforce_access_visibility_idempotency_and_read_counters` | covered |
@@ -154,9 +155,9 @@ method (tracked / AsNoTracking). These are recorded in the tests for the 42 cove
 | 65 | `POST api/v1/installations/{id:guid}/confirm` | GAP | known gap |
 | 66 | `POST api/v1/installations/{id:guid}/reschedule` | GAP | known gap |
 | 67 | `POST api/v1/orders/{id:guid}/cancel` | `CodOrderTests.Cod_order_cancelled_before_shipping_restores_stock_once_and_never_captures_payment` | covered |
-| 68 | `POST api/v1/payments` | GAP | known gap |
-| 69 | `POST api/v1/payments/{id:guid}/retry` | GAP | known gap |
-| 70 | `POST api/v1/payments/{id:guid}/transfer-proof` | GAP | known gap |
+| 68 | `POST api/v1/payments` | `MoneyPersistenceTests.Payment_initiation_creates_one_attempt_and_replays_the_same_key` | covered (part 5) |
+| 69 | `POST api/v1/payments/{id:guid}/retry` | `MoneyPersistenceTests.Payment_retry_creates_one_new_attempt_and_refuses_a_pending_one` | covered (part 5) |
+| 70 | `POST api/v1/payments/{id:guid}/transfer-proof` | `MoneyPersistenceTests.Transfer_proof_is_stored_with_its_audit_row_and_refusals_write_nothing` | covered (part 5) |
 | 71 | `POST api/v1/products/{productId:guid}/stock-alerts` | GAP | known gap |
 | 72 | `POST api/v1/products/compare` | GAP | known gap |
 | 73 | `POST api/v1/provider/installations/{id:guid}/complete` | GAP | known gap |
@@ -183,7 +184,7 @@ method (tracked / AsNoTracking). These are recorded in the tests for the 42 cove
 | 94 | `POST api/v1/vendor/products/import/confirm` | `OnboardingPersistenceTests.Import_preview_persists_the_job_and_confirm_persists_the_products_once` | covered |
 | 95 | `POST api/v1/vendor/products/import/preview` | `OnboardingPersistenceTests.Import_preview_persists_the_job_and_confirm_persists_the_products_once` | covered |
 | 96 | `POST api/v1/vendor/quotation-offers` | GAP | known gap |
-| 97 | `POST api/v1/webhooks/payments/{provider}` | GAP | known gap |
+| 97 | `POST api/v1/webhooks/payments/{provider}` | `MoneyPersistenceTests.Payment_webhook_capture_applies_once_and_stores_provider_ledger_and_invoice` | covered (part 5) |
 | 98 | `POST api/v1/wishlist/items` | GAP | known gap |
 
 
@@ -199,3 +200,50 @@ method (tracked / AsNoTracking). These are recorded in the tests for the 42 cove
 - No defect was found in the auth routes. Mutation proofs M34 (no `token.Consume` in
   verify-email) and M35 (no `session.Revoke` in logout) each made the named test FAIL, then passed
   again after the restore: the tests do fail when the route stops writing.
+- **Group (b) money: 13 of 13 closed** by `MoneyPersistenceTests` (11 tests, real PostgreSQL,
+  real HMAC webhook verifier, fresh `DbContext` read-back): cart lines PATCH/DELETE, cart coupon
+  apply + delete, cart merge (Sum/Max/KeepUser, one conversion), checkout validate + shipping
+  options (no row written), admin bank-transfer confirm (20 concurrent confirmations: one 200, 19
+  x 409, one Sale ledger row, one invoice, one `TransferConfirmed` audit), settlement draft (ledger
+  formula `100 - 10 - 5 + 2 = 87`, duplicate period 409), payment initiation (replay, key reuse 409,
+  Card refused, 20 concurrent same-key one row), retry (pending 409; failed -> new attempt; unknown
+  or numeric method 400), transfer proof (stored reference/date/amount/bank, audit row, replay,
+  key reuse, COD 409, 20 concurrent same-key one audit), webhook (tampered body, wrong signature,
+  stale timestamp, unknown provider 401; invalid JSON/missing event id 400; unknown type 200 no
+  write; amount mismatch 409 rollback; capture once with Provider/ProviderReference/
+  ProviderEventId/sale ledger/invoice/idempotency record; replay once; `payment.failed`; late
+  capture `Adjustment` only; 20 concurrent same event once).
+- **Defect found (failing test first) and fixed:** `POST /payments/{id}/retry` with an unknown or
+  numeric `method` answered **500 SERVER_ERROR** (`Enum.Parse`). `RetryPaymentValidator` now checks
+  the method and `RetryPaymentHandler` uses `Enum.TryParse` + numeric-string rejection, answering
+  400 `VALIDATION_ERROR`. Mutation proof M36 (fix reverted -> 500) KILLED.
+- **Mutation proofs:** M37 (webhook amount check removed -> mismatch answered 200) KILLED; M38
+  (`cart.ApplyCoupon` removed -> coupon not stored) KILLED. All restored, tests PASS.
+- Frozen gap baseline: 50 -> **37** (Maximum 37). Baseline 189 -> **200** database tests; full
+  suite 616/616 (worktree at `acdd1ab`).
+
+## PERSISTENCE AUDIT PART 6 — pre-launch gate (37 remaining routes)
+
+Owner decision (part 5): these 37 non-money routes do NOT block S12. They stay in the frozen gap
+baseline (it may only shrink) and are the named **pre-launch gate "persistence audit PART 6"**.
+Every later slice must also close the read-back tests of the routes in the area it touches.
+
+- Wishlist (2): `POST /wishlist/items`, `DELETE /wishlist/items/{itemId}`.
+- Vendor profile/application/documents/offers/products (9): `PATCH /vendor/profile`,
+  `PATCH /vendor/selling-status`, `POST /vendor/documents`, `POST /vendor/application`,
+  `POST /vendor/application/reopen`, `POST /vendor/products`, `POST /vendor/products/{productId}/offers`,
+  `PATCH /vendor/offers/{offerId}`, `POST /vendor/offers/{offerId}/archive`.
+- Vendor inventory/quotation offers (3): `PATCH /vendor/inventory/{inventoryId}`,
+  `POST /vendor/quotation-offers`, `PATCH /vendor/quotation-offers/{id}`.
+- Quotations (6): `POST /quotations`, `PATCH /quotations/{id}`, `POST /quotations/{id}/submit`,
+  `POST /quotations/{id}/cancel`, `POST /quotations/{id}/compare`, `POST /quotations/{id}/accept-offer`.
+- Installations (7): `POST /installations`, `POST /installations/{id}/confirm`,
+  `POST /installations/{id}/reschedule`, `POST /provider/installations/{id}/start`,
+  `POST /provider/installations/{id}/complete`, `POST /provider/installations/{id}/fail`,
+  `POST /admin/installations/{id}/assign`.
+- Admin companies/quotations (3): `POST /admin/companies`, `PATCH /admin/companies/{id}/status`,
+  `POST /admin/quotations/{id}/assign`.
+- Consultations (1): `POST /consultations`.
+- Files (2): `POST /files/uploads`, `POST /files/uploads/{id}/complete`.
+- Catalog convenience (4): `POST /products/compare`, `POST /compatibility/check`,
+  `POST /products/{productId}/stock-alerts`, `PATCH /notifications/{id}/read`.
