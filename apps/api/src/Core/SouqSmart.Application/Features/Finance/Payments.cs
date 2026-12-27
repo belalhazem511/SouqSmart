@@ -279,6 +279,7 @@ public sealed class RetryPaymentValidator : AbstractValidator<RetryPaymentComman
     public RetryPaymentValidator()
     {
         RuleFor(x => x.Id).NotEmpty();
+        RuleFor(x => x.Method).Must(m => m is null || new[] { "Card", "Wallet", "BankTransfer", "Cod" }.Contains(m));
         RuleFor(x => x.IdempotencyKey).NotEmpty();
     }
 }
@@ -320,7 +321,19 @@ public sealed class RetryPaymentHandler(
                 order.Status == OrderStatus.Paid ? ErrorCodes.OrderAlreadyPaid : ErrorCodes.IllegalStateTransition);
         }
 
-        var method = request.Method is null ? payment.Method : Enum.Parse<PaymentMethod>(request.Method, true);
+        PaymentMethod method;
+        if (request.Method is null)
+        {
+            method = payment.Method;
+        }
+        else if (!Enum.TryParse<PaymentMethod>(request.Method, true, out method)
+                 || int.TryParse(request.Method, out _)
+                 || !Enum.IsDefined(method))
+        {
+            // An unknown method string is a 400 validation error, never a 500 (S11 part 5).
+            throw new BusinessRuleException(ErrorCodes.ValidationError);
+        }
+
         if (method is not (PaymentMethod.Cod or PaymentMethod.BankTransfer))
         {
             throw new BusinessRuleException(ErrorCodes.PaymentMethodUnavailable);

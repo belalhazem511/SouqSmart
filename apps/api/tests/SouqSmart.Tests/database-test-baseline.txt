@@ -43,4 +43,11 @@
 # Published; published revision submitted, approved and applied to the live row; onboarding smoke findings).
 # S11 Part 5 auth read-back on real PostgreSQL = 9 (register, verify-email, resend-code, login, logout,
 # forgot + reset password, verify-2fa with a TOTP replay, recover-2fa with a reuse, google not configured).
-189
+# S11 Part 5 money read-back on real PostgreSQL = 11 (cart lines PATCH/DELETE, cart coupon apply + delete,
+# cart merge with Sum/Max/KeepUser and one conversion, checkout validate + shipping options write nothing,
+# bank-transfer confirm with 20 concurrent confirmations one capture/ledger/invoice/audit, settlement draft
+# formula and duplicate period refused, payment initiation with replay/reuse and 20 concurrent same-key,
+# retry only failed with unknown method refused, transfer proof with audit and 20 concurrent same-key,
+# webhook tamper/stale/unknown refused with no write, webhook capture once with provider/ledger/invoice,
+# failed event and late capture, 20 concurrent same event once).
+200
