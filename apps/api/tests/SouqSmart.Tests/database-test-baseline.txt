@@ -50,4 +50,6 @@
 # retry only failed with unknown method refused, transfer proof with audit and 20 concurrent same-key,
 # webhook tamper/stale/unknown refused with no write, webhook capture once with provider/ledger/invoice,
 # failed event and late capture, 20 concurrent same event once).
-200
+# S11 Part 5 soak defect fix = 1 (a TOTP code used in its step stays refused after a 30-second boundary:
+# the replay guard consumes the matched code step, not the clock step).
+201

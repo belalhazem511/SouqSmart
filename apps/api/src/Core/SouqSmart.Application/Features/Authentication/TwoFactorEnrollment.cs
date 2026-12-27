@@ -86,12 +86,10 @@ public sealed class EnableTwoFactorHandler(
         }
 
         if (user.TwoFactorSecretEncrypted is null
-            || !totp.Verify(protector.Unprotect(user.TwoFactorSecretEncrypted), request.Code, now))
+            || !totp.TryVerify(protector.Unprotect(user.TwoFactorSecretEncrypted), request.Code, now, out var step))
         {
             throw new BusinessRuleException(ErrorCodes.TwoFactorInvalid);
         }
-
-        var step = now.ToUnixTimeSeconds() / 30;
 
         if (!user.TryConsumeTwoFactorStep(step, now))
         {
