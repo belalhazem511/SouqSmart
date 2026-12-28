@@ -57,6 +57,17 @@ public interface IIdentityStore
     Task SupersedeTokensAsync(Guid userId, VerificationPurpose purpose, DateTimeOffset now, CancellationToken cancellationToken);
 
     /// <summary>Deletes every recovery code of the user and issues the given hashes (rotation).</summary>
+    /// <summary>
+    /// Consumes a TOTP time step atomically with ONE conditional UPDATE of the account row
+    /// (the stored step must be null or lower than <paramref name="step"/>). Returns true for
+    /// exactly one caller when the same step is presented concurrently.
+    /// </summary>
+    Task<bool> TryConsumeTwoFactorStepAsync(
+        Guid userId,
+        long step,
+        DateTimeOffset now,
+        CancellationToken cancellationToken);
+
     Task ReplaceRecoveryCodesAsync(
         Guid userId,
         IReadOnlyCollection<string> codeHashes,

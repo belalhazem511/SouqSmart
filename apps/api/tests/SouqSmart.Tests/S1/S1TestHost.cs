@@ -147,6 +147,16 @@ public sealed class InMemoryIdentityStore : IIdentityStore
         return Task.CompletedTask;
     }
 
+    public Task<bool> TryConsumeTwoFactorStepAsync(
+        Guid userId,
+        long step,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var user = Users.FirstOrDefault(candidate => candidate.Id == userId);
+        return Task.FromResult(user is not null && user.TryConsumeTwoFactorStep(step, now));
+    }
+
     public Task ReplaceRecoveryCodesAsync(
         Guid userId,
         IReadOnlyCollection<string> codeHashes,

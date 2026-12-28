@@ -155,6 +155,27 @@ public sealed class IdentityStore(SouqSmartDbContext db) : IIdentityStore
         }
     }
 
+    public async Task<bool> TryConsumeTwoFactorStepAsync(
+        Guid userId,
+        long step,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        // One conditional UPDATE: two concurrent callers cannot both see affected == 1, and a
+        // step equal to or earlier than the stored one never matches. The guard lives on the
+        // account row, so it is per credential and never shared between users.
+        var affected = await db.UserAccounts
+            .Where(user => user.Id == userId
+                           && (user.TwoFactorLastUsedStep == null || user.TwoFactorLastUsedStep < step))
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(user => user.TwoFactorLastUsedStep, step)
+                    .SetProperty(user => user.UpdatedAt, now),
+                cancellationToken);
+
+        return affected == 1;
+    }
+
     public async Task ReplaceRecoveryCodesAsync(
         Guid userId,
         IReadOnlyCollection<string> codeHashes,

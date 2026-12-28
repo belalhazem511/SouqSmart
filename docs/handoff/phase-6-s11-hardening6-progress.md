@@ -42,3 +42,47 @@ and a pull request from `backend-implementation` into `main` (not merged).
 - Docs updated to the new path: `phase-6-s11-hardening5-progress.md`,
   `phase-6-s11-implementation.md`, `README.md`; no `apps/api/soak` remains in `docs/handoff`.
 - Docs/tooling commit only (no C# change): no build run for this commit.
+
+## Step 2 — TOTP atomicity on real PostgreSQL (commit "fix(auth): TOTP replay guard is one conditional UPDATE")
+
+Defect (found test-first): `UserAccount.TryConsumeTwoFactorStep` was a read-then-write in memory
+(load account, compare `TwoFactorLastUsedStep`, save). With concurrent requests both loaded the
+old step and both won. `VerifyTwoFactorHandler` and `EnableTwoFactorHandler` now call the new
+`IIdentityStore.TryConsumeTwoFactorStepAsync(userId, step, now)` which is ONE conditional UPDATE
+in `IdentityStore`:
+
+```sql
+UPDATE user_accounts SET two_factor_last_used_step = @step, updated_at = @now
+WHERE id = @userId AND (two_factor_last_used_step IS NULL OR two_factor_last_used_step < @step)
+```
+
+It returns true only when exactly one row was affected. The guard stays on the account row, so it
+is per credential and never shared between users. The domain method stays only for seeding and
+the S1 in-memory store (`InMemoryIdentityStore` implements the new port method the same way).
+
+Tests (new `S11/Database/TwoFactorAtomicityTests.cs`, 4 tests, real PostgreSQL, real HTTP host,
+real parallel tasks with a `TaskCompletionSource` start gate; 20 challenges seeded directly because
+a fresh login supersedes earlier 2FA challenges):
+
+| # | Test | Proof |
+|---|---|---|
+| 1 | `Twenty_concurrent_verifications_of_one_code_mint_exactly_one_session` | exactly 1 × 200 (with session cookie), 19 × 401 `TWO_FACTOR_INVALID`; 1 session row, 1 `TwoFactorVerified` audit, stored step = matched code step, 1 of 20 challenges Used and 19 Pending with AttemptCount >= 1 |
+| 2 | `Code_from_an_earlier_step_is_refused_and_the_plus_minus_one_window_cannot_reuse_a_consumed_step` | stored step S: S-1 code refused, S code refused, S+1 code (inside +1 window) accepted once and moves the guard to S+1; then S-1, S and S+1 codes are all refused and the guard stays S+1 |
+| 3 | `Two_factor_guard_is_stored_per_account_and_not_shared_between_users` | two accounts, same TOTP secret: A consumes step S, B still succeeds with the same code, A's own replay is refused; both rows hold step S separately |
+| 4 | `Twenty_concurrent_enrolment_confirmations_enable_two_factor_once_and_issue_one_recovery_set` | 20 sessions of one enrolling user, 20 parallel `POST /auth/2fa/enable`: exactly 1 × 200 with one recovery set (`RecoveryCodeGenerator.CodeCount`), 19 losers are 401 or 409 (never 200/500); 2FA enabled, one recovery set, one `TwoFactorEnabled` audit, every session revoked by enrolment, stored step = matched code step |
+
+Test-first evidence: before the fix tests 1 and 4 FAILED ("expected winners to contain a single
+item, but found 20"); after the fix 4/4 pass three times in a row.
+
+**Mutation proofs (all KILLED, restored PASS):**
+
+- **M40** `VerifyTwoFactorHandler` back to `user.TryConsumeTwoFactorStep(step, now)` → test 1
+  FAIL (more than one winner), restore PASS.
+- **M41** `EnableTwoFactorHandler` back to `user.TryConsumeTwoFactorStep(step, now)` → test 4
+  FAIL, restore PASS.
+- **M42** `IdentityStore` UPDATE without the step condition (`WHERE id = @userId` only) → all 4
+  tests FAIL, restore PASS.
+
+Baseline `database-test-baseline.txt` 201 → **205** (+4 tests, note added). Build 0 warnings /
+0 errors; full suite **621/621**; `Category=Database` **205/205**. No schema change, no new route,
+no registry row change. Both handlers changed product code, so Step 4 re-soak is required.
