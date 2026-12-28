@@ -58,8 +58,7 @@ public sealed class VerifyTwoFactorHandler(
         if (user.TwoFactorSecretEncrypted is null
             || !totp.TryVerify(protector.Unprotect(user.TwoFactorSecretEncrypted), request.Code, now, out var step))
         {
-            challenge.RegisterFailedAttempt(now);
-            await store.SaveChangesAsync(cancellationToken);
+            await store.RegisterFailedTokenAttemptAsync(challenge.Id, now, cancellationToken);
             throw new BusinessRuleException(ErrorCodes.TwoFactorInvalid);
         }
 
@@ -71,12 +70,20 @@ public sealed class VerifyTwoFactorHandler(
         // verifications of one code give exactly one success (part 6 atomicity proof).
         if (!await store.TryConsumeTwoFactorStepAsync(user.Id, step, now, cancellationToken))
         {
-            challenge.RegisterFailedAttempt(now);
-            await store.SaveChangesAsync(cancellationToken);
+            await store.RegisterFailedTokenAttemptAsync(challenge.Id, now, cancellationToken);
             throw new BusinessRuleException(ErrorCodes.TwoFactorInvalid);
         }
 
-        challenge.Consume(now);
+        // The challenge is the second single-use gate, and it is also ONE conditional UPDATE:
+        // two different valid credentials (the code of the current step and the code of the
+        // previous step, both inside the +-1 window) presented together share one challenge, so
+        // only the first may mint a session. A read-then-write consume let both win (part 6
+        // Step 1). The credential is consumed before the challenge on purpose: a wrong code
+        // never burns the login challenge.
+        if (!await store.TryConsumeVerificationTokenAsync(challenge.Id, now, cancellationToken))
+        {
+            throw new BusinessRuleException(ErrorCodes.CodeInvalidOrExpired);
+        }
 
         var roles = await store.GetRoleCodesAsync(user.Id, cancellationToken);
         var privilegedRole = roles.FirstOrDefault(RoleCodes.Privileged.Contains) ?? RoleCodes.Admin;

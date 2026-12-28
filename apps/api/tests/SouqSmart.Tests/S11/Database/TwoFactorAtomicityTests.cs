@@ -302,6 +302,188 @@ public sealed class TwoFactorAtomicityTests(S11RealPostgresHost host)
     }
 
     [Fact]
+    public async Task Twenty_concurrent_verifications_of_one_challenge_with_two_valid_steps_mint_exactly_one_session()
+    {
+        var email = $"atomic-challenge-{Guid.NewGuid():N}@example.com";
+        var userId = await SeedUserAsync(email, twoFactorEnabled: true, enrolling: false);
+
+        // The stored step is S-2, so the codes of BOTH S-1 and S are valid and inside the +-1
+        // window. The TOTP step guard alone accepts them one after the other; only an atomic
+        // consume of the shared challenge can keep the session count at one.
+        var s = StepOf(DateTimeOffset.UtcNow);
+        await using (var db = _host.CreateContext())
+        {
+            var user = await db.UserAccounts.SingleAsync(u => u.Id == userId);
+            user.TryConsumeTwoFactorStep(s - 2, DateTimeOffset.UtcNow).Should().BeTrue();
+            await db.SaveChangesAsync();
+        }
+
+        var challenge = (await SeedChallengesAsync(userId, count: 1))[0];
+
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var tasks = Enumerable.Range(0, Parallel).Select(async i =>
+        {
+            await gate.Task;
+            var code = CodeForStep(i % 2 == 0 ? s : s - 1);
+            return await S11Http.SendAsync(_host.Anonymous(), HttpMethod.Post, "/api/v1/auth/verify-2fa",
+                new { challengeId = challenge, code });
+        }).ToArray();
+        gate.SetResult();
+        var responses = await Task.WhenAll(tasks);
+
+        var winners = responses.Where(r => r.StatusCode == HttpStatusCode.OK).ToArray();
+        winners.Should().ContainSingle("one challenge mints one session, even with two valid codes");
+        SessionCookie(winners[0]).Should().NotBeNull("the one winner receives a session");
+
+        foreach (var loser in responses.Where(r => r.StatusCode != HttpStatusCode.OK))
+        {
+            new[] { HttpStatusCode.Unauthorized, HttpStatusCode.BadRequest }.Should().Contain(loser.StatusCode,
+                "a loser is refused by the step guard (401) or by the consumed challenge (400)");
+            (await S11Http.CodeOf(loser)).Should().BeOneOf(Errors.TwoFactorInvalid, Errors.CodeInvalidOrExpired);
+            SessionCookie(loser).Should().BeNull();
+        }
+
+        await using (var db = _host.CreateContext())
+        {
+            (await db.Sessions.AsNoTracking().CountAsync(s => s.UserId == userId))
+                .Should().Be(1, "exactly one session row exists for one challenge");
+            (await db.VerificationTokens.AsNoTracking().SingleAsync(t => t.Id == challenge)).Status
+                .Should().Be(VerificationTokenStatus.Used, "the shared challenge is consumed once");
+            (await db.AuditLogs.AsNoTracking().CountAsync(a => a.Action == "TwoFactorVerified" && a.ActorUserId == userId))
+                .Should().Be(1);
+        }
+    }
+
+    [Fact]
+    public async Task Many_distinct_valid_credentials_on_one_challenge_mint_exactly_one_session()
+    {
+        var email = $"atomic-challenge-wide-{Guid.NewGuid():N}@example.com";
+        var userId = await SeedUserAsync(email, twoFactorEnabled: true, enrolling: false);
+        var s = StepOf(DateTimeOffset.UtcNow);
+        var recoveryCodes = Enumerable.Range(0, Parallel - 2)
+            .Select(i => $"RC{i:D2}-AAAA-BBBB")
+            .ToArray();
+
+        // Every recovery code is valid, and the stored step is S-2 so the codes of S-1 and S
+        // are both valid too. Nineteen requests therefore pass their credential gate instead of
+        // two, which makes the race on the shared challenge wide and repeatable. With a
+        // read-then-write consume every request that loaded the challenge before the first save
+        // mints a session.
+        await using (var db = _host.CreateContext())
+        {
+            foreach (var code in recoveryCodes)
+            {
+                db.TwoFactorRecoveryCodes.Add(TwoFactorRecoveryCode.Issue(
+                    userId, RecoveryCodeGenerator.Hash(userId, code), DateTimeOffset.UtcNow));
+            }
+
+            var user = await db.UserAccounts.SingleAsync(u => u.Id == userId);
+            user.TryConsumeTwoFactorStep(s - 2, DateTimeOffset.UtcNow).Should().BeTrue();
+            await db.SaveChangesAsync();
+        }
+
+        var challenge = (await SeedChallengesAsync(userId, count: 1))[0];
+
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var tasks = Enumerable.Range(0, Parallel).Select(async i =>
+        {
+            await gate.Task;
+            if (i < recoveryCodes.Length)
+            {
+                return await S11Http.SendAsync(_host.Anonymous(), HttpMethod.Post, "/api/v1/auth/recover-2fa",
+                    new { challengeId = challenge, recoveryCode = recoveryCodes[i] });
+            }
+
+            var code = CodeForStep(i == recoveryCodes.Length ? s - 1 : s);
+            return await S11Http.SendAsync(_host.Anonymous(), HttpMethod.Post, "/api/v1/auth/verify-2fa",
+                new { challengeId = challenge, code });
+        }).ToArray();
+        gate.SetResult();
+        var responses = await Task.WhenAll(tasks);
+
+        var winners = responses.Where(r => r.StatusCode == HttpStatusCode.OK).ToArray();
+        winners.Should().ContainSingle("a challenge is single use, whichever valid credential arrives first");
+        SessionCookie(winners[0]).Should().NotBeNull();
+
+        foreach (var loser in responses.Where(r => r.StatusCode != HttpStatusCode.OK))
+        {
+            new[] { HttpStatusCode.Unauthorized, HttpStatusCode.BadRequest }.Should().Contain(loser.StatusCode);
+            SessionCookie(loser).Should().BeNull();
+        }
+
+        await using (var db = _host.CreateContext())
+        {
+            (await db.Sessions.AsNoTracking().CountAsync(x => x.UserId == userId))
+                .Should().Be(1, "one challenge mints one session");
+            (await db.VerificationTokens.AsNoTracking().SingleAsync(t => t.Id == challenge)).Status
+                .Should().Be(VerificationTokenStatus.Used);
+        }
+    }
+
+    [Fact]
+    public async Task Recovery_code_and_totp_code_on_one_challenge_mint_exactly_one_session()
+    {
+        var email = $"atomic-challenge-recovery-{Guid.NewGuid():N}@example.com";
+        var userId = await SeedUserAsync(email, twoFactorEnabled: true, enrolling: false);
+        const string recoveryCode = "AAAA-BBBB-CCCC";
+
+        await using (var db = _host.CreateContext())
+        {
+            db.TwoFactorRecoveryCodes.Add(TwoFactorRecoveryCode.Issue(
+                userId, RecoveryCodeGenerator.Hash(userId, recoveryCode), DateTimeOffset.UtcNow));
+            await db.SaveChangesAsync();
+        }
+
+        var challenge = (await SeedChallengesAsync(userId, count: 1))[0];
+        var step = StepOf(DateTimeOffset.UtcNow);
+        var code = CodeForStep(step);
+
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var tasks = Enumerable.Range(0, Parallel).Select(async i =>
+        {
+            await gate.Task;
+            return i % 2 == 0
+                ? await S11Http.SendAsync(_host.Anonymous(), HttpMethod.Post, "/api/v1/auth/verify-2fa",
+                    new { challengeId = challenge, code })
+                : await S11Http.SendAsync(_host.Anonymous(), HttpMethod.Post, "/api/v1/auth/recover-2fa",
+                    new { challengeId = challenge, recoveryCode });
+        }).ToArray();
+        gate.SetResult();
+        var responses = await Task.WhenAll(tasks);
+
+        var winners = responses.Where(r => r.StatusCode == HttpStatusCode.OK).ToArray();
+        winners.Should().ContainSingle("one challenge mints one session, whichever credential wins");
+        SessionCookie(winners[0]).Should().NotBeNull();
+
+        foreach (var loser in responses.Where(r => r.StatusCode != HttpStatusCode.OK))
+        {
+            new[] { HttpStatusCode.Unauthorized, HttpStatusCode.BadRequest }.Should().Contain(loser.StatusCode,
+                "a loser is refused by the credential guard (401) or by the consumed challenge (400)");
+            (await S11Http.CodeOf(loser)).Should().BeOneOf(Errors.TwoFactorInvalid, Errors.CodeInvalidOrExpired);
+            SessionCookie(loser).Should().BeNull();
+        }
+
+        await using (var db = _host.CreateContext())
+        {
+            (await db.Sessions.AsNoTracking().CountAsync(s => s.UserId == userId))
+                .Should().Be(1, "a recovery winner revokes and re-issues, so one session exists at the end");
+            (await db.VerificationTokens.AsNoTracking().SingleAsync(t => t.Id == challenge)).Status
+                .Should().Be(VerificationTokenStatus.Used, "the shared challenge is consumed once");
+
+            // The credential is consumed before the challenge on purpose, so a wrong code never
+            // burns the login challenge. One challenge can therefore consume at most the one
+            // credential of the winner and one credential that lost the challenge race; it can
+            // never mint a second session.
+            var consumedRecoveryCodes = await db.TwoFactorRecoveryCodes.AsNoTracking()
+                .CountAsync(c => c.UserId == userId && c.ConsumedAt != null);
+            consumedRecoveryCodes.Should().BeLessThanOrEqualTo(1);
+            var storedStep = (await db.UserAccounts.AsNoTracking().SingleAsync(u => u.Id == userId)).TwoFactorLastUsedStep;
+            (consumedRecoveryCodes == 1 || storedStep == step).Should().BeTrue(
+                "the winning credential is consumed");
+        }
+    }
+
+    [Fact]
     public async Task Twenty_concurrent_enrolment_confirmations_enable_two_factor_once_and_issue_one_recovery_set()
     {
         var email = $"atomic-enable-{Guid.NewGuid():N}@example.com";
