@@ -177,6 +177,18 @@ public sealed class IdentityStore(SouqSmartDbContext db) : IIdentityStore
         return affected == 1;
     }
 
+    public Task RegisterFailedTokenAttemptAsync(Guid tokenId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        db.VerificationTokens
+            .Where(token => token.Id == tokenId && token.Status == VerificationTokenStatus.Pending)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(token => token.AttemptCount, token => token.AttemptCount + 1)
+                    .SetProperty(token => token.Status, token => token.AttemptCount + 1 >= VerificationToken.MaxAttempts
+                        ? VerificationTokenStatus.Invalidated
+                        : token.Status)
+                    .SetProperty(token => token.UpdatedAt, now),
+                cancellationToken);
+
     public async Task<bool> TryConsumeTwoFactorStepAsync(
         Guid userId,
         long step,

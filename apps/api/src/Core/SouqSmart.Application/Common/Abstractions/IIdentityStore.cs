@@ -67,6 +67,14 @@ public interface IIdentityStore
         DateTimeOffset now,
         CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Counts a failed code attempt with ONE conditional UPDATE that only matches a Pending
+    /// token: the counter is incremented in the database (concurrent failures all count), and
+    /// the fifth failure invalidates the token. A token that was already consumed (Used),
+    /// superseded or invalidated is never overwritten.
+    /// </summary>
+    Task RegisterFailedTokenAttemptAsync(Guid tokenId, DateTimeOffset now, CancellationToken cancellationToken);
+
     /// <summary>Deletes every recovery code of the user and issues the given hashes (rotation).</summary>
     /// <summary>
     /// Consumes a TOTP time step atomically with ONE conditional UPDATE of the account row

@@ -59,4 +59,6 @@
 # boundaries at -1 tick, exact and +1 tick; expired email code and expired session refused; 20 concurrent email
 # verifications, password resets and 2FA recoveries each give exactly one success; company badge visibility
 # uses the injected clock at the exact boundary).
-214
+# S11 Part 6 boundary-loop defect fix = 1 (a failed attempt never overwrites a consumed verification token:
+# failed attempts are counted by one conditional UPDATE that only matches a Pending token).
+215

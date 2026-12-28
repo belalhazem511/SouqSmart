@@ -335,6 +335,42 @@ public sealed class TimeBoundaryAuditTests(S11RealPostgresHost host)
     }
 
     [Fact]
+    public async Task Failed_attempt_never_overwrites_a_consumed_verification_token()
+    {
+        // Found by the boundary loop (run 49): a loser's RegisterFailedAttempt + SaveChanges
+        // could write Status = Invalidated over a token the winner had already consumed as Used.
+        var email = $"tb-overwrite-{Guid.NewGuid():N}@example.com";
+        var userId = await SeedUserAsync(email, verified: false);
+        var tokenId = await SeedTokenAsync(userId, VerificationPurpose.EmailVerification, "424242", DateTimeOffset.UtcNow.AddHours(1));
+
+        await using (var db = _host.CreateContext())
+        {
+            await db.VerificationTokens.Where(t => t.Id == tokenId)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.AttemptCount, 4));
+        }
+
+        var first = await S11Http.SendAsync(_host.Anonymous(), HttpMethod.Post, "/api/v1/auth/verify-email",
+            new { email, code = "424242" });
+        first.StatusCode.Should().Be(HttpStatusCode.OK, await first.Content.ReadAsStringAsync());
+
+        // One more failure would reach the attempt limit; it must not rewrite the used token.
+        var wrong = await S11Http.SendAsync(_host.Anonymous(), HttpMethod.Post, "/api/v1/auth/verify-email",
+            new { email, code = "000000" });
+        wrong.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await S11Http.CodeOf(wrong)).Should().Be(Errors.CodeInvalidOrExpired);
+
+        await using (var db = _host.CreateContext())
+        {
+            var token = await db.VerificationTokens.AsNoTracking().SingleAsync(t => t.Id == tokenId);
+            token.Status.Should().Be(VerificationTokenStatus.Used,
+                "a consumed token stays Used; a failed attempt only counts on a Pending token");
+            token.ConsumedAt.Should().NotBeNull();
+            token.AttemptCount.Should().Be(4, "a failed attempt is not written to a consumed token");
+            (await db.Sessions.AsNoTracking().CountAsync(s => s.UserId == userId)).Should().Be(1);
+        }
+    }
+
+    [Fact]
     public async Task Twenty_concurrent_password_resets_change_the_password_once_and_consume_the_token_once()
     {
         var email = $"tb-reset-{Guid.NewGuid():N}@example.com";

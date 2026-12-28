@@ -149,6 +149,20 @@ public sealed class InMemoryIdentityStore : IIdentityStore
         return Task.CompletedTask;
     }
 
+    public Task RegisterFailedTokenAttemptAsync(Guid tokenId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        lock (tokenLock)
+        {
+            var token = Tokens.FirstOrDefault(candidate => candidate.Id == tokenId);
+            if (token is not null && token.Status == VerificationTokenStatus.Pending)
+            {
+                token.RegisterFailedAttempt(now);
+            }
+        }
+
+        return Task.CompletedTask;
+    }
+
     public Task<bool> TryConsumeVerificationTokenAsync(
         Guid tokenId,
         DateTimeOffset now,

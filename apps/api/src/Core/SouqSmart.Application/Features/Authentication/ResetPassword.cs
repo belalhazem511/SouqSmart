@@ -40,8 +40,7 @@ public sealed class ResetPasswordHandler(
         if (!token.IsUsable(now)
             || !string.Equals(token.CodeHash, tokens.HashVerificationCode(user.Id, request.Code), StringComparison.Ordinal))
         {
-            token.RegisterFailedAttempt(now);
-            await store.SaveChangesAsync(cancellationToken);
+            await store.RegisterFailedTokenAttemptAsync(token.Id, now, cancellationToken);
             throw new BusinessRuleException(ErrorCodes.CodeInvalidOrExpired);
         }
 
@@ -49,8 +48,7 @@ public sealed class ResetPasswordHandler(
         // one password change (part 6 atomicity proof).
         if (!await store.TryConsumeVerificationTokenAsync(token.Id, now, cancellationToken))
         {
-            token.RegisterFailedAttempt(now);
-            await store.SaveChangesAsync(cancellationToken);
+            await store.RegisterFailedTokenAttemptAsync(token.Id, now, cancellationToken);
             throw new BusinessRuleException(ErrorCodes.CodeInvalidOrExpired);
         }
 
