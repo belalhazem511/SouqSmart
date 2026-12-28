@@ -54,7 +54,14 @@ string, builds, runs the test, restores the file from memory, and rebuilds the c
 
 | M39 | 5 | TOTP replay guard consumes the step of the MATCHED code (a code used before a 30-second boundary stays refused after it) | In `VerifyTwoFactorHandler` (`Authentication/VerifyTwoFactor.cs`) replaced `out var step` with `out _` and `TryConsumeTwoFactorStep(step, now)` with `TryConsumeTwoFactorStep(now.ToUnixTimeSeconds() / 30, now)` (the pre-fix clock step; the soak run 32 failure) | `AuthPersistenceTests.Two_factor_code_used_in_its_step_stays_refused_after_the_step_boundary` | KILLED (replay answered 200, restored PASS) |
 
-Totals: **34 mutation proofs, 34 KILLED, 0 survived.** Every S11 protection listed in the part 2
+| M40 | 6 | TOTP verify guard is one conditional UPDATE (the step must be greater than the stored step) | In `VerifyTwoFactorHandler` replaced `await store.TryConsumeTwoFactorStepAsync(user.Id, step, now, cancellationToken)` with `user.TryConsumeTwoFactorStep(step, now)` → `Twenty_concurrent_verifications_of_one_code_mint_exactly_one_session` FAIL (more than one 200), restored PASS |
+| M41 | 6 | TOTP enrolment confirmation guard is one conditional UPDATE | Same revert in `EnableTwoFactorHandler` → `Twenty_concurrent_enrolment_confirmations_enable_two_factor_once_and_issue_one_recovery_set` FAIL, restored PASS |
+| M42 | 6 | The conditional UPDATE compares the step (`two_factor_last_used_step IS NULL OR < `) | In `IdentityStore.TryConsumeTwoFactorStepAsync` dropped the step condition (`WHERE id = ` only) → all 4 `TwoFactorAtomicityTests` FAIL, restored PASS |
+| M43 | 6 | Email verification token is consumed by one conditional UPDATE (`status = Pending AND expires_at > now`) | In `VerifyEmailHandler` replaced `store.TryConsumeVerificationTokenAsync(token.Id, now, ...)` with `token.Consume(now)` → `Twenty_concurrent_email_verifications_create_one_session_and_consume_the_token_once` FAIL (20 of 20 OK), restored PASS |
+| M44 | 6 | Password reset token is consumed by one conditional UPDATE | Same revert in `ResetPasswordHandler` → `Twenty_concurrent_password_resets_change_the_password_once_and_consume_the_token_once` FAIL (20 of 20 NoContent), restored PASS |
+| M45 | 6 | Badge visibility uses the injected `IClock` | `CompanyStore.ListBadgesAsync` filter back to `DateTimeOffset.UtcNow` → `Company_badge_visibility_uses_the_injected_clock_at_the_exact_boundary` FAIL ("collection is empty"), restored PASS |
+
+Totals: **40 mutation proofs, 40 KILLED, 0 survived.** Every S11 protection listed in the part 2
 "NOT mutation-proven" paragraph now has a killed row. The tests added in part 3 for the previously
 untested protections are in `S11/Database/AfterSalesConcurrencyTests.cs`:
 `Review_is_refused_for_a_fully_returned_item`, `Ship_return_is_atomic_when_the_second_move_fails`

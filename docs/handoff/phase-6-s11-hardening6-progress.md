@@ -86,3 +86,65 @@ item, but found 20"); after the fix 4/4 pass three times in a row.
 Baseline `database-test-baseline.txt` 201 → **205** (+4 tests, note added). Build 0 warnings /
 0 errors; full suite **621/621**; `Category=Database` **205/205**. No schema change, no new route,
 no registry row change. Both handlers changed product code, so Step 4 re-soak is required.
+
+## Step 3 — time-boundary audit of every one-time or expiring mechanism
+
+Method: grep of `ExpiresAt`, `ValidUntil`, `Lifetime`, `TTL`, `Window`, `Tolerance`,
+`LockoutUntil`, `DateTime.UtcNow`, `DateTimeOffset.UtcNow`, `Task.Delay`, `TimeSpan.From`, then
+reading every decision site. Decisions inside a transaction use the database clock
+(`GetTransactionNowAsync`); request-level decisions use `IClock` / `TimeProvider`; "tick" =
+1 microsecond (the smallest `timestamptz` step).
+
+### Audit table
+
+| Mechanism | Clock | Boundary rule | Tests | Defects found |
+|---|---|---|---|---|
+| Email verification code (24 h, 6 digits, 5 attempts) | `IClock` | usable while `Pending` and `ExpiresAt > now` (exclusive); 5th failure invalidates | `TimeBoundaryAuditTests.Verification_token_expiry_boundary_is_exclusive`, `Expired_email_code_and_expired_session_are_refused_on_the_host`, `Twenty_concurrent_email_verifications_create_one_session_and_consume_the_token_once`; `AuthPersistenceTests` | **consume was read-then-write: 20 parallel submissions all succeeded (20 sessions). Fixed: one conditional UPDATE (`TryConsumeVerificationTokenAsync`), M43** |
+| Password reset code (30 min, 6 digits) | `IClock` | same as above, exclusive | `Twenty_concurrent_password_resets_change_the_password_once_and_consume_the_token_once`; `AuthPersistenceTests` | **same consume race: 20 parallel resets all succeeded. Fixed, M44** |
+| 2FA login challenge (5 min) | `IClock` | `Pending && ExpiresAt > now`; single use; a new login supersedes older challenges | `AuthPersistenceTests` (verify-2fa, replay, unknown challenge); parallel tests seed 20 challenges directly | none (challenge consume is not the single-use gate: the TOTP step / recovery code update decides first) |
+| TOTP code (30 s step, ±1 window) | `IClock` | matched code step consumed once; guard on the account row: `last_used_step < step` conditional UPDATE; earlier or equal step refused | `TwoFactorAtomicityTests` (4 tests: 20 parallel verify, window reuse, per account, 20 parallel enable); `AuthPersistenceTests` boundary test | part 5: clock step instead of matched step (`f36ad66`); part 6: read-then-write guard (`00ef159`, M40–M42) |
+| 2FA recovery code (no expiry, single use) | `IClock` for `ConsumedAt` | conditional UPDATE `ConsumedAt IS NULL` | `AuthPersistenceTests.Recovery_code_consumes_once...`; `Twenty_concurrent_two_factor_recoveries_with_one_recovery_code_mint_exactly_one_session` | none (already atomic) |
+| Session (default 7 days) | `IClock` at creation; `IsActive(now)` on every request | active while `RevokedAt is null && ExpiresAt > now` (exclusive); no idle timeout and no rotation in v1 | `Session_expiry_boundary_is_exclusive`; `Expired_email_code_and_expired_session_are_refused_on_the_host`; `AuthPersistenceTests` logout | none |
+| Account lockout (5 failures → 15 min) | `IClock` | locked while `LockoutUntil > now` (exclusive) | `Lockout_boundary_is_exclusive`; `AuthPersistenceTests` failed login | none |
+| Guest cart token and cart expiry (default lifetime days) | `IClock` / database clock | cart expired when `ExpiresAt <= now` (inclusive) | `Reservation_import_job_and_cart_expiry_boundaries_are_inclusive`; S6 cart tests | none |
+| Idempotency record retention (24 h) | clock at creation; purge `ExpiresAt < cutoff` | expired after retention; purge job | S7/S8 tests (`PurgeExpiredIdempotency`, idempotency replays in `MoneyPersistenceTests`) | none |
+| Payment window expiry | `TimeProvider` + database clock in the worker | window expires at `ExpiresAt`; S8 worker and crash-recovery tests | `S8/Database` payment window tests | none |
+| Quotation request / offer expiry | database clock in the transaction; `TimeProvider` in handlers | offer `ValidUntil <= now` refused (inclusive); sweep uses `ExpiresAt < now` | S9 slow-clock accept / fast-clock expiry tests | none |
+| Inventory reservation (15 min TTL) | `TimeProvider` in handler; database clock in worker | `IsExpired`: `IsActive && now >= ExpiresAt` (inclusive) | `Reservation_import_job_and_cart_expiry_boundaries_are_inclusive`; S5 reservation expiry tests | none |
+| Import preview lifetime | `TimeProvider` / clock | `now >= ExpiresAt` (inclusive) unless confirmed | `Reservation_import_job_and_cart_expiry_boundaries_are_inclusive` | none |
+| Company badge expiry | **was `DateTimeOffset.UtcNow`** → `IClock` | visible while `ExpiresAt is null || ExpiresAt > now` (exclusive) | `Company_badge_visibility_uses_the_injected_clock_at_the_exact_boundary` | **wall-clock decision in `CompanyStore.ListBadgesAsync`. Fixed, M45** |
+| Return window (days) and review edit window (days) | database clock (`GetTransactionNowAsync`) | return closed when `now > deliveredAt + days` (open at the exact boundary); review editable while `now <= CreatedAt + days`; 0 days → `POLICY_TBD` | existing `AfterSalesConcurrencyTests`; return create/review edit tests | none; `GetReturnHandler` passed `DateTimeOffset.UtcNow` but the detail builder does not use it — now passes `IClock` (no behaviour change) |
+| Duplicate ticket / message / reschedule windows (seconds) | database clock | duplicate refused while `now - latest.CreatedAt <= window` (inclusive) | existing S10/S11 duplicate tests | none |
+| Webhook timestamp tolerance (300 s) | `TimeProvider` clock in the webhook handler | rejected when `abs(now - timestamp) > tolerance` (allowed at exactly the tolerance) | `MoneyPersistenceTests` stale/tampered webhook tests | none |
+| Rate-limit buckets (token bucket, seconds) | ASP.NET limiter wall clock, process local | 429 + `Retry-After` | S1/S5 429 tests | verified locally only (known launch blocker: forwarded headers behind a proxy not verified) |
+| Signed PDF / attachment download URL | `IQuotationSettings` lifetime (≤ 300 s); storage is not configured (OD-25) | upload/download answers 503 | none (feature unavailable) | none; stays launch blocker OD-25 |
+| File completion timestamp | **was `DateTimeOffset.UtcNow`** → `IClock` | write-only timestamp, not a boundary decision | no HTTP test (route answers 503 without storage) | changed for clock consistency |
+| Cursor tokens | keyset only, not signed, no expiry | no time rule | `CursorPaginationTests`, S11 cursor audit | none |
+| Remember-device tokens | do not exist | — | — | none |
+| `OrderItem.CreatedAt` default and birthdate validator | `DateTimeOffset.UtcNow` / `DateTime.UtcNow` | write default / input validation (not a window) | existing order and profile validation tests | reviewed, not an expiry decision; left unchanged |
+
+### New tests (9, `S11/Database/TimeBoundaryAuditTests.cs`) and fixes
+
+- Exact boundary rules on the domain with an explicit clock value (one microsecond before, at,
+  and one microsecond after the boundary): session (exclusive), verification token (exclusive,
+  `Consume` at the boundary throws), lockout (exclusive), reservation / import job / cart
+  (inclusive).
+- Host tests: an email code one second past expiry is refused (400 `CODE_INVALID_OR_EXPIRED`,
+  no session, email not verified); a session past `ExpiresAt` gets 401 on `/auth/me`.
+- Single-use secrets with 20 parallel HTTP calls and a start gate: email verification, password
+  reset, 2FA recovery — each gives exactly one success.
+- Badge store boundary with a fixed clock (expiry -1 tick visible, exact hidden, +1 tick hidden).
+
+Test-first evidence: before the fix `Twenty_concurrent_email_verifications...` and
+`Twenty_concurrent_password_resets...` FAILED (20 of 20 succeeded). After the fix all 13 boundary + atomicity tests pass in a row (both test classes run together, 3 consecutive full runs).
+
+**Mutation proofs (all KILLED, restored PASS):**
+
+- **M43** `VerifyEmailHandler` back to `token.Consume(now)` → parallel email verification test
+  FAIL, restore PASS.
+- **M44** `ResetPasswordHandler` back to `token.Consume(now)` → parallel password reset test
+  FAIL, restore PASS.
+- **M45** `CompanyStore` badge filter back to `DateTimeOffset.UtcNow` → badge boundary test FAIL
+  ("collection is empty"), restore PASS.
+
+Baseline 205 → **214** (+9 tests, note added). Build 0 warnings / 0 errors; full suite **630/630**; `Category=Database` **214/214**; worktree at `8c8af13`: build 0/0, **630/630**.
