@@ -180,3 +180,25 @@ runs on `8c8af13`, then **run 49 FAILED** (12:28:47 UTC, 435 ms):
 - The loop was restarted from run 1 on `fef4cfb` (the earlier 48 green runs belong to
   `8c8af13` and do not count). Attempt-1 progress and the run 49 log were kept in
   `/d/tmp/s11-boundary-attempt1-*` until cleanup.
+
+## Step 4 — re-soak and final gate on the final commit: PENDING (resume instructions)
+
+Steps 2 and 3 changed product code (`00ef159`, `8c8af13`, `fef4cfb`), so the full re-soak and the
+final gate must run on the final commit (no code or test edits while a soak runs). Resume with the
+same prompt; the soak tool appends one line per run and resumes at the next run number:
+
+1. Boundary loop (if not at 100): `cd apps/api && export SOUQSMART_TEST_DATABASE="<local>" &&
+   SOAK_PROGRESS=/d/tmp/s11-boundary-progress.txt bash /d/SouqSmart/tools/soak/soak-s11.sh boundary 100`
+   (14 tests per run; progress `/d/tmp/s11-boundary-progress.txt`).
+2. Database soak x100: `SOAK_PROGRESS=/d/tmp/s11-soak-db-progress.txt bash tools/soak/soak-s11.sh db 100`
+   (all S11 database tests; expected total = the baseline at that commit).
+3. Full suite x5: `SOAK_PROGRESS=/d/tmp/s11-soak-full-progress.txt bash tools/soak/soak-s11.sh full 5`;
+   single CPU once: `SOAK_PROGRESS=/d/tmp/s11-soak-single-progress.txt bash tools/soak/soak-s11.sh single 1`.
+4. Final gate twice: `dotnet build SouqSmart.slnx -c Release --nologo` (0 warnings / 0 errors),
+   `dotnet test tests/SouqSmart.Tests -c Release --no-build --nologo` (631 expected at `fef4cfb`),
+   `--filter "Category=Database"` equal to `database-test-baseline.txt` (215 at `fef4cfb`),
+   `has-pending-model-changes` clean (no entity or migration change in part 6:
+   `git diff 3eb7478..HEAD --name-only -- apps/api/src/Core/SouqSmart.Domain/Entities
+   apps/api/src/Infrastructure/SouqSmart.Infrastructure/Persistence/Migrations` = empty).
+5. Then record results in this file, set README row 6.18 and the S11 handoff to COMPLETE for the
+   final commit only if the soak and gate pass, and finish (cleanup, PR body).
