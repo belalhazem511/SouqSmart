@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # S11 part 5 soak runner. Local disposable PostgreSQL only.
+# Lives in tools/soak (outside every API project and publish output).
 #
-# Usage: soak-s11.sh <phase> [total-runs]
+# Usage: tools/soak/soak-s11.sh <phase> [total-runs]
 #   phase = db      : the S11 database tests (SouqSmart.Tests.S11.Database) in a loop (default 100 runs)
 #   phase = full    : the full test suite in a row (default 5 runs)
 #   phase = single  : one full suite run with DOTNET_PROCESSOR_COUNT=1 (default 1 run)
+#   phase = boundary: the part 6 time-boundary and TOTP atomicity tests in a loop (default 100 runs)
 #
 # Requires SOUQSMART_TEST_DATABASE in the process environment. The script never holds a
 # connection string itself. It checks the host, prints LOCAL or REMOTE, and stops on REMOTE.
@@ -17,11 +19,12 @@
 # test output, trx and the tail of the PostgreSQL log stay in SOAK_LOGDIR (default /d/tmp/soak).
 set -u
 
-PHASE="${1:?usage: soak-s11.sh db|full|single [total-runs]}"
+PHASE="${1:?usage: soak-s11.sh db|full|single|boundary [total-runs]}"
 case "$PHASE" in
-  db)     DEFAULT_TOTAL=100 ;;
-  full)   DEFAULT_TOTAL=5 ;;
-  single) DEFAULT_TOTAL=1 ;;
+  db)       DEFAULT_TOTAL=100 ;;
+  full)     DEFAULT_TOTAL=5 ;;
+  single)   DEFAULT_TOTAL=1 ;;
+  boundary) DEFAULT_TOTAL=100 ;;
   *) echo "unknown phase: $PHASE"; exit 2 ;;
 esac
 TOTAL="${2:-$DEFAULT_TOTAL}"
@@ -29,8 +32,10 @@ TOTAL="${2:-$DEFAULT_TOTAL}"
 PROGRESS="${SOAK_PROGRESS:-/d/tmp/s11-soak-progress.txt}"
 LOGDIR="${SOAK_LOGDIR:-/d/tmp/soak}"
 PGLOG="${SOAK_PGLOG:-/d/tmp/pg16work/pgrun.log}"
-API_DIR="/d/SouqSmart/apps/api"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+API_DIR="$REPO_ROOT/apps/api"
 DB_FILTER="FullyQualifiedName~SouqSmart.Tests.S11.Database"
+BOUNDARY_FILTER="FullyQualifiedName~SouqSmart.Tests.S11.Database.TimeBoundaryAuditTests|FullyQualifiedName~SouqSmart.Tests.S11.Database.TwoFactorAtomicityTests"
 
 CS="${SOUQSMART_TEST_DATABASE:-}"
 if [ -z "$CS" ]; then echo "SOUQSMART_TEST_DATABASE is not set"; exit 2; fi
@@ -56,9 +61,10 @@ for run in $(seq "$start" "$TOTAL"); do
   trx="$LOGDIR/${PHASE}-run${run}.trx"
   rm -f "$trx"
 
-  if [ "$PHASE" = "db" ]; then
+  if [ "$PHASE" = "db" ] || [ "$PHASE" = "boundary" ]; then
+    [ "$PHASE" = "boundary" ] && FILTER="$BOUNDARY_FILTER" || FILTER="$DB_FILTER"
     dotnet test tests/SouqSmart.Tests -c Release --no-build --nologo \
-      --filter "$DB_FILTER" \
+      --filter "$FILTER" \
       --logger "trx;LogFileName=${PHASE}-run${run}.trx" --results-directory "$LOGDIR" \
       > "$log" 2>&1
     code=$?

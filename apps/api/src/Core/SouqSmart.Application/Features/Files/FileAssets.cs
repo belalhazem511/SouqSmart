@@ -153,12 +153,14 @@ public sealed record CompleteUploadCommand(Guid FileAssetId, string? Checksum, l
 public sealed class CompleteUploadHandler(
     IFileAssetStore files,
     IFileStorage storage,
-    ICallerContextAccessor callerAccessor)
+    ICallerContextAccessor callerAccessor,
+    IClock clock)
     : IRequestHandler<CompleteUploadCommand, FileAssetDto>
 {
     public async Task<FileAssetDto> Handle(CompleteUploadCommand request, CancellationToken cancellationToken)
     {
         var caller = callerAccessor.Caller!;
+        var now = clock.UtcNow;
 
         var asset = await files.FindOwnedAsync(request.FileAssetId, caller.UserId, cancellationToken)
             ?? throw new NotFoundException();
@@ -178,9 +180,9 @@ public sealed class CompleteUploadHandler(
             throw new BusinessRuleException(ErrorCodes.StorageNotConfigured);
         }
 
-        asset.MarkUploaded($"assets/{asset.Id:N}", DateTimeOffset.UtcNow);
+        asset.MarkUploaded($"assets/{asset.Id:N}", now);
         files.AddAudit(AuditLog.Record("FileUploadCompleted", nameof(FileAsset), asset.Id.ToString(),
-            DateTimeOffset.UtcNow, caller.UserId));
+            now, caller.UserId));
         await files.SaveChangesAsync(cancellationToken);
 
         return FileRules.ToDto(asset);

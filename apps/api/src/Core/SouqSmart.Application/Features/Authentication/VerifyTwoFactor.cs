@@ -67,7 +67,9 @@ public sealed class VerifyTwoFactorHandler(
         // inside its 30-second window fails instead of minting another session. The consumed
         // step is the step of the MATCHED code, not the clock step: with the clock step, a code
         // used just before a boundary was accepted again just after it (found by the part 5 soak).
-        if (!user.TryConsumeTwoFactorStep(step, now))
+        // The guard is ONE conditional UPDATE of the account row, so twenty concurrent
+        // verifications of one code give exactly one success (part 6 atomicity proof).
+        if (!await store.TryConsumeTwoFactorStepAsync(user.Id, step, now, cancellationToken))
         {
             challenge.RegisterFailedAttempt(now);
             await store.SaveChangesAsync(cancellationToken);

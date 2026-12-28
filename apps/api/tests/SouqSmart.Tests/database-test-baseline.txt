@@ -52,4 +52,13 @@
 # failed event and late capture, 20 concurrent same event once).
 # S11 Part 5 soak defect fix = 1 (a TOTP code used in its step stays refused after a 30-second boundary:
 # the replay guard consumes the matched code step, not the clock step).
-201
+# S11 Part 6 TOTP atomicity on real PostgreSQL = 4 (20 concurrent verifications of one code give exactly
+# one session; 20 concurrent 2FA enrolment confirmations give one enrolment and one recovery set; an earlier
+# step is refused and the +-1 window cannot reuse a consumed step; the guard is per account, not shared).
+# S11 Part 6 time-boundary audit on real PostgreSQL = 9 (session, token, lockout, reservation, import job and cart
+# boundaries at -1 tick, exact and +1 tick; expired email code and expired session refused; 20 concurrent email
+# verifications, password resets and 2FA recoveries each give exactly one success; company badge visibility
+# uses the injected clock at the exact boundary).
+# S11 Part 6 boundary-loop defect fix = 1 (a failed attempt never overwrites a consumed verification token:
+# failed attempts are counted by one conditional UPDATE that only matches a Pending token).
+215

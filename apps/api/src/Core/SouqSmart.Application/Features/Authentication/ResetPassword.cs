@@ -40,12 +40,18 @@ public sealed class ResetPasswordHandler(
         if (!token.IsUsable(now)
             || !string.Equals(token.CodeHash, tokens.HashVerificationCode(user.Id, request.Code), StringComparison.Ordinal))
         {
-            token.RegisterFailedAttempt(now);
-            await store.SaveChangesAsync(cancellationToken);
+            await store.RegisterFailedTokenAttemptAsync(token.Id, now, cancellationToken);
             throw new BusinessRuleException(ErrorCodes.CodeInvalidOrExpired);
         }
 
-        token.Consume(now);
+        // One conditional UPDATE: twenty concurrent submissions of the same code give exactly
+        // one password change (part 6 atomicity proof).
+        if (!await store.TryConsumeVerificationTokenAsync(token.Id, now, cancellationToken))
+        {
+            await store.RegisterFailedTokenAttemptAsync(token.Id, now, cancellationToken);
+            throw new BusinessRuleException(ErrorCodes.CodeInvalidOrExpired);
+        }
+
         user.SetPassword(passwordHasher.Hash(request.NewPassword), now);
 
         // Mandatory: a password reset ends every existing session (contract + INV-06).

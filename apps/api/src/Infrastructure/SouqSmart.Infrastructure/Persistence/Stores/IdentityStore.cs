@@ -155,6 +155,61 @@ public sealed class IdentityStore(SouqSmartDbContext db) : IIdentityStore
         }
     }
 
+    public async Task<bool> TryConsumeVerificationTokenAsync(
+        Guid tokenId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        // One conditional UPDATE decides the winner and checks the expiry in the same statement:
+        // twenty concurrent submissions of one code give exactly one success, and a token at or
+        // past ExpiresAt never matches.
+        var affected = await db.VerificationTokens
+            .Where(token => token.Id == tokenId
+                            && token.Status == VerificationTokenStatus.Pending
+                            && token.ExpiresAt > now)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(token => token.Status, VerificationTokenStatus.Used)
+                    .SetProperty(token => token.ConsumedAt, now)
+                    .SetProperty(token => token.UpdatedAt, now),
+                cancellationToken);
+
+        return affected == 1;
+    }
+
+    public Task RegisterFailedTokenAttemptAsync(Guid tokenId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        db.VerificationTokens
+            .Where(token => token.Id == tokenId && token.Status == VerificationTokenStatus.Pending)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(token => token.AttemptCount, token => token.AttemptCount + 1)
+                    .SetProperty(token => token.Status, token => token.AttemptCount + 1 >= VerificationToken.MaxAttempts
+                        ? VerificationTokenStatus.Invalidated
+                        : token.Status)
+                    .SetProperty(token => token.UpdatedAt, now),
+                cancellationToken);
+
+    public async Task<bool> TryConsumeTwoFactorStepAsync(
+        Guid userId,
+        long step,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        // One conditional UPDATE: two concurrent callers cannot both see affected == 1, and a
+        // step equal to or earlier than the stored one never matches. The guard lives on the
+        // account row, so it is per credential and never shared between users.
+        var affected = await db.UserAccounts
+            .Where(user => user.Id == userId
+                           && (user.TwoFactorLastUsedStep == null || user.TwoFactorLastUsedStep < step))
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(user => user.TwoFactorLastUsedStep, step)
+                    .SetProperty(user => user.UpdatedAt, now),
+                cancellationToken);
+
+        return affected == 1;
+    }
+
     public async Task ReplaceRecoveryCodesAsync(
         Guid userId,
         IReadOnlyCollection<string> codeHashes,

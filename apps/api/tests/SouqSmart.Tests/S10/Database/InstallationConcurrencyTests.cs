@@ -523,7 +523,9 @@ public sealed class InstallationConcurrencyTests(PostgresFixture fixture)
         services.AddScoped<IConsultationStore, ConsultationStore>();
         services.AddScoped<IFileAssetStore, FileAssetStore>();
         services.AddSingleton<ICallerContextAccessor>(_ => new S10Caller(userId, role));
-        services.AddSingleton<TimeProvider>(new FixedClock(now));
+        var fixedClock = new FixedClock(now);
+        services.AddSingleton<TimeProvider>(fixedClock);
+        services.AddSingleton<IClock>(new SouqSmart.Tests.S1.TimeProviderClock(fixedClock));
         services.AddSingleton<IInstallationSettings>(new TestInstallationSettings());
         services.AddSingleton<IConsultationSettings>(new TestConsultationSettings());
 

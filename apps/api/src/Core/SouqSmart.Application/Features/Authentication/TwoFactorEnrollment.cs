@@ -91,7 +91,9 @@ public sealed class EnableTwoFactorHandler(
             throw new BusinessRuleException(ErrorCodes.TwoFactorInvalid);
         }
 
-        if (!user.TryConsumeTwoFactorStep(step, now))
+        // ONE conditional UPDATE of the account row: concurrent confirmations of the same code
+        // give exactly one enrolment and one recovery set (part 6 atomicity proof).
+        if (!await store.TryConsumeTwoFactorStepAsync(user.Id, step, now, cancellationToken))
         {
             throw new BusinessRuleException(ErrorCodes.TwoFactorInvalid);
         }

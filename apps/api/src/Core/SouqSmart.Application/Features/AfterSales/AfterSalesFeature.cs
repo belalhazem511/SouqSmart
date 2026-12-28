@@ -156,7 +156,7 @@ public sealed class CreateReturnHandler(IAfterSalesStore store, IFileAssetStore 
 
 public sealed record GetReturnQuery(Guid Id) : IRequireAuthenticatedCaller, IRequest<ReturnDetailDto>;
 
-public sealed class GetReturnHandler(IAfterSalesStore store, IFileAssetStore files, ICallerContextAccessor callers)
+public sealed class GetReturnHandler(IAfterSalesStore store, IFileAssetStore files, ICallerContextAccessor callers, IClock clock)
     : IRequestHandler<GetReturnQuery, ReturnDetailDto>
 {
     public async Task<ReturnDetailDto> Handle(GetReturnQuery request, CancellationToken cancellationToken)
@@ -180,7 +180,7 @@ public sealed class GetReturnHandler(IAfterSalesStore store, IFileAssetStore fil
             }
         }
         if (!isOwner && !isAdmin && !isVendor) throw new NotFoundException();
-        return await ReturnQueries.BuildDetailAsync(store, files, entity, caller, isAdmin, DateTimeOffset.UtcNow, cancellationToken);
+        return await ReturnQueries.BuildDetailAsync(store, files, entity, caller, isAdmin, clock.UtcNow, cancellationToken);
     }
 }
 

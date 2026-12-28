@@ -56,7 +56,37 @@ public interface IIdentityStore
     /// <summary>Marks every pending token of the purpose as superseded.</summary>
     Task SupersedeTokensAsync(Guid userId, VerificationPurpose purpose, DateTimeOffset now, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Consumes a single-use verification token atomically with ONE conditional UPDATE: only a
+    /// Pending token whose expiry is still ahead (ExpiresAt &gt; now) matches. Returns true for
+    /// exactly one caller when the same code is presented concurrently, and never for a token
+    /// at or after its expiry.
+    /// </summary>
+    Task<bool> TryConsumeVerificationTokenAsync(
+        Guid tokenId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Counts a failed code attempt with ONE conditional UPDATE that only matches a Pending
+    /// token: the counter is incremented in the database (concurrent failures all count), and
+    /// the fifth failure invalidates the token. A token that was already consumed (Used),
+    /// superseded or invalidated is never overwritten.
+    /// </summary>
+    Task RegisterFailedTokenAttemptAsync(Guid tokenId, DateTimeOffset now, CancellationToken cancellationToken);
+
     /// <summary>Deletes every recovery code of the user and issues the given hashes (rotation).</summary>
+    /// <summary>
+    /// Consumes a TOTP time step atomically with ONE conditional UPDATE of the account row
+    /// (the stored step must be null or lower than <paramref name="step"/>). Returns true for
+    /// exactly one caller when the same step is presented concurrently.
+    /// </summary>
+    Task<bool> TryConsumeTwoFactorStepAsync(
+        Guid userId,
+        long step,
+        DateTimeOffset now,
+        CancellationToken cancellationToken);
+
     Task ReplaceRecoveryCodesAsync(
         Guid userId,
         IReadOnlyCollection<string> codeHashes,

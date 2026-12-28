@@ -9,7 +9,7 @@ namespace SouqSmart.Infrastructure.Persistence.Stores;
 /// EF implementation of the company port. Every query is company-scoped where the caller is a
 /// vendor, so a foreign row cannot be reached even if a handler passes a wrong id.
 /// </summary>
-public sealed class CompanyStore(SouqSmartDbContext db) : ICompanyStore
+public sealed class CompanyStore(SouqSmartDbContext db, IClock clock) : ICompanyStore
 {
     public Task<Company?> FindByIdAsync(Guid companyId, CancellationToken cancellationToken) =>
         db.Companies.Include(company => company.CompanyType)
@@ -199,7 +199,7 @@ public sealed class CompanyStore(SouqSmartDbContext db) : ICompanyStore
         CancellationToken cancellationToken) =>
         await db.CompanyBadges
             .Where(badge => companyIds.Contains(badge.CompanyId)
-                            && (badge.ExpiresAt == null || badge.ExpiresAt > DateTimeOffset.UtcNow))
+                            && (badge.ExpiresAt == null || badge.ExpiresAt > clock.UtcNow))
             .ToListAsync(cancellationToken);
 
     public async Task<IReadOnlyList<ServiceArea>> ListServiceAreasAsync(

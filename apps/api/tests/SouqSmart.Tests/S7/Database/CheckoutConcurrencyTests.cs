@@ -502,7 +502,9 @@ public sealed class CheckoutConcurrencyTests(PostgresFixture fixture)
         services.AddScoped<ICompanyStore, CompanyStore>();
         services.AddScoped<IFinanceStore, FinanceStore>();
         services.AddScoped<ICallerContextAccessor>(_ => new NullCaller());
-        services.AddSingleton<TimeProvider>(new FixedClock(now));
+        var fixedClock = new FixedClock(now);
+        services.AddSingleton<TimeProvider>(fixedClock);
+        services.AddSingleton<IClock>(new SouqSmart.Tests.S1.TimeProviderClock(fixedClock));
         services.AddSingleton<ICheckoutFaultInjector>(new NullCheckoutFaultInjector());
         services.Configure<PaymentWindowExpiryOptions>(options =>
         {
@@ -608,7 +610,9 @@ public sealed class CheckoutConcurrencyTests(PostgresFixture fixture)
         services.AddScoped<ICompanyStore, CompanyStore>();
         services.AddScoped<IFinanceStore, FinanceStore>();
         services.AddScoped<ICallerContextAccessor>(_ => new FixedCaller(userId, companyId));
-        services.AddSingleton<TimeProvider>(new FixedClock(now));
+        var fixedClock = new FixedClock(now);
+        services.AddSingleton<TimeProvider>(fixedClock);
+        services.AddSingleton<IClock>(new SouqSmart.Tests.S1.TimeProviderClock(fixedClock));
         services.AddSingleton(fault ?? new NullCheckoutFaultInjector());
 
         return services.BuildServiceProvider();

@@ -10,10 +10,11 @@
 - Base of part 5: `4393439` (part 4 end). Part 5 commits: `acdd1ab` (money read-back tests + retry
   validation fix), `f36ad66` (TOTP replay guard: consume the matched code step, found by soak run
   32; new test + M39) and the docs/tooling commit that carries this file, the progress log, the
-  audit doc, the mutation table, `README.md` and `apps/api/soak/soak-s11.sh`.
-- Status: **S11 COMPLETE (owner decision 3)** once the soak (E) and the final gate are recorded in
-  `phase-6-s11-hardening5-progress.md`; see section 6 for the recorded numbers. A, C, D (parts 1–5)
-  and the 13 money routes are proven. The 37 remaining non-money read-back gaps are the named
+  audit doc, the mutation table, `README.md` and `tools/soak/soak-s11.sh`.
+- Status: **S11 COMPLETE (owner decision 3).** The soak (E) and the final gate, run twice, are
+  recorded in `phase-6-s11-hardening5-progress.md` and in section 6: S11 database tests 100/100
+  runs, full suite 5/5 runs, single-CPU run 1/1, then 617/617 and 201/201 twice. A, C, D (parts
+  1–5) and the 13 money routes are proven. The 37 remaining non-money read-back gaps are the named
   **pre-launch gate "persistence audit PART 6"** and do not block S12 (owner decision 2).
 - Next phase: S12 (first task: the first-Admin bootstrap tool; see section 9).
 
@@ -40,8 +41,9 @@ Part 5 acceptance criteria (owner decisions of the part 5 prompt):
 - **D** — COD failure paths. **PROVEN** (`f820593`: 2 COD tests, `Enum.TryParse` defect fixed
   test-first, M33).
 - **E** — soak on the final code: S11 database tests x100 with per-run progress, full suite x5,
-  full suite once with `DOTNET_PROCESSOR_COUNT=1`, then the final gate twice. **See section 6 and
-  the progress log; recorded results are in that file.**
+  full suite once with `DOTNET_PROCESSOR_COUNT=1`, then the final gate twice. **PROVEN** on
+  `f36ad66` (100/100, 5/5, 1/1; gate 617/617 and 201/201 twice). The first attempt on `acdd1ab`
+  failed at run 32 and found the TOTP replay defect fixed in `f36ad66`.
 
 ## 3. Deliverables produced
 
@@ -69,7 +71,7 @@ Part 5 acceptance criteria (owner decisions of the part 5 prompt):
   `Infrastructure/Security/TotpService.cs` (`TryVerify` reports the matched step) and
   `Features/Authentication/VerifyTwoFactor.cs` + `TwoFactorEnrollment.cs` (consume the matched
   step, not the clock step).
-- Soak: `apps/api/soak/soak-s11.sh` (phases `db`, `full`, `single`; host check LOCAL/stop on
+- Soak: `tools/soak/soak-s11.sh` (phases `db`, `full`, `single`; host check LOCAL/stop on
   REMOTE; per-run progress line appended after every run; trx + log per run; stops on failure
   without retry; resumes at the next run number).
 - Docs: this file, `phase-6-s11-hardening5-progress.md` (full part 5 log), `s11-persistence-audit.md`
@@ -141,10 +143,13 @@ database is created and dropped per real-PostgreSQL test host). Commands actuall
   divergence, 10 S12, 8 S13). **Spec entities 69/74** and **15 migrations / 78 tables** unchanged
   from part 4 (`git diff 3a1c0d5..acdd1ab` touches no file under `Domain/Entities` or
   `Persistence/Migrations`).
-- Soak (phase `db` 100 runs, phase `full` 5 runs, phase `single` with `DOTNET_PROCESSOR_COUNT=1`)
-  and the two final-gate runs: recorded run by run in `phase-6-s11-hardening5-progress.md`
-  (section E) and `/d/tmp/s11-soak-progress.txt` (not committed; the summary is in the progress
-  file).
+- Soak on `f36ad66` with `tools/soak/soak-s11.sh` (one progress line per run, no retry, no
+  skip): **phase `db` 100/100 runs** (`exit=0 total=80 passed=80 failed=0` each, 12:11Z-13:36Z),
+  **phase `full` 5/5 runs** (617/617 each), **phase `single` 1/1 run** with
+  `DOTNET_PROCESSOR_COUNT=1` (617/617). Recorded run by run in
+  `phase-6-s11-hardening5-progress.md` (section E).
+- Final gate, twice, after the soak: build 0 warnings / 0 errors; full suite **617/617** and
+  `Category=Database` **201/201** both times.
 - `has-pending-model-changes`: clean in parts 4–5 (no entity or migration change in part 5).
 
 ### NOT verified / not run
@@ -195,7 +200,7 @@ database is created and dropped per real-PostgreSQL test host). Commands actuall
   columns per route are not produced mechanically.
 - Successful part 5 tests assert the stored rows, the idempotency records and the ledger, but do
   not verify PDF generation (no invoice PDF in S8) or real provider behaviour.
-- `apps/api/soak/soak-s11.sh` lives in the repository as tooling; it is not part of the build or
+- `tools/soak/soak-s11.sh` lives in the repository as tooling; it is not part of the build or
   publish output.
 
 ## 9. Next phase — first actions (S12)
@@ -220,7 +225,11 @@ database is created and dropped per real-PostgreSQL test host). Commands actuall
    (`subscriptions.enabled` OD-01, `campaigns.enabled` OD-02/OD-03, `promotions.paid_placements`)
    is off, and `403 POLICY_TBD` where the policy is not decided; never invent a price or a rate.
 3. Carry the standards used so far: database-clock decisions (no real wall clock for a window);
-   HTTP tests on real PostgreSQL for every route; a read-back test for every mutating route
+   single-use secrets and expiry guards consumed by ONE conditional UPDATE in the database
+   (never read-then-write), proven with 20 parallel HTTP calls and a start gate; time-boundary
+   tests at expiry -1 tick, exact and +1 tick (see
+   `docs/handoff/phase-6-s11-hardening6-progress.md` step 3); HTTP tests on real PostgreSQL for
+   every route; a read-back test for every mutating route
    registered in `PersistenceReadbackRegistry.cs` BEFORE the route ships (and close the PART 6
    gaps in the S12 area touched by the slice, moving the 37-key frozen baseline down, never up);
    authorization sweep over all routes; mutation proofs for every protection; real-API smoke;
@@ -265,7 +274,9 @@ database is created and dropped per real-PostgreSQL test host). Commands actuall
 > placed order snapshot.
 >
 > **Standards you must carry:** database-clock decisions (no real wall clock for a window);
-> HTTP tests on the real-PostgreSQL `WebApplicationFactory` host for every route; a read-back
+> single-use secrets and expiry guards consumed by ONE conditional UPDATE in the database (never
+> read-then-write), proven with 20 parallel HTTP calls and a start gate; time-boundary tests at
+> expiry -1 tick, exact and +1 tick; HTTP tests on the real-PostgreSQL `WebApplicationFactory` host for every route; a read-back
 > test for every mutating route registered in `S11/PersistenceReadbackRegistry.cs` BEFORE the
 > route ships (the meta-test fails on a missing row/test, and the frozen gap baseline may only
 > shrink — close the PART 6 gaps in the area this slice touches); a 160+ route authorization
@@ -300,13 +311,12 @@ database is created and dropped per real-PostgreSQL test host). Commands actuall
 - [x] Registry 98 rows: 61 covered, 37 gaps; frozen baseline 66 -> 60 -> 50 -> 37; baseline
       174 -> 176 -> 180 -> 189 -> 200.
 - [x] Coverage re-measured mechanically: 130/150 registry rows, 160 routes served, 69/74 entities.
-- [~] E: soak (100 S11 database runs, full suite x5, single-CPU once) and final gate twice — see
-      the E section of `phase-6-s11-hardening5-progress.md` and section 6 above.
+- [x] E: soak (100 S11 database runs, full suite x5, single-CPU once) and final gate twice — all
+      green on `f36ad66`; see the E section of `phase-6-s11-hardening5-progress.md` and section 6.
 - [x] 10-section handoff rewritten; README row 6.17 added; audit doc lists the 37 PART 6 gaps.
 - [x] S12 prompt written with the first-Admin bootstrap as the first task.
-- [~] S11 COMPLETE — set per owner decision 3 only when E and the final gate are recorded;
-
-      this checklist item is updated in the progress log if they are.
+- [x] S11 COMPLETE — owner decision 3 is met (A, C, D, E and the 13 money routes proven; 37
+      non-money gaps are the pre-launch gate "persistence audit PART 6").
 
 ### Blocking questions (<= 3, with recommended answers applied if the owner does not reply)
 

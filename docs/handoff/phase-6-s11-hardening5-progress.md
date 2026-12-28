@@ -250,7 +250,7 @@ normalising parameters (`:id`, `{id}`, `{id:guid}` -> `{}`) and stripping the `/
 
 ## E — soak on the final code (commit `acdd1ab` code; started 2026-12-27 11:37 UTC)
 
-Script: `apps/api/soak/soak-s11.sh` (tracked). It checks the host (LOCAL / stop on REMOTE), runs
+Script: `tools/soak/soak-s11.sh` (tracked). It checks the host (LOCAL / stop on REMOTE), runs
 with `--no-build`, captures output + trx per run, and appends one line after EVERY run to
 `/d/tmp/s11-soak-progress.txt` (phase, run, exit, total/passed/failed, start/end UTC, failing test
 names, failing durations from the trx, trx and log paths). A failure stops the loop without retry;
@@ -287,4 +287,40 @@ UTC, on a 30-second boundary).
   errors.
 - **Soak restarted from run 1 on `f36ad66`** (final code = `f36ad66`): the earlier 13-31 green
   runs belong to `acdd1ab` binaries and no longer count.
+
+### Results on the final code `f36ad66` (script `tools/soak/soak-s11.sh`)
+
+Every run was started with the local connection string in the process environment only, host
+checked and printed as LOCAL. One line per run is in `/d/tmp/s11-soak-progress.txt` (scratch; not
+committed); trx + log per run in `/d/tmp/soak`. No retry, no skip, no added sleep.
+
+- **Phase `db` — 100 / 100 runs, 0 failures.** Runs 1..100, 2026-12-27 12:11:11Z .. 13:36:25Z,
+  every run `exit=0 total=80 passed=80 failed=0` (the 79 S11 database tests plus the new TOTP
+  boundary test). Run 32 — the position that failed on `acdd1ab` — is green here.
+- **Phase `full` — 5 / 5 runs, 0 failures.** Runs 1..5, 13:36:38Z .. 13:46:05Z, every run
+  `exit=0 total=617 passed=617 failed=0`.
+- **Phase `single` — 1 / 1 run, 0 failures.** `DOTNET_PROCESSOR_COUNT=1`, 13:46:33Z .. 13:50:09Z,
+  `exit=0 total=617 passed=617 failed=0` (3 m 36 s).
+
+### Final gate, run twice on `f36ad66` (after the soak, nothing changed between the runs)
+
+| Gate | Command | Result |
+|---|---|---|
+| 1 | `dotnet build SouqSmart.slnx -c Release` | 0 warnings, 0 errors |
+| 1 | `dotnet test tests/SouqSmart.Tests -c Release --no-build` | **617 / 617** (1 m 25 s) |
+| 1 | `--filter "Category=Database"` | **201 / 201** = `database-test-baseline.txt` |
+| 2 | same full suite | **617 / 617** (1 m 37 s) |
+| 2 | same `Category=Database` filter | **201 / 201** |
+
+**E is PROVEN. S11 is COMPLETE per owner decision 3** (A, C, D, E and the 13 money routes are
+proven; the 37 non-money gaps stay as the pre-launch gate "persistence audit PART 6").
+`git status` is clean except the untracked `Souq-Smart-S5-Continuation-Handoff.md` (not part of
+this work and left untouched).
+
+### Part 5 commit list
+
+`f820593` (A+C+D), `bbb7063` (account read-back), `21751ab` (auth read-back), `acdd1ab` (money
+read-back + retry fix), `f36ad66` (TOTP replay fix found by soak run 32), `0fb3b44` (docs, PART 6
+list, M31-M39, soak runner), and the final results commit (this text). CI was NOT run; the owner
+checks GitHub Actions.
 
