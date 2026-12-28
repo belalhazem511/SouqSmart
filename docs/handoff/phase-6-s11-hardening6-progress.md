@@ -181,6 +181,14 @@ runs on `8c8af13`, then **run 49 FAILED** (12:28:47 UTC, 435 ms):
   `8c8af13` and do not count). Attempt-1 progress and the run 49 log were kept in
   `/d/tmp/s11-boundary-attempt1-*` until cleanup.
 
+## Step 3 boundary loop result on `fef4cfb`: 100 / 100 green
+
+Restarted from run 1 on `fef4cfb` after the run 49 fix. Phase `boundary` (14 tests: 10
+`TimeBoundaryAuditTests` + 4 `TwoFactorAtomicityTests`) ran 100 runs: every run
+`exit=0 total=14 passed=14 failed=0`, 12:36:24Z .. 13:09:14Z, no retry, no skip. Progress
+lines: `/d/tmp/s11-boundary-progress.txt` (scratch). The earlier attempt on `8c8af13`
+(48 green runs, run 49 failure) was explained and fixed in `fef4cfb`.
+
 ## Step 4 — re-soak and final gate on the final commit: PENDING (resume instructions)
 
 Steps 2 and 3 changed product code (`00ef159`, `8c8af13`, `fef4cfb`), so the full re-soak and the
