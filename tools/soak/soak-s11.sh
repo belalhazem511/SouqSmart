@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # S11 part 5 soak runner. Local disposable PostgreSQL only.
+# Lives in tools/soak (outside every API project and publish output).
 #
-# Usage: soak-s11.sh <phase> [total-runs]
+# Usage: tools/soak/soak-s11.sh <phase> [total-runs]
 #   phase = db      : the S11 database tests (SouqSmart.Tests.S11.Database) in a loop (default 100 runs)
 #   phase = full    : the full test suite in a row (default 5 runs)
 #   phase = single  : one full suite run with DOTNET_PROCESSOR_COUNT=1 (default 1 run)
@@ -29,7 +30,8 @@ TOTAL="${2:-$DEFAULT_TOTAL}"
 PROGRESS="${SOAK_PROGRESS:-/d/tmp/s11-soak-progress.txt}"
 LOGDIR="${SOAK_LOGDIR:-/d/tmp/soak}"
 PGLOG="${SOAK_PGLOG:-/d/tmp/pg16work/pgrun.log}"
-API_DIR="/d/SouqSmart/apps/api"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+API_DIR="$REPO_ROOT/apps/api"
 DB_FILTER="FullyQualifiedName~SouqSmart.Tests.S11.Database"
 
 CS="${SOUQSMART_TEST_DATABASE:-}"

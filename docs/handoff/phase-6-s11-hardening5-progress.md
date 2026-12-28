@@ -250,7 +250,7 @@ normalising parameters (`:id`, `{id}`, `{id:guid}` -> `{}`) and stripping the `/
 
 ## E — soak on the final code (commit `acdd1ab` code; started 2026-12-27 11:37 UTC)
 
-Script: `apps/api/soak/soak-s11.sh` (tracked). It checks the host (LOCAL / stop on REMOTE), runs
+Script: `tools/soak/soak-s11.sh` (tracked). It checks the host (LOCAL / stop on REMOTE), runs
 with `--no-build`, captures output + trx per run, and appends one line after EVERY run to
 `/d/tmp/s11-soak-progress.txt` (phase, run, exit, total/passed/failed, start/end UTC, failing test
 names, failing durations from the trx, trx and log paths). A failure stops the loop without retry;
@@ -288,7 +288,7 @@ UTC, on a 30-second boundary).
 - **Soak restarted from run 1 on `f36ad66`** (final code = `f36ad66`): the earlier 13-31 green
   runs belong to `acdd1ab` binaries and no longer count.
 
-### Results on the final code `f36ad66` (script `apps/api/soak/soak-s11.sh`)
+### Results on the final code `f36ad66` (script `tools/soak/soak-s11.sh`)
 
 Every run was started with the local connection string in the process environment only, host
 checked and printed as LOCAL. One line per run is in `/d/tmp/s11-soak-progress.txt` (scratch; not

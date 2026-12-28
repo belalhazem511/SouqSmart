@@ -7,3 +7,6 @@ obj
 .env
 .env.*
 !.env.example
+
+# Soak tooling is not part of the API image or publish output.
+soak

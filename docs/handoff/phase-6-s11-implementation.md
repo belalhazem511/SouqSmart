@@ -10,7 +10,7 @@
 - Base of part 5: `4393439` (part 4 end). Part 5 commits: `acdd1ab` (money read-back tests + retry
   validation fix), `f36ad66` (TOTP replay guard: consume the matched code step, found by soak run
   32; new test + M39) and the docs/tooling commit that carries this file, the progress log, the
-  audit doc, the mutation table, `README.md` and `apps/api/soak/soak-s11.sh`.
+  audit doc, the mutation table, `README.md` and `tools/soak/soak-s11.sh`.
 - Status: **S11 COMPLETE (owner decision 3).** The soak (E) and the final gate, run twice, are
   recorded in `phase-6-s11-hardening5-progress.md` and in section 6: S11 database tests 100/100
   runs, full suite 5/5 runs, single-CPU run 1/1, then 617/617 and 201/201 twice. A, C, D (parts
@@ -71,7 +71,7 @@ Part 5 acceptance criteria (owner decisions of the part 5 prompt):
   `Infrastructure/Security/TotpService.cs` (`TryVerify` reports the matched step) and
   `Features/Authentication/VerifyTwoFactor.cs` + `TwoFactorEnrollment.cs` (consume the matched
   step, not the clock step).
-- Soak: `apps/api/soak/soak-s11.sh` (phases `db`, `full`, `single`; host check LOCAL/stop on
+- Soak: `tools/soak/soak-s11.sh` (phases `db`, `full`, `single`; host check LOCAL/stop on
   REMOTE; per-run progress line appended after every run; trx + log per run; stops on failure
   without retry; resumes at the next run number).
 - Docs: this file, `phase-6-s11-hardening5-progress.md` (full part 5 log), `s11-persistence-audit.md`
@@ -143,7 +143,7 @@ database is created and dropped per real-PostgreSQL test host). Commands actuall
   divergence, 10 S12, 8 S13). **Spec entities 69/74** and **15 migrations / 78 tables** unchanged
   from part 4 (`git diff 3a1c0d5..acdd1ab` touches no file under `Domain/Entities` or
   `Persistence/Migrations`).
-- Soak on `f36ad66` with `apps/api/soak/soak-s11.sh` (one progress line per run, no retry, no
+- Soak on `f36ad66` with `tools/soak/soak-s11.sh` (one progress line per run, no retry, no
   skip): **phase `db` 100/100 runs** (`exit=0 total=80 passed=80 failed=0` each, 12:11Z-13:36Z),
   **phase `full` 5/5 runs** (617/617 each), **phase `single` 1/1 run** with
   `DOTNET_PROCESSOR_COUNT=1` (617/617). Recorded run by run in
@@ -200,7 +200,7 @@ database is created and dropped per real-PostgreSQL test host). Commands actuall
   columns per route are not produced mechanically.
 - Successful part 5 tests assert the stored rows, the idempotency records and the ledger, but do
   not verify PDF generation (no invoice PDF in S8) or real provider behaviour.
-- `apps/api/soak/soak-s11.sh` lives in the repository as tooling; it is not part of the build or
+- `tools/soak/soak-s11.sh` lives in the repository as tooling; it is not part of the build or
   publish output.
 
 ## 9. Next phase — first actions (S12)
