@@ -45,7 +45,15 @@ public sealed class VerifyEmailHandler(
             throw new BusinessRuleException(ErrorCodes.CodeInvalidOrExpired);
         }
 
-        token.Consume(now);
+        // One conditional UPDATE: twenty concurrent submissions of the same code give exactly
+        // one verified account and one session (part 6 atomicity proof).
+        if (!await store.TryConsumeVerificationTokenAsync(token.Id, now, cancellationToken))
+        {
+            token.RegisterFailedAttempt(now);
+            await store.SaveChangesAsync(cancellationToken);
+            throw new BusinessRuleException(ErrorCodes.CodeInvalidOrExpired);
+        }
+
         user.MarkEmailVerified(now);
 
         // A verified email is the first point at which a session may exist.

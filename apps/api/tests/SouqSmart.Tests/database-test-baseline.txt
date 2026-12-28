@@ -55,4 +55,8 @@
 # S11 Part 6 TOTP atomicity on real PostgreSQL = 4 (20 concurrent verifications of one code give exactly
 # one session; 20 concurrent 2FA enrolment confirmations give one enrolment and one recovery set; an earlier
 # step is refused and the +-1 window cannot reuse a consumed step; the guard is per account, not shared).
-205
+# S11 Part 6 time-boundary audit on real PostgreSQL = 9 (session, token, lockout, reservation, import job and cart
+# boundaries at -1 tick, exact and +1 tick; expired email code and expired session refused; 20 concurrent email
+# verifications, password resets and 2FA recoveries each give exactly one success; company badge visibility
+# uses the injected clock at the exact boundary).
+214

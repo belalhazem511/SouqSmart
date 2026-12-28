@@ -745,7 +745,9 @@ public sealed class QuotationConcurrencyTests(PostgresFixture fixture)
         services.AddScoped<IQuotationStore, QuotationStore>();
         services.AddScoped<IAccountStore, AccountStore>();
         services.AddScoped<ICallerContextAccessor>(_ => new S9Caller(userId, companyId, roleCode));
-        services.AddSingleton<TimeProvider>(new FixedClock(now));
+        var fixedClock = new FixedClock(now);
+        services.AddSingleton<TimeProvider>(fixedClock);
+        services.AddSingleton<IClock>(new SouqSmart.Tests.S1.TimeProviderClock(fixedClock));
         services.AddSingleton<ICheckoutFaultInjector>(new NullCheckoutFaultInjector());
         services.AddSingleton<IQuotationSettings>(new TestQuotationSettings());
 
@@ -768,7 +770,9 @@ public sealed class QuotationConcurrencyTests(PostgresFixture fixture)
         services.AddScoped<IQuotationStore, QuotationStore>();
         services.AddScoped<IAccountStore, AccountStore>();
         services.AddScoped<ICallerContextAccessor>(_ => new S9Caller(Guid.NewGuid(), null, null));
-        services.AddSingleton<TimeProvider>(new FixedClock(now));
+        var fixedClock = new FixedClock(now);
+        services.AddSingleton<TimeProvider>(fixedClock);
+        services.AddSingleton<IClock>(new SouqSmart.Tests.S1.TimeProviderClock(fixedClock));
         services.Configure<QuotationExpiryOptions>(options =>
         {
             options.Enabled = true;

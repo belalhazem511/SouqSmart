@@ -370,7 +370,9 @@ public sealed class FinanceConcurrencyTests(PostgresFixture fixture)
         services.AddScoped<IFileAssetStore, FileAssetStore>();
         services.AddSingleton<IPaymentWebhookVerifier, AcceptingVerifier>();
         services.AddScoped<ICallerContextAccessor>(_ => new FixedCaller(userId, companyId, roles));
-        services.AddSingleton<TimeProvider>(new FixedClock(clock));
+        var fixedClock = new FixedClock(clock);
+        services.AddSingleton<TimeProvider>(fixedClock);
+        services.AddSingleton<IClock>(new SouqSmart.Tests.S1.TimeProviderClock(fixedClock));
 
         return services.BuildServiceProvider();
     }

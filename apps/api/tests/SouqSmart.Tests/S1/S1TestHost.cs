@@ -34,6 +34,8 @@ public sealed class InMemoryIdentityStore : IIdentityStore
 
     private readonly object recoveryLock = new();
 
+    private readonly object tokenLock = new();
+
     public Task<UserAccount?> FindUserByEmailAsync(string normalizedEmail, CancellationToken cancellationToken) =>
         Task.FromResult(Users.FirstOrDefault(user => user.Email == normalizedEmail));
 
@@ -145,6 +147,24 @@ public sealed class InMemoryIdentityStore : IIdentityStore
         }
 
         return Task.CompletedTask;
+    }
+
+    public Task<bool> TryConsumeVerificationTokenAsync(
+        Guid tokenId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        lock (tokenLock)
+        {
+            var token = Tokens.FirstOrDefault(candidate => candidate.Id == tokenId);
+            if (token is null || !token.IsUsable(now))
+            {
+                return Task.FromResult(false);
+            }
+
+            token.Consume(now);
+            return Task.FromResult(true);
+        }
     }
 
     public Task<bool> TryConsumeTwoFactorStepAsync(
@@ -299,6 +319,12 @@ public sealed class InMemoryAccountStore : IAccountStore
     public void AddAudit(AuditLog entry) => AuditEntries.Add(entry);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+}
+
+/// <summary>Adapts a test `TimeProvider` to `IClock` so DI-built stores see the same fixed time.</summary>
+public sealed class TimeProviderClock(TimeProvider provider) : IClock
+{
+    public DateTimeOffset UtcNow => provider.GetUtcNow();
 }
 
 /// <summary>Captures the issued code so a test can complete a flow. Nothing is delivered.</summary>

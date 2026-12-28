@@ -45,7 +45,15 @@ public sealed class ResetPasswordHandler(
             throw new BusinessRuleException(ErrorCodes.CodeInvalidOrExpired);
         }
 
-        token.Consume(now);
+        // One conditional UPDATE: twenty concurrent submissions of the same code give exactly
+        // one password change (part 6 atomicity proof).
+        if (!await store.TryConsumeVerificationTokenAsync(token.Id, now, cancellationToken))
+        {
+            token.RegisterFailedAttempt(now);
+            await store.SaveChangesAsync(cancellationToken);
+            throw new BusinessRuleException(ErrorCodes.CodeInvalidOrExpired);
+        }
+
         user.SetPassword(passwordHasher.Hash(request.NewPassword), now);
 
         // Mandatory: a password reset ends every existing session (contract + INV-06).

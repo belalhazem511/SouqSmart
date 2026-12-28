@@ -155,6 +155,28 @@ public sealed class IdentityStore(SouqSmartDbContext db) : IIdentityStore
         }
     }
 
+    public async Task<bool> TryConsumeVerificationTokenAsync(
+        Guid tokenId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        // One conditional UPDATE decides the winner and checks the expiry in the same statement:
+        // twenty concurrent submissions of one code give exactly one success, and a token at or
+        // past ExpiresAt never matches.
+        var affected = await db.VerificationTokens
+            .Where(token => token.Id == tokenId
+                            && token.Status == VerificationTokenStatus.Pending
+                            && token.ExpiresAt > now)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(token => token.Status, VerificationTokenStatus.Used)
+                    .SetProperty(token => token.ConsumedAt, now)
+                    .SetProperty(token => token.UpdatedAt, now),
+                cancellationToken);
+
+        return affected == 1;
+    }
+
     public async Task<bool> TryConsumeTwoFactorStepAsync(
         Guid userId,
         long step,
