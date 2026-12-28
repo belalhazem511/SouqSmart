@@ -68,9 +68,12 @@ public sealed class VerifyTwoFactorHandler(
         // used just before a boundary was accepted again just after it (found by the part 5 soak).
         // The guard is ONE conditional UPDATE of the account row, so twenty concurrent
         // verifications of one code give exactly one success (part 6 atomicity proof).
+        // A valid code that loses the step race is refused, but it is NOT a failed attempt: the
+        // attempt counter protects against wrong codes, and counting concurrent replays on the
+        // shared challenge could invalidate the challenge before the genuine request consumes it
+        // (found by the Step 4 soak). Two concurrent replays therefore never burn the challenge.
         if (!await store.TryConsumeTwoFactorStepAsync(user.Id, step, now, cancellationToken))
         {
-            await store.RegisterFailedTokenAttemptAsync(challenge.Id, now, cancellationToken);
             throw new BusinessRuleException(ErrorCodes.TwoFactorInvalid);
         }
 

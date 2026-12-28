@@ -62,9 +62,11 @@ public sealed class RecoverTwoFactorHandler(
         var codeHash = RecoveryCodeGenerator.Hash(user.Id, request.RecoveryCode);
 
         // One conditional UPDATE decides the winner: a concurrent retry with the same code loses.
+        // A code that was already used is refused, but the refusal is not counted as a failed
+        // attempt on the challenge: only a code that does not verify counts, so a concurrent
+        // replay cannot invalidate the challenge before the genuine request consumes it.
         if (!await store.TryConsumeRecoveryCodeAsync(user.Id, codeHash, now, cancellationToken))
         {
-            await store.RegisterFailedTokenAttemptAsync(challenge.Id, now, cancellationToken);
             throw new BusinessRuleException(ErrorCodes.TwoFactorInvalid);
         }
 

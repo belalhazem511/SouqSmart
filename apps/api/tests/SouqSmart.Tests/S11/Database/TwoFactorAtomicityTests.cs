@@ -208,9 +208,11 @@ public sealed class TwoFactorAtomicityTests(S11RealPostgresHost host)
                 .Where(t => challenges.Contains(t.Id)).ToArrayAsync();
             stored.Should().HaveCount(Parallel);
             stored.Count(t => t.Status == VerificationTokenStatus.Used).Should().Be(1, "only the winner consumes its challenge");
+            // A replay of a VALID code is not a wrong code: it is refused by the step guard but it
+            // does not count toward the five-attempt invalidation (Step 4 soak fix).
             stored.Where(t => t.Status != VerificationTokenStatus.Used)
-                .Should().OnlyContain(t => t.Status == VerificationTokenStatus.Pending && t.AttemptCount >= 1,
-                    "a loser counts a failed attempt on its own challenge and leaves it pending");
+                .Should().OnlyContain(t => t.Status == VerificationTokenStatus.Pending && t.AttemptCount == 0,
+                    "a loser with a valid code leaves its challenge pending and uncounted");
         }
     }
 
@@ -351,6 +353,50 @@ public sealed class TwoFactorAtomicityTests(S11RealPostgresHost host)
                 .Should().Be(VerificationTokenStatus.Used, "the shared challenge is consumed once");
             (await db.AuditLogs.AsNoTracking().CountAsync(a => a.Action == "TwoFactorVerified" && a.ActorUserId == userId))
                 .Should().Be(1);
+        }
+    }
+
+    [Fact]
+    public async Task Replays_of_a_valid_code_do_not_burn_the_challenge_for_the_next_valid_code()
+    {
+        var email = $"atomic-challenge-replay-{Guid.NewGuid():N}@example.com";
+        var userId = await SeedUserAsync(email, twoFactorEnabled: true, enrolling: false);
+        var s = StepOf(DateTimeOffset.UtcNow);
+
+        await using (var db = _host.CreateContext())
+        {
+            var user = await db.UserAccounts.SingleAsync(u => u.Id == userId);
+            user.TryConsumeTwoFactorStep(s, DateTimeOffset.UtcNow).Should().BeTrue();
+            await db.SaveChangesAsync();
+        }
+
+        var challenge = await ChallengeAsync(email);
+
+        // Twelve replays of the consumed step are each refused, but a valid code that only lost
+        // a race is not a wrong code: it must not count toward the five-attempt invalidation.
+        for (var i = 0; i < 12; i++)
+        {
+            var replay = await S11Http.SendAsync(_host.Anonymous(), HttpMethod.Post, "/api/v1/auth/verify-2fa",
+                new { challengeId = challenge, code = CodeForStep(s) });
+            replay.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        }
+
+        await using (var db = _host.CreateContext())
+        {
+            (await db.VerificationTokens.AsNoTracking().SingleAsync(t => t.Id == challenge)).Status
+                .Should().Be(VerificationTokenStatus.Pending, "replays do not invalidate the login challenge");
+        }
+
+        var next = await S11Http.SendAsync(_host.Anonymous(), HttpMethod.Post, "/api/v1/auth/verify-2fa",
+            new { challengeId = challenge, code = CodeForStep(s + 1) });
+        next.StatusCode.Should().Be(HttpStatusCode.OK, await next.Content.ReadAsStringAsync());
+        SessionCookie(next).Should().NotBeNull();
+
+        await using (var db = _host.CreateContext())
+        {
+            (await db.Sessions.AsNoTracking().CountAsync(x => x.UserId == userId)).Should().Be(1);
+            (await db.VerificationTokens.AsNoTracking().SingleAsync(t => t.Id == challenge)).Status
+                .Should().Be(VerificationTokenStatus.Used);
         }
     }
 

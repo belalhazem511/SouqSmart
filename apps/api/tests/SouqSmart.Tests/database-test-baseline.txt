@@ -68,4 +68,8 @@
 # S11 Part 6 Step 1 window boundary = 1 (the support duplicate-message window is inclusive at its start on
 # the database clock: one microsecond before the start is outside, at the start and one microsecond after
 # the start are inside).
-219
+# S11 Part 6 Step 4 soak fix = 1 (a replay of a VALID code is refused but never counts as a failed
+# attempt, so twelve replays cannot invalidate the login challenge before the next valid code
+# consumes it); the three Step 1 challenge tests now assert one session per challenge, not a
+# failed-attempt counter on the losers.
+220
