@@ -225,7 +225,11 @@ database is created and dropped per real-PostgreSQL test host). Commands actuall
    (`subscriptions.enabled` OD-01, `campaigns.enabled` OD-02/OD-03, `promotions.paid_placements`)
    is off, and `403 POLICY_TBD` where the policy is not decided; never invent a price or a rate.
 3. Carry the standards used so far: database-clock decisions (no real wall clock for a window);
-   HTTP tests on real PostgreSQL for every route; a read-back test for every mutating route
+   single-use secrets and expiry guards consumed by ONE conditional UPDATE in the database
+   (never read-then-write), proven with 20 parallel HTTP calls and a start gate; time-boundary
+   tests at expiry -1 tick, exact and +1 tick (see
+   `docs/handoff/phase-6-s11-hardening6-progress.md` step 3); HTTP tests on real PostgreSQL for
+   every route; a read-back test for every mutating route
    registered in `PersistenceReadbackRegistry.cs` BEFORE the route ships (and close the PART 6
    gaps in the S12 area touched by the slice, moving the 37-key frozen baseline down, never up);
    authorization sweep over all routes; mutation proofs for every protection; real-API smoke;
@@ -270,7 +274,9 @@ database is created and dropped per real-PostgreSQL test host). Commands actuall
 > placed order snapshot.
 >
 > **Standards you must carry:** database-clock decisions (no real wall clock for a window);
-> HTTP tests on the real-PostgreSQL `WebApplicationFactory` host for every route; a read-back
+> single-use secrets and expiry guards consumed by ONE conditional UPDATE in the database (never
+> read-then-write), proven with 20 parallel HTTP calls and a start gate; time-boundary tests at
+> expiry -1 tick, exact and +1 tick; HTTP tests on the real-PostgreSQL `WebApplicationFactory` host for every route; a read-back
 > test for every mutating route registered in `S11/PersistenceReadbackRegistry.cs` BEFORE the
 > route ships (the meta-test fails on a missing row/test, and the frozen gap baseline may only
 > shrink — close the PART 6 gaps in the area this slice touches); a 160+ route authorization
