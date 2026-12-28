@@ -60,8 +60,9 @@ string, builds, runs the test, restores the file from memory, and rebuilds the c
 | M43 | 6 | Email verification token is consumed by one conditional UPDATE (`status = Pending AND expires_at > now`) | In `VerifyEmailHandler` replaced `store.TryConsumeVerificationTokenAsync(token.Id, now, ...)` with `token.Consume(now)` → `Twenty_concurrent_email_verifications_create_one_session_and_consume_the_token_once` FAIL (20 of 20 OK), restored PASS |
 | M44 | 6 | Password reset token is consumed by one conditional UPDATE | Same revert in `ResetPasswordHandler` → `Twenty_concurrent_password_resets_change_the_password_once_and_consume_the_token_once` FAIL (20 of 20 NoContent), restored PASS |
 | M45 | 6 | Badge visibility uses the injected `IClock` | `CompanyStore.ListBadgesAsync` filter back to `DateTimeOffset.UtcNow` → `Company_badge_visibility_uses_the_injected_clock_at_the_exact_boundary` FAIL ("collection is empty"), restored PASS |
+| M46 | 6 | Failed code attempts only count on a Pending token (one conditional UPDATE; a consumed token is never overwritten) | In `VerifyEmailHandler` replaced `store.RegisterFailedTokenAttemptAsync(token.Id, now, ...)` with `token.RegisterFailedAttempt(now)` + `store.SaveChangesAsync` → `Failed_attempt_never_overwrites_a_consumed_verification_token` FAIL (`Invalidated`), restored PASS |
 
-Totals: **40 mutation proofs, 40 KILLED, 0 survived.** Every S11 protection listed in the part 2
+Totals: **41 mutation proofs, 41 KILLED, 0 survived.** Every S11 protection listed in the part 2
 "NOT mutation-proven" paragraph now has a killed row. The tests added in part 3 for the previously
 untested protections are in `S11/Database/AfterSalesConcurrencyTests.cs`:
 `Review_is_refused_for_a_fully_returned_item`, `Ship_return_is_atomic_when_the_second_move_fails`

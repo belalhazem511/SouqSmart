@@ -148,3 +148,35 @@ Test-first evidence: before the fix `Twenty_concurrent_email_verifications...` a
   ("collection is empty"), restore PASS.
 
 Baseline 205 → **214** (+9 tests, note added). Build 0 warnings / 0 errors; full suite **630/630**; `Category=Database` **214/214**; worktree at `8c8af13`: build 0/0, **630/630**.
+
+## Step 3 follow-up — boundary loop run 49 found a third defect (commit `fef4cfb`)
+
+The 100-run loop (`tools/soak/soak-s11.sh boundary 100`, filter `TimeBoundaryAuditTests` +
+`TwoFactorAtomicityTests`, one progress line per run, stops on the first failure) ran 48 green
+runs on `8c8af13`, then **run 49 FAILED** (12:28:47 UTC, 435 ms):
+
+`Twenty_concurrent_password_resets_change_the_password_once_and_consume_the_token_once`:
+`Expected token.Status to be VerificationTokenStatus.Used, but found Invalidated`.
+
+- **Cause:** the single-use consume was atomic (one winner), but the losing requests still
+  counted a failed attempt with `token.RegisterFailedAttempt(now)` + `SaveChanges` on a
+  read-then-write entity. A loser could load `attempt_count = 4`, bump it to 5 in memory and
+  save `status = Invalidated` over the `Used` row the winner had just committed. Concurrent
+  failures also overwrote the counter instead of adding to it.
+- **Fix (`fef4cfb`):** new `IIdentityStore.RegisterFailedTokenAttemptAsync(tokenId, now)` —
+  ONE conditional UPDATE that only matches `status = Pending`:
+  `attempt_count = attempt_count + 1`, `status = Invalidated` when the new count reaches
+  `VerificationToken.MaxAttempts` (5), `updated_at = now`. A `Used`, `Superseded` or
+  `Invalidated` token is never overwritten. `VerifyEmailHandler` and `ResetPasswordHandler`
+  use it in both failure branches (wrong/expired code and lost consume race).
+- **Deterministic regression test:**
+  `Failed_attempt_never_overwrites_a_consumed_verification_token` (token seeded with
+  `attempt_count = 4`, consumed once → `Used`; one wrong attempt → 400, token stays `Used`
+  with `AttemptCount = 4`, `ConsumedAt` set, still one session). Before the fix it FAILED
+  (`Invalidated`).
+- **Mutation proof M46:** `VerifyEmailHandler` back to `token.RegisterFailedAttempt(now)` +
+  `SaveChanges` → the new test FAIL (`Invalidated`), restore PASS.
+- Baseline 214 → **215**; build 0/0; full suite **631/631**; `Category=Database` **215/215**.
+- The loop was restarted from run 1 on `fef4cfb` (the earlier 48 green runs belong to
+  `8c8af13` and do not count). Attempt-1 progress and the run 49 log were kept in
+  `/d/tmp/s11-boundary-attempt1-*` until cleanup.
