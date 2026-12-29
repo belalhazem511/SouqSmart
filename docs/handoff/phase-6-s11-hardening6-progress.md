@@ -269,15 +269,45 @@ Counts after Step 1: full suite **639**; `Category=Database` **220** = `database
 (215 → 219 in `e0326b0` with +3 challenge tests and +1 window test, 219 → 220 in `24c85ef` with
 the replay test). Mutation proofs **M47, M48, M49** (see `s11-mutation-proofs.md`, totals 44).
 
-## Step 4 — re-soak and final gate on the final commit: RUNNING on `24c85ef`
+## Step 4 — re-soak and final gate on the final code `24c85ef`
 
 The re-soak restarted from run 1 on `24c85ef` (the Step 1 code and test changes invalidate every
 earlier run). Attempt 1 on `e0326b0` stopped at run 2 with the replay defect above; its evidence is
 `/d/tmp/s11-soak-db-attempt1-progress.txt` and `/d/tmp/soak/db-run2.log` (scratch). The `db` phase
-now runs **99** tests per run (94 + 3 challenge tests + 1 window test + 1 replay test). Progress file
-`/d/tmp/s11-soak-db-progress.txt`; then `full` 5, then `single` 1, then the final gate twice
-(build 0/0; full suite twice; `Category=Database` = 220; `has-pending-model-changes` clean; `git
-status` clean except the untracked handoff), then the `boundary` loop 100 (17 tests per run).
+runs **99** tests per run (94 + 3 challenge tests + 1 window test + 1 replay test).
+
+| Phase | Runs | Result | Window (UTC) |
+|---|---|---|---|
+| `db` (S11 database tests, 99 per run) | 100 / 100 | every run `exit=0 total=99 passed=99 failed=0`, 0 bad, no retry, no skip | 2026-12-28T16:19:34Z .. 2026-12-29T13:28:44Z |
+| `full` (full suite, 639 per run) | 5 / 5 | every run `exit=0 total=639 passed=639 failed=0` | 2026-12-29T13:29Z .. 13:36Z |
+| `single` (`DOTNET_PROCESSOR_COUNT=1`, 639) | 1 / 1 | `exit=0 total=639 passed=639 failed=0` | 2026-12-29T13:37Z .. 13:40Z |
+| `boundary` (17 tests per run: 10 time-boundary + 7 atomicity) | RUNNING | progress file `/d/tmp/s11-boundary-progress.txt` | started 2026-12-29T13:41Z |
+
+Note: PostgreSQL and the soak process stopped once between runs 27 and 28 when the earlier session
+ended; the cluster was restarted and the script resumed at run 28 with the same progress file. No
+run was lost or repeated. A docs-only commit (`a15f45f`) landed during the soak and changed no code
+or test file.
+
+Detailed per-run lines: `/d/tmp/s11-soak-db-progress.txt`, `/d/tmp/s11-soak-full-progress.txt`,
+`/d/tmp/s11-soak-single-progress.txt`, `/d/tmp/s11-boundary-progress.txt` (scratch). The earlier
+boundary loop on `fef4cfb` is archived at `/d/tmp/s11-boundary-fef4cfb-progress.txt`.
+
+### Boundary loop and final gate — state at the last update
+
+The `boundary` loop (17 tests: 10 `TimeBoundaryAuditTests` + 7 `TwoFactorAtomicityTests`) runs on
+`24c85ef` because the two Step 1 fixes changed product code; the part 6 loop on `fef4cfb` does not
+cover them. After it reaches 100 green runs: the final gate twice, on `24c85ef` (no code or test
+change after it): `dotnet build SouqSmart.slnx -c Release --nologo` from `apps/api` (0 warnings /
+0 errors); `dotnet test tests/SouqSmart.Tests -c Release --no-build --nologo` twice (639/639);
+`--filter "Category=Database"` (= 220 = `database-test-baseline.txt`);
+`dotnet ef migrations has-pending-model-changes` clean; `git status` clean except the untracked
+`Souq-Smart-S5-Continuation-Handoff.md`. Then: README row 6.18 → COMPLETE; S11 handoff updated;
+final docs commit; cleanup; final report. Resume the loop with:
+`cd apps/api && export SOUQSMART_TEST_DATABASE="<local>" &&
+SOAK_PROGRESS=/d/tmp/s11-boundary-progress.txt bash /d/SouqSmart/tools/soak/soak-s11.sh boundary 100`
+(it resumes at the next run number; check `grep '^phase=boundary ' /d/tmp/s11-boundary-progress.txt
+| grep -vc 'exit=0 total=17 passed=17 failed=0'`). Session limits may cut the loop; the docs
+commit closes at a commit boundary each time.
 
 If the session ends first: re-send the same prompt. The soak resumes at the next run number:
 `cd apps/api && export SOUQSMART_TEST_DATABASE="<local>" &&
