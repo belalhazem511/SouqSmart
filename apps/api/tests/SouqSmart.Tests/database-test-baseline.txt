@@ -61,4 +61,15 @@
 # uses the injected clock at the exact boundary).
 # S11 Part 6 boundary-loop defect fix = 1 (a failed attempt never overwrites a consumed verification token:
 # failed attempts are counted by one conditional UPDATE that only matches a Pending token).
-215
+# S11 Part 6 Step 1 challenge-consume atomicity = 3 (20 concurrent verifications of ONE challenge with the
+# previous-step and current-step codes, with one recovery code against one TOTP code, and with 18 distinct
+# recovery codes plus both steps: each combination mints exactly one session and consumes the challenge once;
+# the TOTP/recovery consume in the two handlers was read-then-write, M47/M48).
+# S11 Part 6 Step 1 window boundary = 1 (the support duplicate-message window is inclusive at its start on
+# the database clock: one microsecond before the start is outside, at the start and one microsecond after
+# the start are inside).
+# S11 Part 6 Step 4 soak fix = 1 (a replay of a VALID code is refused but never counts as a failed
+# attempt, so twelve replays cannot invalidate the login challenge before the next valid code
+# consumes it); the three Step 1 challenge tests now assert one session per challenge, not a
+# failed-attempt counter on the losers.
+220

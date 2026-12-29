@@ -62,14 +62,22 @@ public sealed class RecoverTwoFactorHandler(
         var codeHash = RecoveryCodeGenerator.Hash(user.Id, request.RecoveryCode);
 
         // One conditional UPDATE decides the winner: a concurrent retry with the same code loses.
+        // A code that was already used is refused, but the refusal is not counted as a failed
+        // attempt on the challenge: only a code that does not verify counts, so a concurrent
+        // replay cannot invalidate the challenge before the genuine request consumes it.
         if (!await store.TryConsumeRecoveryCodeAsync(user.Id, codeHash, now, cancellationToken))
         {
-            challenge.RegisterFailedAttempt(now);
-            await store.SaveChangesAsync(cancellationToken);
             throw new BusinessRuleException(ErrorCodes.TwoFactorInvalid);
         }
 
-        challenge.Consume(now);
+        // One conditional UPDATE of the challenge row decides which request may use it: a
+        // recovery code and a TOTP code presented together on one challenge cannot both mint a
+        // session (part 6 Step 1). The failed-attempt counter above only matches a Pending
+        // challenge, so a loser never overwrites the winner's Used row.
+        if (!await store.TryConsumeVerificationTokenAsync(challenge.Id, now, cancellationToken))
+        {
+            throw new BusinessRuleException(ErrorCodes.CodeInvalidOrExpired);
+        }
 
         // A recovered account may have a compromised session, so all of them end here.
         await store.RevokeSessionsAsync(user.Id, Session.RevokedByTwoFactorRecovery, now, cancellationToken);

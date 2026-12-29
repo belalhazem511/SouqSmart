@@ -62,7 +62,11 @@ string, builds, runs the test, restores the file from memory, and rebuilds the c
 | M45 | 6 | Badge visibility uses the injected `IClock` | `CompanyStore.ListBadgesAsync` filter back to `DateTimeOffset.UtcNow` → `Company_badge_visibility_uses_the_injected_clock_at_the_exact_boundary` FAIL ("collection is empty"), restored PASS |
 | M46 | 6 | Failed code attempts only count on a Pending token (one conditional UPDATE; a consumed token is never overwritten) | In `VerifyEmailHandler` replaced `store.RegisterFailedTokenAttemptAsync(token.Id, now, ...)` with `token.RegisterFailedAttempt(now)` + `store.SaveChangesAsync` → `Failed_attempt_never_overwrites_a_consumed_verification_token` FAIL (`Invalidated`), restored PASS |
 
-Totals: **41 mutation proofs, 41 KILLED, 0 survived.** Every S11 protection listed in the part 2
+| M47 | 6 | `VerifyTwoFactorHandler` consumes the shared 2FA challenge with one conditional UPDATE | Replaced `store.TryConsumeVerificationTokenAsync(challenge.Id, now, ...)` with `challenge.Consume(now)` in `VerifyTwoFactor.cs` → `Many_distinct_valid_credentials_on_one_challenge_mint_exactly_one_session` and `Recovery_code_and_totp_code_on_one_challenge_mint_exactly_one_session` FAIL (more than one 200), restored PASS |
+| M48 | 6 | `RecoverTwoFactorHandler` consumes the shared 2FA challenge with one conditional UPDATE | Same revert in `RecoverTwoFactor.cs` → `Many_distinct_valid_credentials_on_one_challenge_mint_exactly_one_session` FAIL (more than one 200), restored PASS |
+| M49 | 6 | A valid code that lost the credential race does not count as a failed attempt on the challenge | Re-added `store.RegisterFailedTokenAttemptAsync(challenge.Id, now, ...)` to the lost step-guard branch of `VerifyTwoFactorHandler` → `Replays_of_a_valid_code_do_not_burn_the_challenge_for_the_next_valid_code` FAIL (the sixth replay answered 400 instead of 401: the fifth replay had invalidated the challenge), restored PASS |
+
+Totals: **44 mutation proofs, 44 KILLED, 0 survived.** Every S11 protection listed in the part 2
 "NOT mutation-proven" paragraph now has a killed row. The tests added in part 3 for the previously
 untested protections are in `S11/Database/AfterSalesConcurrencyTests.cs`:
 `Review_is_refused_for_a_fully_returned_item`, `Ship_return_is_atomic_when_the_second_move_fails`

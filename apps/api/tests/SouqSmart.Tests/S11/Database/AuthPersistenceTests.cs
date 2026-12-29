@@ -584,7 +584,7 @@ public sealed class AuthPersistenceTests(S11RealPostgresHost host)
             (await db.Sessions.AsNoTracking().CountAsync(s => s.UserId == userId))
                 .Should().Be(1, "a replay of the same time step mints no second session");
             (await db.VerificationTokens.AsNoTracking().SingleAsync(t => t.Id == replayChallenge)).AttemptCount
-                .Should().Be(1);
+                .Should().Be(0, "a replay of a valid code is refused but not counted as a failed attempt");
         }
 
         var unknown = await S11Http.SendAsync(_host.Anonymous(), HttpMethod.Post, "/api/v1/auth/verify-2fa",
@@ -621,7 +621,7 @@ public sealed class AuthPersistenceTests(S11RealPostgresHost host)
             (await db.Sessions.AsNoTracking().CountAsync(s => s.UserId == userId))
                 .Should().Be(0, "a used code mints no session");
             (await db.VerificationTokens.AsNoTracking().SingleAsync(t => t.Id == challengeId)).AttemptCount
-                .Should().Be(1);
+                .Should().Be(0, "a replay of a valid code is refused but not counted as a failed attempt");
             (await db.UserAccounts.AsNoTracking().SingleAsync(u => u.Id == userId)).TwoFactorLastUsedStep
                 .Should().Be(previousStep, "the refused step does not move the stored step");
             (await db.AuditLogs.AsNoTracking().CountAsync(a => a.Action == "TwoFactorVerified" && a.ActorUserId == userId))

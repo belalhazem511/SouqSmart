@@ -228,6 +228,11 @@ Owner decision (part 5): these 37 non-money routes do NOT block S12. They stay i
 baseline (it may only shrink) and are the named **pre-launch gate "persistence audit PART 6"**.
 Every later slice must also close the read-back tests of the routes in the area it touches.
 
+Part 6 (S11 hardening, final code `24c85ef`) changed no route and no read-back coverage: the
+count stays **37** (Maximum 37), and no new gap was added. Part 6 fixed atomicity and time-boundary
+defects on routes that already had read-back tests (`AuthPersistenceTests`, `AccountPersistenceTests`),
+so the frozen baseline and the meta-test are unchanged.
+
 - Wishlist (2): `POST /wishlist/items`, `DELETE /wishlist/items/{itemId}`.
 - Vendor profile/application/documents/offers/products (9): `PATCH /vendor/profile`,
   `PATCH /vendor/selling-status`, `POST /vendor/documents`, `POST /vendor/application`,

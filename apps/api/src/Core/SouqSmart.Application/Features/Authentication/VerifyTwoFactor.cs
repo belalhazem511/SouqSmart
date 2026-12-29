@@ -58,8 +58,7 @@ public sealed class VerifyTwoFactorHandler(
         if (user.TwoFactorSecretEncrypted is null
             || !totp.TryVerify(protector.Unprotect(user.TwoFactorSecretEncrypted), request.Code, now, out var step))
         {
-            challenge.RegisterFailedAttempt(now);
-            await store.SaveChangesAsync(cancellationToken);
+            await store.RegisterFailedTokenAttemptAsync(challenge.Id, now, cancellationToken);
             throw new BusinessRuleException(ErrorCodes.TwoFactorInvalid);
         }
 
@@ -69,14 +68,25 @@ public sealed class VerifyTwoFactorHandler(
         // used just before a boundary was accepted again just after it (found by the part 5 soak).
         // The guard is ONE conditional UPDATE of the account row, so twenty concurrent
         // verifications of one code give exactly one success (part 6 atomicity proof).
+        // A valid code that loses the step race is refused, but it is NOT a failed attempt: the
+        // attempt counter protects against wrong codes, and counting concurrent replays on the
+        // shared challenge could invalidate the challenge before the genuine request consumes it
+        // (found by the Step 4 soak). Two concurrent replays therefore never burn the challenge.
         if (!await store.TryConsumeTwoFactorStepAsync(user.Id, step, now, cancellationToken))
         {
-            challenge.RegisterFailedAttempt(now);
-            await store.SaveChangesAsync(cancellationToken);
             throw new BusinessRuleException(ErrorCodes.TwoFactorInvalid);
         }
 
-        challenge.Consume(now);
+        // The challenge is the second single-use gate, and it is also ONE conditional UPDATE:
+        // two different valid credentials (the code of the current step and the code of the
+        // previous step, both inside the +-1 window) presented together share one challenge, so
+        // only the first may mint a session. A read-then-write consume let both win (part 6
+        // Step 1). The credential is consumed before the challenge on purpose: a wrong code
+        // never burns the login challenge.
+        if (!await store.TryConsumeVerificationTokenAsync(challenge.Id, now, cancellationToken))
+        {
+            throw new BusinessRuleException(ErrorCodes.CodeInvalidOrExpired);
+        }
 
         var roles = await store.GetRoleCodesAsync(user.Id, cancellationToken);
         var privilegedRole = roles.FirstOrDefault(RoleCodes.Privileged.Contains) ?? RoleCodes.Admin;

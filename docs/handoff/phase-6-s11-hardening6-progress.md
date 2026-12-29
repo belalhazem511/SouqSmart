@@ -189,7 +189,138 @@ Restarted from run 1 on `fef4cfb` after the run 49 fix. Phase `boundary` (14 tes
 lines: `/d/tmp/s11-boundary-progress.txt` (scratch). The earlier attempt on `8c8af13`
 (48 green runs, run 49 failure) was explained and fixed in `fef4cfb`.
 
-## Step 4 — re-soak and final gate on the final commit: PENDING (resume instructions)
+## Step 1 (part 6 resumption) — the checks the first session skipped (`fef4cfb` → `24c85ef`)
+
+Resumed at `76f2e6f` (docs only above `fef4cfb`), `git status` clean except the untracked
+`Souq-Smart-S5-Continuation-Handoff.md`; local PostgreSQL up; the `db` soak had 54/100 runs on
+`fef4cfb` (0 bad) but its process had died with the earlier session, and Step 1 changes code and
+tests, so those runs do not count for the new final commit (kept as
+`/d/tmp/s11-soak-db-fef4cfb-progress.txt`, scratch).
+
+### (a) Builds and tests in temporary worktrees
+
+| Commit | Worktree build | Full suite |
+|---|---|---|
+| `fef4cfb` (part 6 code before Step 1) | 0 warnings / 0 errors | 631/631 |
+| `e0326b0` (Step 1 challenge fix + new tests) | 0 warnings / 0 errors | 638/638 |
+| `24c85ef` (Step 1 soak fix, final code) | 0 warnings / 0 errors | 639/639 |
+
+### (b) Model drift
+
+`dotnet ef migrations has-pending-model-changes --project src/Infrastructure/SouqSmart.Infrastructure
+--startup-project src/Presentation/SouqSmart.API` (local): **"No changes have been made to the
+model since the last migration."** No entity and no migration file changed in part 6.
+
+### (c) Challenge-token atomicity — defect found and fixed
+
+The claim was right: `challenge.Consume(now)` was read-then-write in `VerifyTwoFactorHandler` and
+`RecoverTwoFactorHandler`. The TOTP step guard and the recovery-code consume run first, but they
+guard *different* credentials: the code of step S-1 and the code of step S are both valid inside
+the +-1 window, and a recovery code is valid regardless, so two requests could each pass their
+credential gate and then both consume the same pending challenge and both mint a session.
+
+New tests in `S11/Database/TwoFactorAtomicityTests.cs` (real PostgreSQL, real HTTP host, one
+pending challenge, `TaskCompletionSource` start gate):
+
+| Test | Inputs on ONE challenge | Result |
+|---|---|---|
+| `Twenty_concurrent_verifications_of_one_challenge_with_two_valid_steps_mint_exactly_one_session` | previous-step and current-step codes | exactly one session, challenge Used once |
+| `Recovery_code_and_totp_code_on_one_challenge_mint_exactly_one_session` | one recovery code vs one TOTP code | exactly one session |
+| `Many_distinct_valid_credentials_on_one_challenge_mint_exactly_one_session` | 18 distinct recovery codes + both steps (wide race) | exactly one session |
+| `Replays_of_a_valid_code_do_not_burn_the_challenge_for_the_next_valid_code` | 12 replays, then the next valid code | replays 401, challenge stays Pending, next code 200 |
+
+The wide test exists because the two-step race alone is too narrow to hit on every run: only two
+requests can pass the step guard. Eighteen distinct recovery codes make the race wide.
+
+Fix: the challenge is consumed by the existing atomic token update
+(`TryConsumeVerificationTokenAsync`: `status = Pending AND expires_at > now` → Used, one row), used
+by both handlers instead of `challenge.Consume`. The credential is consumed before the challenge on
+purpose: a wrong code never burns the login challenge. The failed-attempt counter is also atomic
+(`RegisterFailedTokenAttemptAsync`, only a Pending row), so a loser never overwrites the winner's
+Used row.
+
+**Soak run 2 then found a second defect (fix in `24c85ef`):** a *valid* code that lost the race
+counted as a failed attempt, so twelve replays of a consumed step reached the five-attempt limit
+and invalidated the challenge; the next valid code was then refused with 400 and no session existed
+(`winners ... collection is empty`). A replay of a valid code is not a wrong code. Only a code
+that does not verify counts now; a refused replay leaves the challenge Pending and uncounted. The
+deterministic test above reproduces it, and two existing assertions were changed deliberately:
+`AuthPersistenceTests` (a replayed code leaves `AttemptCount = 0`) and
+test 1 of `TwoFactorAtomicityTests` (the 19 losers stay Pending with `AttemptCount = 0`).
+
+### (d) Webhook tolerance and rate-limit windows
+
+`S11/WebhookToleranceBoundaryTests.cs` (3 unit tests, no database): with the verifier's explicit
+`now`, skew of exactly 300 s is accepted on both sides, 301 s is refused, 299 s is accepted; the
+tolerance is read from configuration and a 0 falls back to 300; a non-integer timestamp, a missing
+timestamp and a signature made for another timestamp are refused. "Tick" is one **second** here
+because `X-Payment-Timestamp` is an integer count of unix seconds, not a microsecond.
+
+Rate limits: the ASP.NET Core token bucket uses the framework's own monotonic clock and exposes no
+injectable clock, so a deterministic "window start / last tick / first tick of the next window"
+test is **not possible** for the 429 buckets; the 429 behaviour itself is proven end to end in
+S1/S5/S9, and the forwarded-header gap stays a launch blocker. The application-level window that
+does own a clock is the support duplicate-message window (429 `RATE_LIMITED`, database clock):
+`S11/Database/WindowBoundaryTests.cs` proves `CreatedAt >= now - window` is **inclusive at the
+start** (a message one microsecond before the start is outside; at the start and one microsecond
+after it is inside).
+
+Counts after Step 1: full suite **639**; `Category=Database` **220** = `database-test-baseline.txt`
+(215 → 219 in `e0326b0` with +3 challenge tests and +1 window test, 219 → 220 in `24c85ef` with
+the replay test). Mutation proofs **M47, M48, M49** (see `s11-mutation-proofs.md`, totals 44).
+
+## Step 4 — re-soak and final gate on the final code `24c85ef`
+
+The re-soak restarted from run 1 on `24c85ef` (the Step 1 code and test changes invalidate every
+earlier run). Attempt 1 on `e0326b0` stopped at run 2 with the replay defect above; its evidence is
+`/d/tmp/s11-soak-db-attempt1-progress.txt` and `/d/tmp/soak/db-run2.log` (scratch). The `db` phase
+runs **99** tests per run (94 + 3 challenge tests + 1 window test + 1 replay test).
+
+| Phase | Runs | Result | Window (UTC) |
+|---|---|---|---|
+| `db` (S11 database tests, 99 per run) | 100 / 100 | every run `exit=0 total=99 passed=99 failed=0`, 0 bad, no retry, no skip | 2026-12-28T16:19:34Z .. 2026-12-29T13:28:44Z |
+| `full` (full suite, 639 per run) | 5 / 5 | every run `exit=0 total=639 passed=639 failed=0` | 2026-12-29T13:29Z .. 13:36Z |
+| `single` (`DOTNET_PROCESSOR_COUNT=1`, 639) | 1 / 1 | `exit=0 total=639 passed=639 failed=0` | 2026-12-29T13:37Z .. 13:40Z |
+| `boundary` (18 tests per run: 10 time-boundary + 8 atomicity) | 100 / 100 | every run `exit=0 total=18 passed=18 failed=0`, 0 bad, no retry, no skip | 2026-12-29T13:41Z .. 14:13Z |
+
+Note: PostgreSQL and the soak process stopped once between runs 27 and 28 when the earlier session
+ended; the cluster was restarted and the script resumed at run 28 with the same progress file. No
+run was lost or repeated. A docs-only commit (`a15f45f`) landed during the soak and changed no code
+or test file.
+
+Detailed per-run lines: `/d/tmp/s11-soak-db-progress.txt`, `/d/tmp/s11-soak-full-progress.txt`,
+`/d/tmp/s11-soak-single-progress.txt`, `/d/tmp/s11-boundary-progress.txt` (scratch). The earlier
+boundary loop on `fef4cfb` is archived at `/d/tmp/s11-boundary-fef4cfb-progress.txt`.
+
+### Boundary loop result on `24c85ef`: 100 / 100 green
+
+The `boundary` loop (18 tests: 10 `TimeBoundaryAuditTests` + 8 `TwoFactorAtomicityTests`) ran on
+`24c85ef` because the two Step 1 fixes changed product code; the part 6 loop on `fef4cfb` does not
+cover them. 100 runs, every run `exit=0 total=18 passed=18 failed=0`, 0 bad, no retry, no skip,
+2026-12-29T13:41Z .. 14:13Z. Progress lines: `/d/tmp/s11-boundary-progress.txt` (scratch).
+
+### Final gate, twice, on `24c85ef` (no code or test change after it)
+
+Run from `apps/api` with the local disposable PostgreSQL (host checked LOCAL in each DB command;
+the `dotnet ef` command needs `DIRECT_URL` in the process environment).
+
+| Check | Pass 1 | Pass 2 |
+|---|---|---|
+| `dotnet build SouqSmart.slnx -c Release --nologo` | 0 warnings / 0 errors | 0 warnings / 0 errors |
+| `dotnet test tests/SouqSmart.Tests -c Release --no-build --nologo` (twice per pass) | 639/639 | 639/639 |
+| `--filter "Category=Database"` (= `database-test-baseline.txt` 220) | 220/220 | 220/220 |
+| `dotnet ef migrations has-pending-model-changes` | "No changes have been made to the model since the last migration." | same |
+| `git status` | clean except the untracked `Souq-Smart-S5-Continuation-Handoff.md` | same |
+
+One operator error on the second pass is recorded for honesty: the first attempt of the second
+full-suite run started without `SOUQSMART_TEST_DATABASE` in that shell, so 440 database tests
+failed with "SOUQSMART_TEST_DATABASE is not set" (the suite refuses to pass unverified routes).
+The command was re-run with the local variable set and gave 639/639. No code or test changed.
+
+Result: Step 1, Step 2, Step 3 and Step 4 are green on `24c85ef`, which is the final code of
+part 6. README row 6.18 and the S11 handoff are set to COMPLETE for it.
+
+## Original Step 4 resume instructions (kept for reference)
 
 Steps 2 and 3 changed product code (`00ef159`, `8c8af13`, `fef4cfb`), so the full re-soak and the
 final gate must run on the final commit (no code or test edits while a soak runs). Resume with the
