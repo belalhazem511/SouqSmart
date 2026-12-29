@@ -281,7 +281,7 @@ runs **99** tests per run (94 + 3 challenge tests + 1 window test + 1 replay tes
 | `db` (S11 database tests, 99 per run) | 100 / 100 | every run `exit=0 total=99 passed=99 failed=0`, 0 bad, no retry, no skip | 2026-12-28T16:19:34Z .. 2026-12-29T13:28:44Z |
 | `full` (full suite, 639 per run) | 5 / 5 | every run `exit=0 total=639 passed=639 failed=0` | 2026-12-29T13:29Z .. 13:36Z |
 | `single` (`DOTNET_PROCESSOR_COUNT=1`, 639) | 1 / 1 | `exit=0 total=639 passed=639 failed=0` | 2026-12-29T13:37Z .. 13:40Z |
-| `boundary` (17 tests per run: 10 time-boundary + 7 atomicity) | RUNNING | progress file `/d/tmp/s11-boundary-progress.txt` | started 2026-12-29T13:41Z |
+| `boundary` (18 tests per run: 10 time-boundary + 8 atomicity) | RUNNING | progress file `/d/tmp/s11-boundary-progress.txt` | started 2026-12-29T13:41Z |
 
 Note: PostgreSQL and the soak process stopped once between runs 27 and 28 when the earlier session
 ended; the cluster was restarted and the script resumed at run 28 with the same progress file. No
@@ -294,7 +294,7 @@ boundary loop on `fef4cfb` is archived at `/d/tmp/s11-boundary-fef4cfb-progress.
 
 ### Boundary loop and final gate — state at the last update
 
-The `boundary` loop (17 tests: 10 `TimeBoundaryAuditTests` + 7 `TwoFactorAtomicityTests`) runs on
+The `boundary` loop (18 tests: 10 `TimeBoundaryAuditTests` + 8 `TwoFactorAtomicityTests`) runs on
 `24c85ef` because the two Step 1 fixes changed product code; the part 6 loop on `fef4cfb` does not
 cover them. After it reaches 100 green runs: the final gate twice, on `24c85ef` (no code or test
 change after it): `dotnet build SouqSmart.slnx -c Release --nologo` from `apps/api` (0 warnings /
@@ -306,7 +306,7 @@ final docs commit; cleanup; final report. Resume the loop with:
 `cd apps/api && export SOUQSMART_TEST_DATABASE="<local>" &&
 SOAK_PROGRESS=/d/tmp/s11-boundary-progress.txt bash /d/SouqSmart/tools/soak/soak-s11.sh boundary 100`
 (it resumes at the next run number; check `grep '^phase=boundary ' /d/tmp/s11-boundary-progress.txt
-| grep -vc 'exit=0 total=17 passed=17 failed=0'`). Session limits may cut the loop; the docs
+| grep -vc 'exit=0 total=18 passed=18 failed=0'`). Session limits may cut the loop; the docs
 commit closes at a commit boundary each time.
 
 If the session ends first: re-send the same prompt. The soak resumes at the next run number:
