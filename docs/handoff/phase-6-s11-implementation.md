@@ -1,21 +1,27 @@
-# Phase 6.17 — S11 After-sales, reviews & support (hardening part 5 — soak closure and read-back gaps)
+# Phase 6.18 — S11 After-sales, reviews & support (hardening part 6 — time-boundary and atomicity audit)
 
 ## 1. Phase identity and status
 
 - Phase: S11 — after-sales (returns, warranties), reviews, support tickets and conversations, plus
   the cross-cutting hardening: persistence read-back audit, real-PostgreSQL HTTP tests, mutation
   proofs, soak and coverage.
-- Branch: `backend-implementation` (local; the earlier part 2–4 docs commit was pushed to
-  `origin/backend-implementation`, part 5 is NOT pushed, not merged, no history rewrite).
-- Base of part 5: `4393439` (part 4 end). Part 5 commits: `acdd1ab` (money read-back tests + retry
-  validation fix), `f36ad66` (TOTP replay guard: consume the matched code step, found by soak run
-  32; new test + M39) and the docs/tooling commit that carries this file, the progress log, the
-  audit doc, the mutation table, `README.md` and `tools/soak/soak-s11.sh`.
-- Status: **S11 COMPLETE (owner decision 3).** The soak (E) and the final gate, run twice, are
-  recorded in `phase-6-s11-hardening5-progress.md` and in section 6: S11 database tests 100/100
-  runs, full suite 5/5 runs, single-CPU run 1/1, then 617/617 and 201/201 twice. A, C, D (parts
-  1–5) and the 13 money routes are proven. The 37 remaining non-money read-back gaps are the named
-  **pre-launch gate "persistence audit PART 6"** and do not block S12 (owner decision 2).
+- Branch: `backend-implementation` (local; `origin/backend-implementation` is at `76f2e6f`; the
+  part 6 commits are NOT pushed, not merged, no history rewrite; the owner pushes and opens the
+  draft pull request).
+- Base of part 6: `3eb7478` (part 5 end). Final code of part 6: **`24c85ef`** (full hash
+  `24c85efd8ea354aece10f00fd4adce9cd24f48ff`). Part 6 commits: `00ef159` (TOTP replay guard as ONE
+  conditional UPDATE, M40–M42), `8c8af13` (time-boundary audit tests and fixes, M43–M45), `fef4cfb`
+  (failed-attempt counter never overwrites a consumed token, M46), `e0326b0` (2FA challenge
+  consume as ONE conditional UPDATE + exact window boundaries, M47/M48), `24c85ef` (a valid-code
+  replay is not a failed attempt, M49), then docs commits `a15f45f`, `cc5aae8`, `3697ece` and the
+  final docs commit that carries this file. Full log: `phase-6-s11-hardening6-progress.md`.
+- Status: **S11 COMPLETE (owner decision 4) for the final code `24c85ef`.** Steps 1–4 of part 6
+  are green on that commit: the skipped Step 1 checks were run, the full re-soak ran on the final
+  code (100/100 `db` runs, 5/5 full-suite runs, 1/1 single-CPU run, 100/100 boundary runs), and the
+  final gate ran twice (build 0 warnings / 0 errors; full suite 639/639; `Category=Database`
+  220/220 = `database-test-baseline.txt`; `has-pending-model-changes` clean). Five defects were
+  found and fixed test-first in part 6. The 37 non-money read-back gaps are unchanged and stay the
+  **pre-launch gate "persistence audit PART 6"**; they do not block S12 (owner decision 2).
 - Next phase: S12 (first task: the first-Admin bootstrap tool; see section 9).
 
 ## 2. Objective and acceptance criteria
@@ -47,11 +53,20 @@ Part 5 acceptance criteria (owner decisions of the part 5 prompt):
 
 ## 3. Deliverables produced
 
-- Migration `20261219093949_AfterSalesAndSupport` (frozen; no S11 schema change in parts 4–5).
+- Migration `20261219093949_AfterSalesAndSupport` (frozen; no schema change in parts 4–6, no new
+  migration).
 - 160 routes, 78 tables, 15 migrations (31 files in `Persistence/Migrations` = 15 pairs +
   snapshot), 0 tables without RLS.
-- Tests on the final code: full suite **617 (201 database + 416 non-database)**;
-  `database-test-baseline.txt` **201**.
+- Tests on the final code `24c85ef`: full suite **639 (220 database + 419 non-database)**;
+  `database-test-baseline.txt` **220**.
+- Part 6 code and tests: atomic single-use consume (`TryConsumeVerificationTokenAsync`,
+  `TryConsumeTwoFactorStepAsync`, `RegisterFailedTokenAttemptAsync`) in
+  `IIdentityStore`/`IdentityStore`; handlers `VerifyTwoFactor.cs`, `RecoverTwoFactor.cs`,
+  `VerifyEmail.cs`, `ResetPassword.cs`, `TwoFactorEnrollment.cs`; `CompanyStore` badge visibility on
+  the injected clock; new test files `S11/Database/TwoFactorAtomicityTests.cs` (8),
+  `S11/Database/TimeBoundaryAuditTests.cs` (10), `S11/WebhookToleranceBoundaryTests.cs` (3),
+  `S11/Database/WindowBoundaryTests.cs` (1).
+- Soak tool `tools/soak/soak-s11.sh` with phases `db`, `full`, `single`, `boundary`.
 - Read-back registry and guards:
   - `apps/api/tests/SouqSmart.Tests/S11/PersistenceReadbackRegistry.cs` — 98 served mutating
     routes; 61 covered, 37 gaps.
@@ -124,6 +139,30 @@ Part 5 acceptance criteria (owner decisions of the part 5 prompt):
   returns.
 
 ## 6. Verified repository state
+
+### Part 6 final verified state (final code `24c85ef`, full hash `24c85efd8ea354aece10f00fd4adce9cd24f48ff`)
+
+Run on the disposable local PostgreSQL 16.4 only (host checked LOCAL in every DB command). Full
+log: `phase-6-s11-hardening6-progress.md`. Commands actually run on `24c85ef` (HEAD was `3697ece`,
+docs only; `git diff 24c85ef..HEAD` touches docs only):
+
+- `dotnet build SouqSmart.slnx -c Release --nologo` from `apps/api` → **0 warnings, 0 errors**
+  (both passes).
+- `dotnet test tests/SouqSmart.Tests -c Release --no-build --nologo` → **639/639** (twice per
+  pass).
+- `dotnet test tests/SouqSmart.Tests -c Release --no-build --nologo --filter "Category=Database"`
+  → **220/220** = `database-test-baseline.txt` (220) (both passes).
+- `dotnet ef migrations has-pending-model-changes --project src/Infrastructure/SouqSmart.Infrastructure
+  --startup-project src/Presentation/SouqSmart.API` with local `DIRECT_URL` → *"No changes have
+  been made to the model since the last migration."* (both passes).
+- Step 4 soak on `24c85ef`: `db` **100/100** runs (99 tests each), `full` **5/5** runs (639 each),
+  `single` **1/1** run (`DOTNET_PROCESSOR_COUNT=1`, 639), `boundary` **100/100** runs (18 tests
+  each). No retry, no skip.
+- Mutation proofs M1–M49, **44 KILLED**, 0 survived (`s11-mutation-proofs.md`).
+- `git status`: clean except the untracked `Souq-Smart-S5-Continuation-Handoff.md`.
+- Not pushed, not merged. CI not run (the owner checks GitHub Actions).
+
+### Part 5 verified state (on `f36ad66`, kept for reference)
 
 Run on the disposable local PostgreSQL 16.4 only (host checked LOCAL in every DB command; a fresh
 database is created and dropped per real-PostgreSQL test host). Commands actually run:
@@ -317,6 +356,11 @@ database is created and dropped per real-PostgreSQL test host). Commands actuall
 - [x] S12 prompt written with the first-Admin bootstrap as the first task.
 - [x] S11 COMPLETE — owner decision 3 is met (A, C, D, E and the 13 money routes proven; 37
       non-money gaps are the pre-launch gate "persistence audit PART 6").
+- [x] Part 6 (owner decision 4): S11 COMPLETE for the final code `24c85ef` — Step 1 skipped checks
+      run, Step 2/3 defects fixed test-first with M40–M49, Step 4 soak on `24c85ef` (db 100/100,
+      full 5/5, single 1/1, boundary 100/100), final gate twice (build 0/0, 639/639, 220/220,
+      model clean), README row 6.18 COMPLETE, PR body in
+      `docs/handoff/pr-body-backend-implementation.md`.
 
 ### Blocking questions (<= 3, with recommended answers applied if the owner does not reply)
 

@@ -50,7 +50,7 @@ plus the model snapshot), RLS on every table.
 | Boundary and TOTP atomicity loop, 14 tests per run | `fef4cfb` | 100/100 runs green |
 | Time-boundary audit and TOTP atomicity fixes | `00ef159`, `8c8af13`, `fef4cfb` | Mutation proofs M40–M46 killed |
 | 2FA challenge atomicity + exact window boundaries | `e0326b0`, `24c85ef` | Mutation proofs M47–M49 killed; full suite 639/639; database 220/220 |
-| Final soak and final gate on the final code | `24c85ef` | Recorded run by run in `phase-6-s11-hardening6-progress.md` |
+| Final soak and final gate on the final code | `24c85ef` | 100/100 `db` runs, 5/5 full-suite runs, 1/1 single-CPU run, 100/100 boundary runs (18 tests each); gate twice: build 0 warnings / 0 errors, full suite 639/639, database 220/220 (= `database-test-baseline.txt`), `has-pending-model-changes` clean |
 
 Every database test runs on a disposable local PostgreSQL 16.4, created and dropped per test host.
 The tests use the real `WebApplicationFactory` host, the real handlers, the real middleware and the

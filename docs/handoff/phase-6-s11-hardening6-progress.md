@@ -281,7 +281,7 @@ runs **99** tests per run (94 + 3 challenge tests + 1 window test + 1 replay tes
 | `db` (S11 database tests, 99 per run) | 100 / 100 | every run `exit=0 total=99 passed=99 failed=0`, 0 bad, no retry, no skip | 2026-12-28T16:19:34Z .. 2026-12-29T13:28:44Z |
 | `full` (full suite, 639 per run) | 5 / 5 | every run `exit=0 total=639 passed=639 failed=0` | 2026-12-29T13:29Z .. 13:36Z |
 | `single` (`DOTNET_PROCESSOR_COUNT=1`, 639) | 1 / 1 | `exit=0 total=639 passed=639 failed=0` | 2026-12-29T13:37Z .. 13:40Z |
-| `boundary` (18 tests per run: 10 time-boundary + 8 atomicity) | RUNNING | progress file `/d/tmp/s11-boundary-progress.txt` | started 2026-12-29T13:41Z |
+| `boundary` (18 tests per run: 10 time-boundary + 8 atomicity) | 100 / 100 | every run `exit=0 total=18 passed=18 failed=0`, 0 bad, no retry, no skip | 2026-12-29T13:41Z .. 14:13Z |
 
 Note: PostgreSQL and the soak process stopped once between runs 27 and 28 when the earlier session
 ended; the cluster was restarted and the script resumed at run 28 with the same progress file. No
@@ -292,28 +292,33 @@ Detailed per-run lines: `/d/tmp/s11-soak-db-progress.txt`, `/d/tmp/s11-soak-full
 `/d/tmp/s11-soak-single-progress.txt`, `/d/tmp/s11-boundary-progress.txt` (scratch). The earlier
 boundary loop on `fef4cfb` is archived at `/d/tmp/s11-boundary-fef4cfb-progress.txt`.
 
-### Boundary loop and final gate — state at the last update
+### Boundary loop result on `24c85ef`: 100 / 100 green
 
-The `boundary` loop (18 tests: 10 `TimeBoundaryAuditTests` + 8 `TwoFactorAtomicityTests`) runs on
+The `boundary` loop (18 tests: 10 `TimeBoundaryAuditTests` + 8 `TwoFactorAtomicityTests`) ran on
 `24c85ef` because the two Step 1 fixes changed product code; the part 6 loop on `fef4cfb` does not
-cover them. After it reaches 100 green runs: the final gate twice, on `24c85ef` (no code or test
-change after it): `dotnet build SouqSmart.slnx -c Release --nologo` from `apps/api` (0 warnings /
-0 errors); `dotnet test tests/SouqSmart.Tests -c Release --no-build --nologo` twice (639/639);
-`--filter "Category=Database"` (= 220 = `database-test-baseline.txt`);
-`dotnet ef migrations has-pending-model-changes` clean; `git status` clean except the untracked
-`Souq-Smart-S5-Continuation-Handoff.md`. Then: README row 6.18 → COMPLETE; S11 handoff updated;
-final docs commit; cleanup; final report. Resume the loop with:
-`cd apps/api && export SOUQSMART_TEST_DATABASE="<local>" &&
-SOAK_PROGRESS=/d/tmp/s11-boundary-progress.txt bash /d/SouqSmart/tools/soak/soak-s11.sh boundary 100`
-(it resumes at the next run number; check `grep '^phase=boundary ' /d/tmp/s11-boundary-progress.txt
-| grep -vc 'exit=0 total=18 passed=18 failed=0'`). Session limits may cut the loop; the docs
-commit closes at a commit boundary each time.
+cover them. 100 runs, every run `exit=0 total=18 passed=18 failed=0`, 0 bad, no retry, no skip,
+2026-12-29T13:41Z .. 14:13Z. Progress lines: `/d/tmp/s11-boundary-progress.txt` (scratch).
 
-If the session ends first: re-send the same prompt. The soak resumes at the next run number:
-`cd apps/api && export SOUQSMART_TEST_DATABASE="<local>" &&
-SOAK_PROGRESS=/d/tmp/s11-soak-db-progress.txt bash /d/SouqSmart/tools/soak/soak-s11.sh db 100`,
-then `full 5`, `single 1`, `boundary 100` with their own `SOAK_PROGRESS` files. Do not edit code or
-tests while a soak runs.
+### Final gate, twice, on `24c85ef` (no code or test change after it)
+
+Run from `apps/api` with the local disposable PostgreSQL (host checked LOCAL in each DB command;
+the `dotnet ef` command needs `DIRECT_URL` in the process environment).
+
+| Check | Pass 1 | Pass 2 |
+|---|---|---|
+| `dotnet build SouqSmart.slnx -c Release --nologo` | 0 warnings / 0 errors | 0 warnings / 0 errors |
+| `dotnet test tests/SouqSmart.Tests -c Release --no-build --nologo` (twice per pass) | 639/639 | 639/639 |
+| `--filter "Category=Database"` (= `database-test-baseline.txt` 220) | 220/220 | 220/220 |
+| `dotnet ef migrations has-pending-model-changes` | "No changes have been made to the model since the last migration." | same |
+| `git status` | clean except the untracked `Souq-Smart-S5-Continuation-Handoff.md` | same |
+
+One operator error on the second pass is recorded for honesty: the first attempt of the second
+full-suite run started without `SOUQSMART_TEST_DATABASE` in that shell, so 440 database tests
+failed with "SOUQSMART_TEST_DATABASE is not set" (the suite refuses to pass unverified routes).
+The command was re-run with the local variable set and gave 639/639. No code or test changed.
+
+Result: Step 1, Step 2, Step 3 and Step 4 are green on `24c85ef`, which is the final code of
+part 6. README row 6.18 and the S11 handoff are set to COMPLETE for it.
 
 ## Original Step 4 resume instructions (kept for reference)
 
