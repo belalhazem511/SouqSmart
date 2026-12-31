@@ -28,6 +28,9 @@ public sealed class S11RealPostgresHost : WebApplicationFactory<Program>, IAsync
 {
     public const string SpaOrigin = "http://localhost:5173";
 
+    /// <summary>Real time by default; a single test may freeze it around its own HTTP calls.</summary>
+    public SwitchableClock Clock { get; } = new();
+
     private string _maintenanceConnectionString = null!;
 
     private string _databaseName = null!;
@@ -139,6 +142,8 @@ public sealed class S11RealPostgresHost : WebApplicationFactory<Program>, IAsync
         {
             Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.RemoveAll<DbContextOptions<SouqSmartDbContext>>(services);
             services.AddDbContext<SouqSmartDbContext>(options => options.UseNpgsql(ConnectionString));
+            Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.RemoveAll<IClock>(services);
+            services.AddSingleton<IClock>(Clock);
         });
     }
 
@@ -241,6 +246,18 @@ public sealed class S11RealPostgresHost : WebApplicationFactory<Program>, IAsync
         await db.SaveChangesAsync();
         return new OrderSeed(order.Id, item.Id, product.Id, companyId);
     }
+}
+
+/// <summary>Test clock: passes through to real time unless one test freezes it.</summary>
+public sealed class SwitchableClock : IClock
+{
+    private DateTimeOffset? _frozen;
+
+    public DateTimeOffset UtcNow => _frozen ?? DateTimeOffset.UtcNow;
+
+    public void Freeze(DateTimeOffset now) => _frozen = now;
+
+    public void Unfreeze() => _frozen = null;
 }
 
 public sealed record TestActor(Guid UserId, HttpClient Client, string Csrf, string RawToken);

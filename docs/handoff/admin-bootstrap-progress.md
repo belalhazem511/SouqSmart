@@ -74,8 +74,22 @@ Commit log (updated after every commit):
    (this commit) — `AdminBootstrapApiHost` now sets `DATABASE_URL`/`DIRECT_URL` in the process
    environment in its constructor (same pattern as `S11RealPostgresHost`) and still pins the
    `DbContext` to the same disposable clone in `ConfigureTestServices`. Isolated
-   `FullyQualifiedName~AdminBootstrap` in the main checkout: **30/30**. Worktree build/test
-   result recorded after this commit.
+   `FullyQualifiedName~AdminBootstrap` in the main checkout: **30/30**. Worktree
+   `/d/tmp/wt-bootstrap-5` build **0 warnings / 0 errors**; `FullyQualifiedName~AdminBootstrap`
+   **30/30** in the clean worktree.
+6. `test: freeze the TOTP replay boundary test clock` (this commit) — first final-gate pass:
+   build 0/0, full suite 1 **669/669**, `Category=Database` **228/228** = baseline, model clean;
+   full suite 2 **668/669** — `AuthPersistenceTests.Two_factor_code_used_in_its_step_stays_refused_after_the_step_boundary`
+   failed (`AttemptCount` 1, expected 0). Explanation: the test captured real `UtcNow` to choose
+   `previousStep`, then seeded the user (PBKDF2 + DB writes) and logged in; if the real 30-second
+   step crossed in that ~4 s, the previous-step code fell outside the ±1 TOTP window and was
+   counted as an invalid attempt instead of a replay. A pre-existing time-boundary flake in an
+   S11 test, not a product defect (the product behaviour asserted by the test is unchanged).
+   Fix (test-only): `S11RealPostgresHost` registers a `SwitchableClock` (passes through to real
+   time by default); this one test freezes it at `2026-06-01T12:00:00Z`, seeds `lastUsedStep =
+   currentStep - 1` and checks the previous-step code is refused with `AttemptCount = 0`, then the
+   current-step code signs in. Named test **PASS**; `FullyQualifiedName~AdminBootstrap` **30/30**.
+   Worktree build/test result recorded after this commit.
 
 ### Rate-limit exact boundary (optional item)
 
