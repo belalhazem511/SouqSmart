@@ -50,4 +50,37 @@ Commit log (updated after every commit):
    `apps/api/SouqSmart.slnx` includes it for build only; `apps/api/.dockerignore` adds `tools`;
    unit tests `AdminBootstrapCliTests` (guards/input/output, no database) and meta tests
    `AdminBootstrapIsolationTests` (no project reference, no Docker/publish inclusion, no API route).
-   Worktree build/test result recorded after this commit.
+   Worktree build/test result: `/d/tmp/wt-bootstrap-2` build **0 warnings / 0 errors**; full
+   suite **661/661** (639 existing + 22 new non-database tests).
+3. `test(admin-bootstrap): real PostgreSQL, parallel lock and real API 2FA proofs` (this commit)
+   — `AdminBootstrap/AdminBootstrapTestSupport.cs` (fresh disposable database per test, built-tool
+   process runner, real API host with cookie jar); `AdminBootstrapDatabaseTests.cs` (7 real
+   PostgreSQL tests, `[Trait("Category","Database")]`); `AdminBootstrapApiTests.cs` (1 real-API
+   end-to-end test, same trait); `database-test-baseline.txt` 220 -> **228** with a note
+   (deliberate: 7 + 1 new database tests; the inventory test confirms the trait count equals
+   228). Worktree build/test result recorded after this commit.
+
+### Rate-limit exact boundary (optional item)
+
+Not added; reason documented precisely in `docs/backend/admin-bootstrap.md` (no TimeProvider
+hook on `TokenBucketRateLimiterOptions`, `RateLimitPartition` or `RateLimiterOptions`; the
+configured bucket keeps `AutoReplenishment = true` and the framework creates its own limiter;
+manual `TryReplenish()` would need a production DI change or would test only the standalone
+primitive). Rate limits stay a known local-only limit; no sleeps added.
+
+### Mutation proofs M50–M55 (all KILLED, restored PASS)
+
+Each proof: back up the source file, apply the named mutation with
+`/d/tmp/mutate-bootstrap.mjs`, rebuild (mutation build exit 0), run the named test, restore the
+file, rebuild, rerun the named test. Logs in `/d/tmp/mut-bootstrap` (temporary).
+
+| # | Protection disabled | Named test | Mutation result | Restored |
+|---|---|---|---|---|
+| M50 | "an Admin already exists" guard in `AdminBootstrapStore` | `AdminBootstrapDatabaseTests.Second_run_refuses_and_changes_nothing` | **FAIL** (1 failed) | PASS |
+| M51 | remote-host guard in `AdminBootstrapCli` | `AdminBootstrapCliTests.Remote_host_without_the_flag_is_refused_before_anything_is_attempted` | **FAIL** (1 failed) | PASS |
+| M52 | `pg_advisory_xact_lock` removed from `AdminBootstrapStore` | `AdminBootstrapDatabaseTests.Eight_simultaneous_store_calls_create_exactly_one_admin` | **FAIL** (1 failed) | PASS |
+| M53 | password printed in the success output line of `AdminBootstrapCli` | `AdminBootstrapDatabaseTests.First_run_creates_one_verified_admin_through_the_domain_with_clean_audit_and_output` | **FAIL** (1 failed) | PASS |
+| M54 | the tool pre-enrols a second factor in `AdminBootstrapStore` | `AdminBootstrapApiTests.Bootstrapped_admin_is_blocked_before_2fa_enrolment_then_reaches_an_admin_route` | **FAIL** (1 failed) | PASS |
+| M55 | existing-email guard removed from `AdminBootstrapStore` | `AdminBootstrapDatabaseTests.Existing_email_refuses_without_granting_admin_or_resetting_the_password` | **FAIL** (1 failed) | PASS |
+
+Source grep after the run: no mutation marker remains. The tool behaviour is unchanged.
