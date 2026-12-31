@@ -23,7 +23,9 @@ namespace SouqSmart.Tests.S11.Database;
 [Trait("Category", "Database")]
 public sealed class AfterSalesConcurrencyTests(PostgresFixture fixture)
 {
-    private static readonly DateTimeOffset Now = new(2026, 12, 18, 9, 0, 0, TimeSpan.Zero);
+    // The return window is decided on the database clock, so the seed must follow the real
+    // clock: a fixed past date made the 14-day window close when the calendar reached it.
+    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
 
     private sealed record World(
         Guid CustomerUserId, Guid CustomerProfileId, Guid CompanyId, Guid ProductId,

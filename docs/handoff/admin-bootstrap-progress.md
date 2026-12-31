@@ -1,0 +1,36 @@
+# First-Admin bootstrap tool — progress log
+
+Branch: `backend-implementation`. Start HEAD: `47127ab` (S11 part 6 docs, docs only; final S11
+code `24c85ef`). No push, no merge, no history rewrite (the owner pushes). Nothing applied to any
+hosted database; CI not run or claimed (the owner checks GitHub Actions).
+
+Do NOT start S12 or S13 here. This task only builds the first-Admin bootstrap tool.
+
+## Step 0 — orientation and baseline (2026-12-31, local disposable PostgreSQL 16.4, host checked LOCAL)
+
+- Read: `docs/handoff/README.md`, `docs/handoff/phase-6-s11-implementation.md`,
+  `docs/handoff/phase-6-s11-hardening6-progress.md`, `docs/database/production-apply-runbook.md`,
+  `AGENTS.md`, `docs/backend/04-implementation-slices.md`, `docs/handoff/s11-persistence-audit.md`.
+- HEAD `47127ab` on `backend-implementation`; `git status` clean except the untracked
+  `Souq-Smart-S5-Continuation-Handoff.md` (untouched).
+- Local PostgreSQL 16.4 started at `/d/tmp/pg16work` (port 55434); fresh database
+  `souqsmart_s0base`; all 15 migrations applied from zero.
+- Migrations: 31 files in `Persistence/Migrations` = 15 pairs + snapshot. Tables after migrating
+  from zero: 78 in `public` (77 application tables + `__EFMigrationsHistory`).
+- Build `dotnet build SouqSmart.slnx -c Release --nologo` (from `apps/api`): 0 warnings, 0 errors.
+- **Baseline failure found and explained (test-only time bomb, not product code):** on 2026-12-31
+  six `S11/Database/AfterSalesConcurrencyTests` failed because the class used a fixed seed
+  `Now = 2026-12-18` while the return window is decided on the database clock; 14 days after a
+  delivery seeded at `Now - 1 day` is 2026-12-31 09:00 UTC, which had passed. Seed clock changed to
+  `DateTimeOffset.UtcNow` (like `ConsultationConcurrencyTests`/`MoneyPersistenceTests`). No product
+  code changed. After the fix: full suite **639/639**, `Category=Database` **220/220**
+  (= `database-test-baseline.txt`), `has-pending-model-changes` clean.
+- Route count: 160 (unchanged; asserted by the existing route tests and sweep).
+- Decisions recorded from the owner prompt: 1 CLOSED, 2 CLOSED, 3 OPEN/CLOSED (who decides
+  returns stays OPEN; hybrid behind configuration recommended; no behaviour change; money gated;
+  S11 migration FROZEN, new migration only, none expected here), 4 CLOSED (first-Admin tool is a
+  one-time operator tool, not an API feature and not a route).
+
+Commit log (updated after every commit):
+
+1. `test: anchor after-sales concurrency seed time to the current clock` — see next section.
