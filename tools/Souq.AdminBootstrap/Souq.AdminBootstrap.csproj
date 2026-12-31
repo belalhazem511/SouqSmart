@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>Souq.AdminBootstrap</AssemblyName>
+    <RootNamespace>Souq.AdminBootstrap</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Operator-only console tool. No project references this tool; it is not in any publish
+       output and not in the API Docker build context. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\apps\api\src\Core\SouqSmart.Application\SouqSmart.Application.csproj" />
+    <ProjectReference Include="..\..\apps\api\src\Infrastructure\SouqSmart.Infrastructure\SouqSmart.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

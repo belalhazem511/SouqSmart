@@ -2,6 +2,7 @@ using FluentValidation;
 using MediatR;
 using SouqSmart.Application.Common.Abstractions;
 using SouqSmart.Application.Common.Authorization;
+using SouqSmart.Application.Common.Validation;
 using SouqSmart.Domain.Entities;
 using SouqSmart.Domain.Enums;
 using SouqSmart.Domain.Exceptions;
@@ -26,10 +27,7 @@ public sealed class RegisterUserValidator : AbstractValidator<RegisterUserComman
     {
         RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(320);
 
-        RuleFor(x => x.Password)
-            .NotEmpty()
-            .MinimumLength(8).WithMessage("Password must be at least 8 characters.")
-            .MaximumLength(128);
+        RuleFor(x => x.Password).MustMeetPasswordPolicy();
 
         RuleFor(x => x.AccountType)
             .Must(value => Enum.TryParse<AccountType>(value, ignoreCase: true, out _))

@@ -13,4 +13,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/SouqSmart.Tests/SouqSmart.Tests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="../../tools/Souq.AdminBootstrap/Souq.AdminBootstrap.csproj" />
+  </Folder>
 </Solution>

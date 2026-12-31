@@ -33,4 +33,21 @@ Do NOT start S12 or S13 here. This task only builds the first-Admin bootstrap to
 
 Commit log (updated after every commit):
 
-1. `test: anchor after-sales concurrency seed time to the current clock` — see next section.
+1. `1098f81` `test: anchor after-sales concurrency seed time to the current clock` — fixed the
+   fixed-date seed in `S11/Database/AfterSalesConcurrencyTests.cs`. Worktree
+   `/d/tmp/wt-bootstrap-1`: build 0 warnings / 0 errors; `AfterSalesConcurrencyTests` 15/15.
+2. `feat(admin-bootstrap): guarded one-time first-Admin tool` (this commit) — design
+   `docs/backend/admin-bootstrap.md`; shared password rule `Common/Validation/PasswordRules.cs`
+   used by `RegisterUserValidator` and the tool; `AdminBootstrap.cs` (validation, outcomes,
+   `IAdminBootstrapStore`, `AdminBootstrapService`, audit constants);
+   `Persistence/Stores/AdminBootstrapStore.cs` (one transaction, transaction-scoped advisory lock,
+   database clock, privileged-role and email guards, `UserAccount.Register` +
+   `MarkEmailVerified`, `UserRole.Assign`, `AuditLog.Record`);
+   `AdminBootstrap/AdminBootstrapCli.cs` + `AdminBootstrapConsole.cs` (env/prompt input, local host
+   guard with REMOTE flag + interactive phrase, output and exit codes);
+   `DatabaseConnection` exposes `IsLocalHost`/`IsLocalConnection` (migration guard unchanged);
+   `tools/Souq.AdminBootstrap` console project (references Application and Infrastructure only);
+   `apps/api/SouqSmart.slnx` includes it for build only; `apps/api/.dockerignore` adds `tools`;
+   unit tests `AdminBootstrapCliTests` (guards/input/output, no database) and meta tests
+   `AdminBootstrapIsolationTests` (no project reference, no Docker/publish inclusion, no API route).
+   Worktree build/test result recorded after this commit.

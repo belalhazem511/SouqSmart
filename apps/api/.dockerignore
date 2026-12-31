@@ -10,3 +10,6 @@ obj
 
 # Soak tooling is not part of the API image or publish output.
 soak
+
+# Operator tools live outside the API build context (repository root tools/).
+tools

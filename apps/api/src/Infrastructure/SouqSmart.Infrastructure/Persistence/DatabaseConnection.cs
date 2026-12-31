@@ -118,9 +118,7 @@ public static class DatabaseConnection
     /// </summary>
     private static string GuardMigrations(Func<string, string?> reader, string connectionString)
     {
-        var host = new NpgsqlConnectionStringBuilder(connectionString).Host ?? string.Empty;
-        var hosts = host.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (hosts.Length > 0 && hosts.All(IsLocalHost))
+        if (IsLocalConnection(connectionString))
         {
             return connectionString;
         }
@@ -136,7 +134,19 @@ public static class DatabaseConnection
             "shell only for a deliberate remote apply.");
     }
 
-    private static bool IsLocalHost(string host)
+    /// <summary>
+    /// True only when every host in the connection string is exactly 127.0.0.1, localhost or ::1.
+    /// A name that merely contains "localhost" elsewhere is not local. Shared by the migration
+    /// guard and the first-Admin bootstrap tool.
+    /// </summary>
+    public static bool IsLocalConnection(string connectionString)
+    {
+        var host = new NpgsqlConnectionStringBuilder(connectionString).Host ?? string.Empty;
+        var hosts = host.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return hosts.Length > 0 && hosts.All(IsLocalHost);
+    }
+
+    public static bool IsLocalHost(string host)
     {
         var value = host.Trim();
         if (value.StartsWith('[') && value.EndsWith(']'))
