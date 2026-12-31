@@ -22,7 +22,7 @@
   220/220 = `database-test-baseline.txt`; `has-pending-model-changes` clean). Five defects were
   found and fixed test-first in part 6. The 37 non-money read-back gaps are unchanged and stay the
   **pre-launch gate "persistence audit PART 6"**; they do not block S12 (owner decision 2).
-- Next phase: S12 (first task: the first-Admin bootstrap tool; see section 9).
+- Next phase: S12 (the first-Admin bootstrap tool is built separately; see `docs/handoff/admin-bootstrap-progress.md` and section 9).
 
 ## 2. Objective and acceptance criteria
 
@@ -129,7 +129,7 @@ Part 5 acceptance criteria (owner decisions of the part 5 prompt):
 - Pinned packages receive no security patches.
 - Rate limits are verified only locally (single process; forwarded headers behind a proxy not
   verified).
-- The first Admin bootstrap is missing (decision 4: first task of the S12 prompt).
+- First Admin bootstrap: **tool built, not yet run against production** (`tools/Souq.AdminBootstrap`; operator sequence in `docs/database/production-apply-runbook.md` section 12 and `docs/handoff/admin-bootstrap-progress.md`).
 - 37 persistence read-back gaps = pre-launch gate "persistence audit PART 6" (listed in
   `s11-persistence-audit.md`).
 - Production migration apply is pending (`SOUQ_ALLOW_REMOTE_MIGRATE=yes` guard in place).
@@ -200,7 +200,7 @@ database is created and dropped per real-PostgreSQL test host). Commands actuall
   moderation, ticket assignment, return decision by the owner, refunds, a multi-instance
   deployment and proxy forwarded headers are not verified.
 - The 37 remaining read-back routes have no real-PostgreSQL read-back test yet (PART 6).
-- A live run of the first-Admin tool does not exist (it is the first task of S12).
+- The first-Admin tool has **not been run against production**; it was verified locally only (real-API smoke in `docs/handoff/admin-bootstrap-progress.md`).
 
 ## 7. Constraints and guardrails for the next agent
 
@@ -243,6 +243,10 @@ database is created and dropped per real-PostgreSQL test host). Commands actuall
   publish output.
 
 ## 9. Next phase — first actions (S12)
+
+**Update (2026-12-31):** the first-Admin bootstrap tool (item 1) is built and proven locally in
+its own task; see `docs/handoff/admin-bootstrap-progress.md`. Use the **second S12 prompt** and the
+**S13 prompt** in that file (the first task of the original prompt below is already done).
 
 1. **FIRST task (owner decision 4): first-Admin bootstrap tool** — its own small commit before any
    S12 feature: one-time CLI or dev tool in a separate project/folder, NOT referenced by the API

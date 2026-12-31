@@ -21,6 +21,7 @@ squash-merge: the commit history is part of the evidence (each fix names the def
 | S9 | Quotations, offers, accept, PDF, expiry | `d3e658e..cc6dbdd` |
 | S10 | Installations and consultations | `f229965..0cb1081` |
 | S11 | After-sales, reviews, support, and the hardening parts 1–6 | `cf4cd9a..24c85ef` |
+| Bootstrap | First-Admin operator tool (no route, no migration) | `1098f81..c4fc180` (code/tests; docs in `admin-bootstrap-progress.md`) |
 
 Final state: 160 routes, 78 tables, 15 migrations (31 files in `Persistence/Migrations` = 15 pairs
 plus the model snapshot), RLS on every table.
@@ -41,6 +42,8 @@ plus the model snapshot), RLS on every table.
    - `docs/handoff/s11-real-api-smoke.md` — the real-API onboarding smoke.
    - `docs/handoff/phase-6-s11-hardening6-progress.md` — the part 6 time-boundary and atomicity
      audit, the defects it found and the final soak.
+   - `docs/handoff/admin-bootstrap-progress.md` — the first-Admin bootstrap tool: design, code/tests,
+     mutation proofs M50–M55, the real-API smoke and the S12/S13 prompts.
 
 ## Test and soak evidence (commit hashes)
 
@@ -68,7 +71,7 @@ real EF Core stores; nothing is replaced by an in-memory stub.
 - Pinned packages receive no security patches.
 - Rate limits are verified only locally (single process; forwarded headers behind a proxy are not
   verified).
-- The first Admin bootstrap tool is missing (first task of S12).
+- First Admin bootstrap: **tool built, not yet run against production** (`tools/Souq.AdminBootstrap`; operator sequence in `docs/database/production-apply-runbook.md` section 12).
 - 37 persistence read-back gaps remain (pre-launch gate).
 - Production migration apply is pending.
 - The return window and warranty rules may be affected by consumer-protection law; the owner

@@ -229,7 +229,11 @@ baseline (it may only shrink) and are the named **pre-launch gate "persistence a
 Every later slice must also close the read-back tests of the routes in the area it touches.
 
 Part 6 (S11 hardening, final code `24c85ef`) changed no route and no read-back coverage: the
-count stays **37** (Maximum 37), and no new gap was added. Part 6 fixed atomicity and time-boundary
+count stays **37** (Maximum 37), and no new gap was added. The first-Admin bootstrap tool (own
+task, `docs/handoff/admin-bootstrap-progress.md`) is a console operator tool, not an API route and
+not in `PersistenceReadbackRegistry.cs`; its real-PostgreSQL test reads the new account, role,
+sessions/2FA state and audit row back with a fresh `DbContext`. It adds **no new gap** and no
+mutation to the 37-route count. Part 6 fixed atomicity and time-boundary
 defects on routes that already had read-back tests (`AuthPersistenceTests`, `AccountPersistenceTests`),
 so the frozen baseline and the meta-test are unchanged.
 
