@@ -64,7 +64,18 @@ Commit log (updated after every commit):
    `AdminBootstrapTemplate` (`IClassFixture`) migrates one template per test class and each test
    clones it with `CREATE DATABASE ... TEMPLATE`, instead of migrating 15 migrations eight times
    per run. Same assertions, same fresh zero-account database per test; no product code change.
-   Worktree build/test result recorded after this commit.
+   Worktree `/d/tmp/wt-bootstrap-4` build **0 warnings / 0 errors**; `FullyQualifiedName~AdminBootstrap`
+   **29/30** — the new real-API test failed in the clean worktree with `DATABASE_URL is required`.
+   Root cause: in the main checkout `apps/api/.env` happens to exist and is loaded by
+   `DotEnvFile.LoadIfPresent()`, so `DatabaseConnection.Resolve` found a value before
+   `WebApplicationFactory`'s `ConfigureAppConfiguration` ran; a clean worktree (and CI) has no
+   `.env`. This was a real test-isolation bug, not a product bug.
+5. `test(admin-bootstrap): set runtime database variable before the test API host starts`
+   (this commit) — `AdminBootstrapApiHost` now sets `DATABASE_URL`/`DIRECT_URL` in the process
+   environment in its constructor (same pattern as `S11RealPostgresHost`) and still pins the
+   `DbContext` to the same disposable clone in `ConfigureTestServices`. Isolated
+   `FullyQualifiedName~AdminBootstrap` in the main checkout: **30/30**. Worktree build/test
+   result recorded after this commit.
 
 ### Rate-limit exact boundary (optional item)
 

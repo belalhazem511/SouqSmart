@@ -246,16 +246,29 @@ public static class AdminBootstrapToolProcess
 }
 
 /// <summary>Real API host on the same disposable database. No store is replaced.</summary>
-public sealed class AdminBootstrapApiHost(string connectionString) : WebApplicationFactory<Program>
+public sealed class AdminBootstrapApiHost : WebApplicationFactory<Program>
 {
     public const string SpaOrigin = "http://localhost:5173";
+
+    private readonly string _connectionString;
+
+    public AdminBootstrapApiHost(string connectionString)
+    {
+        _connectionString = connectionString;
+
+        // Program reads DATABASE_URL while registering services, before WebApplicationFactory's
+        // ConfigureWebHost callbacks run. Set it in the process environment first, like
+        // S11RealPostgresHost; ConfigureTestServices below pins this host to the same database.
+        Environment.SetEnvironmentVariable("DATABASE_URL", connectionString);
+        Environment.SetEnvironmentVariable("DIRECT_URL", connectionString);
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["DATABASE_URL"] = connectionString,
-            ["DIRECT_URL"] = connectionString,
+            ["DATABASE_URL"] = _connectionString,
+            ["DIRECT_URL"] = _connectionString,
             ["Auth:CookieSecure"] = "false",
             ["Web:AllowedOrigins:0"] = SpaOrigin,
             ["Auth:SecretEncryptionKey"] = Convert.ToBase64String(new byte[32]),
@@ -280,7 +293,7 @@ public sealed class AdminBootstrapApiHost(string connectionString) : WebApplicat
         {
             Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions
                 .RemoveAll<DbContextOptions<SouqSmartDbContext>>(services);
-            services.AddDbContext<SouqSmartDbContext>(options => options.UseNpgsql(connectionString));
+            services.AddDbContext<SouqSmartDbContext>(options => options.UseNpgsql(_connectionString));
         });
     }
 }
