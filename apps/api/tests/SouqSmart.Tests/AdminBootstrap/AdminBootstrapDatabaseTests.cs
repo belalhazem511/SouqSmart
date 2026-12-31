@@ -20,9 +20,11 @@ namespace SouqSmart.Tests.AdminBootstrap;
 /// DbContext (never the response or the entity the tool wrote).
 /// </summary>
 [Trait("Category", "Database")]
-public sealed class AdminBootstrapDatabaseTests
+public sealed class AdminBootstrapDatabaseTests(AdminBootstrapTemplate template) : IClassFixture<AdminBootstrapTemplate>
 {
     private const string StrongPassword = "Sentinel-Passw0rd-77e1";
+
+    private readonly AdminBootstrapTemplate _template = template;
 
     private static string NewEmail() => $"bootstrap-sentinel-{Guid.NewGuid():N}@example.test";
 
@@ -74,7 +76,7 @@ public sealed class AdminBootstrapDatabaseTests
     [Fact]
     public async Task First_run_creates_one_verified_admin_through_the_domain_with_clean_audit_and_output()
     {
-        await using var database = await AdminBootstrapTestDatabase.CreateAsync();
+        await using var database = await AdminBootstrapTestDatabase.CreateAsync(_template);
         var email = NewEmail();
         var local = LocalPart(email);
         var output = new StringBuilder();
@@ -138,7 +140,7 @@ public sealed class AdminBootstrapDatabaseTests
     [Fact]
     public async Task Second_run_refuses_and_changes_nothing()
     {
-        await using var database = await AdminBootstrapTestDatabase.CreateAsync();
+        await using var database = await AdminBootstrapTestDatabase.CreateAsync(_template);
         var firstEmail = NewEmail();
         (await RunCliAsync(database, firstEmail, StrongPassword)).Should().Be(AdminBootstrapCli.ExitSuccess);
 
@@ -169,7 +171,7 @@ public sealed class AdminBootstrapDatabaseTests
     [Fact]
     public async Task Existing_email_refuses_without_granting_admin_or_resetting_the_password()
     {
-        await using var database = await AdminBootstrapTestDatabase.CreateAsync();
+        await using var database = await AdminBootstrapTestDatabase.CreateAsync(_template);
         var email = NewEmail();
 
         await using (var seed = database.CreateContext())
@@ -208,7 +210,7 @@ public sealed class AdminBootstrapDatabaseTests
     [Fact]
     public async Task Weak_password_refuses_and_writes_no_rows()
     {
-        await using var database = await AdminBootstrapTestDatabase.CreateAsync();
+        await using var database = await AdminBootstrapTestDatabase.CreateAsync(_template);
         var output = new StringBuilder();
         const string weak = "weakpw1";
 
@@ -227,7 +229,7 @@ public sealed class AdminBootstrapDatabaseTests
     [Fact]
     public async Task Mismatched_confirmation_refuses_and_writes_no_rows()
     {
-        await using var database = await AdminBootstrapTestDatabase.CreateAsync();
+        await using var database = await AdminBootstrapTestDatabase.CreateAsync(_template);
         const string first = "First-Sentinel-Pass-31";
         const string second = "Second-Sentinel-Pass-32";
         var output = new StringBuilder();
@@ -248,7 +250,7 @@ public sealed class AdminBootstrapDatabaseTests
     [Fact]
     public async Task Eight_simultaneous_store_calls_create_exactly_one_admin()
     {
-        await using var database = await AdminBootstrapTestDatabase.CreateAsync();
+        await using var database = await AdminBootstrapTestDatabase.CreateAsync(_template);
         var passwordHash = new Pbkdf2PasswordHasher().Hash(StrongPassword);
         var emails = Enumerable.Range(0, 8).Select(_ => NewEmail()).ToArray();
 
@@ -281,7 +283,7 @@ public sealed class AdminBootstrapDatabaseTests
     [Fact]
     public async Task Parallel_tool_processes_create_exactly_one_admin_and_losers_exit_with_the_refusal_code()
     {
-        await using var database = await AdminBootstrapTestDatabase.CreateAsync();
+        await using var database = await AdminBootstrapTestDatabase.CreateAsync(_template);
         var emails = Enumerable.Range(0, 8).Select(_ => NewEmail()).ToArray();
         var passwords = Enumerable.Range(0, emails.Length).Select(index => $"Process-Sentinel-Pass-{index:D2}-{Guid.NewGuid():N}").ToArray();
 

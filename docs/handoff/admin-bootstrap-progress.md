@@ -58,7 +58,13 @@ Commit log (updated after every commit):
    PostgreSQL tests, `[Trait("Category","Database")]`); `AdminBootstrapApiTests.cs` (1 real-API
    end-to-end test, same trait); `database-test-baseline.txt` 220 -> **228** with a note
    (deliberate: 7 + 1 new database tests; the inventory test confirms the trait count equals
-   228). Worktree build/test result recorded after this commit.
+   228). Worktree build/test result: `/d/tmp/wt-bootstrap-3` build **0 warnings / 0 errors**;
+   full suite **669/669**.
+4. `test(admin-bootstrap): clone a migrated template database per test` (this commit) —
+   `AdminBootstrapTemplate` (`IClassFixture`) migrates one template per test class and each test
+   clones it with `CREATE DATABASE ... TEMPLATE`, instead of migrating 15 migrations eight times
+   per run. Same assertions, same fresh zero-account database per test; no product code change.
+   Worktree build/test result recorded after this commit.
 
 ### Rate-limit exact boundary (optional item)
 

@@ -16,14 +16,16 @@ namespace SouqSmart.Tests.AdminBootstrap;
 /// test (never seeded), passes the real challenge and reaches an admin route.
 /// </summary>
 [Trait("Category", "Database")]
-public sealed class AdminBootstrapApiTests
+public sealed class AdminBootstrapApiTests(AdminBootstrapTemplate template) : IClassFixture<AdminBootstrapTemplate>
 {
     private const string Password = "Api-Sentinel-Pass-55f2";
+
+    private readonly AdminBootstrapTemplate _template = template;
 
     [Fact]
     public async Task Bootstrapped_admin_is_blocked_before_2fa_enrolment_then_reaches_an_admin_route()
     {
-        await using var database = await AdminBootstrapTestDatabase.CreateAsync();
+        await using var database = await AdminBootstrapTestDatabase.CreateAsync(_template);
         var email = $"admin-bootstrap-api-{Guid.NewGuid():N}@example.test";
         var local = email.Split('@')[0];
 

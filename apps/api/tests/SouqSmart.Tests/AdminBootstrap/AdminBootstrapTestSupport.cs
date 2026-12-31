@@ -18,21 +18,21 @@ using SouqSmart.Tests.S1.Database;
 namespace SouqSmart.Tests.AdminBootstrap;
 
 /// <summary>
-/// A fresh disposable local PostgreSQL database for one bootstrap test: created from
-/// SOUQSMART_TEST_DATABASE (maintenance connection), migrated from zero and dropped afterwards.
-/// Every test starts with zero accounts, so the "first Admin" rule is tested from the real state.
+/// One migrated template database per test class, created from SOUQSMART_TEST_DATABASE and
+/// dropped when the class finishes. Each test clones it in milliseconds instead of migrating
+/// 15 migrations again and again; every clone still starts with zero accounts.
 /// </summary>
-public sealed class AdminBootstrapTestDatabase : IAsyncDisposable
+public sealed class AdminBootstrapTemplate : IAsyncLifetime
 {
     private string _maintenanceConnectionString = null!;
 
-    private string _databaseName = null!;
+    private string _templateName = null!;
 
-    public string ConnectionString { get; private set; } = null!;
+    public string MaintenanceConnectionString => _maintenanceConnectionString;
 
-    public DbContextOptions<SouqSmartDbContext> Options { get; private set; } = null!;
+    public string TemplateName => _templateName;
 
-    public static async Task<AdminBootstrapTestDatabase> CreateAsync()
+    public async Task InitializeAsync()
     {
         var configured = Environment.GetEnvironmentVariable(PostgresFixture.Variable);
         if (string.IsNullOrWhiteSpace(configured))
@@ -50,9 +50,71 @@ public sealed class AdminBootstrapTestDatabase : IAsyncDisposable
 
         Console.WriteLine("LOCAL");
 
+        _maintenanceConnectionString = builder.ConnectionString;
+        _templateName = $"souqsmart_bootstrap_tpl_{Guid.NewGuid():N}"[..31];
+
+        await using (var connection = new NpgsqlConnection(_maintenanceConnectionString))
+        {
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = $"CREATE DATABASE \"{_templateName}\"";
+            await command.ExecuteNonQueryAsync();
+        }
+
+        // Pooling is off for the migration connection, so no pooled connection holds the
+        // template open when a test clones it with CREATE DATABASE ... TEMPLATE.
+        var templateConnectionString = new NpgsqlConnectionStringBuilder(_maintenanceConnectionString)
+        {
+            Database = _templateName,
+            SslMode = SslMode.Disable,
+            Pooling = false,
+        }.ConnectionString;
+
+        var options = new DbContextOptionsBuilder<SouqSmartDbContext>()
+            .UseNpgsql(templateConnectionString)
+            .Options;
+
+        await using var context = new SouqSmartDbContext(options);
+        await context.Database.MigrateAsync();
+        NpgsqlConnection.ClearAllPools();
+    }
+
+    public async Task DisposeAsync()
+    {
+        NpgsqlConnection.ClearAllPools();
+
+        await using var connection = new NpgsqlConnection(_maintenanceConnectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = $"DROP DATABASE IF EXISTS \"{_templateName}\" WITH (FORCE)";
+        await command.ExecuteNonQueryAsync();
+    }
+
+    internal static bool IsLocalHost(string? host) =>
+        string.Equals(host, "127.0.0.1", StringComparison.Ordinal)
+        || string.Equals(host, "localhost", StringComparison.Ordinal)
+        || string.Equals(host, "::1", StringComparison.Ordinal);
+}
+
+/// <summary>
+/// A fresh disposable local PostgreSQL database for one bootstrap test: cloned from the migrated
+/// template (same schema, zero accounts) and dropped afterwards.
+/// </summary>
+public sealed class AdminBootstrapTestDatabase : IAsyncDisposable
+{
+    private string _maintenanceConnectionString = null!;
+
+    private string _databaseName = null!;
+
+    public string ConnectionString { get; private set; } = null!;
+
+    public DbContextOptions<SouqSmartDbContext> Options { get; private set; } = null!;
+
+    public static async Task<AdminBootstrapTestDatabase> CreateAsync(AdminBootstrapTemplate template)
+    {
         var database = new AdminBootstrapTestDatabase
         {
-            _maintenanceConnectionString = builder.ConnectionString,
+            _maintenanceConnectionString = template.MaintenanceConnectionString,
             _databaseName = $"souqsmart_bootstrap_{Guid.NewGuid():N}"[..31],
         };
 
@@ -60,7 +122,7 @@ public sealed class AdminBootstrapTestDatabase : IAsyncDisposable
         {
             await connection.OpenAsync();
             await using var command = connection.CreateCommand();
-            command.CommandText = $"CREATE DATABASE \"{database._databaseName}\"";
+            command.CommandText = $"CREATE DATABASE \"{database._databaseName}\" TEMPLATE \"{template.TemplateName}\"";
             await command.ExecuteNonQueryAsync();
         }
 
@@ -74,16 +136,8 @@ public sealed class AdminBootstrapTestDatabase : IAsyncDisposable
             .UseNpgsql(database.ConnectionString)
             .Options;
 
-        await using var context = database.CreateContext();
-        await context.Database.MigrateAsync();
-
         return database;
     }
-
-    private static bool IsLocalHost(string? host) =>
-        string.Equals(host, "127.0.0.1", StringComparison.Ordinal)
-        || string.Equals(host, "localhost", StringComparison.Ordinal)
-        || string.Equals(host, "::1", StringComparison.Ordinal);
 
     public SouqSmartDbContext CreateContext() => new(Options);
 
