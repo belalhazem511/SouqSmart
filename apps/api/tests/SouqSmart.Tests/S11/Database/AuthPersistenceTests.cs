@@ -74,10 +74,11 @@ public sealed class AuthPersistenceTests(S11RealPostgresHost host)
         string[]? roles = null,
         bool twoFactor = false,
         bool recoveryCode = false,
-        long? lastUsedStep = null)
+        long? lastUsedStep = null,
+        DateTimeOffset? clockNow = null)
     {
         await using var db = _host.CreateContext();
-        var now = DateTimeOffset.UtcNow;
+        var now = clockNow ?? DateTimeOffset.UtcNow;
         var hasher = new Pbkdf2PasswordHasher();
         var user = UserAccount.Register(email, hasher.Hash(Password), "Test", "Person", AccountType.Individual, "en", now);
 
@@ -600,45 +601,58 @@ public sealed class AuthPersistenceTests(S11RealPostgresHost host)
         // just before a 30-second boundary was inside the ±1 TOTP window after it and was
         // accepted again. The guard must consume the step of the matched code.
         var email = $"auth-2fa-window-{Guid.NewGuid():N}@example.com";
-        var now = DateTimeOffset.UtcNow;
-        var previousStep = now.ToUnixTimeSeconds() / 30 - 1;
-        var userId = await SeedUserAsync(email, roles: [RoleCodes.Admin], twoFactor: true, lastUsedStep: previousStep);
 
-        var login = await S11Http.SendAsync(_host.Anonymous(), HttpMethod.Post, "/api/v1/auth/login",
-            new { email, password = Password, requestedMode = (string?)null });
-        var challengeId = (await JsonAsync(login, HttpStatusCode.OK, "privileged login"))
-            .GetProperty("links").GetProperty("challengeId").GetGuid();
+        // Freeze the server clock at a fixed TOTP step: the test must not depend on how much of
+        // the real 30-second step is left while the user is seeded and logged in.
+        var fixedNow = new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero);
+        var currentStep = fixedNow.ToUnixTimeSeconds() / 30;
+        var previousStep = currentStep - 1;
+        var userId = await SeedUserAsync(email, roles: [RoleCodes.Admin], twoFactor: true,
+            lastUsedStep: previousStep, clockNow: fixedNow);
 
-        // The previous step's code is still inside the ±1 window, but its step was already used.
-        var previousCode = S1TestHost.TotpCode(TotpSecret, DateTimeOffset.FromUnixTimeSeconds(previousStep * 30 + 5));
-        var replay = await S11Http.SendAsync(_host.Anonymous(), HttpMethod.Post, "/api/v1/auth/verify-2fa",
-            new { challengeId, code = previousCode });
-        replay.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await S11Http.CodeOf(replay)).Should().Be(Errors.TwoFactorInvalid);
-
-        await using (var db = _host.CreateContext())
+        _host.Clock.Freeze(fixedNow);
+        try
         {
-            (await db.Sessions.AsNoTracking().CountAsync(s => s.UserId == userId))
-                .Should().Be(0, "a used code mints no session");
-            (await db.VerificationTokens.AsNoTracking().SingleAsync(t => t.Id == challengeId)).AttemptCount
-                .Should().Be(0, "a replay of a valid code is refused but not counted as a failed attempt");
-            (await db.UserAccounts.AsNoTracking().SingleAsync(u => u.Id == userId)).TwoFactorLastUsedStep
-                .Should().Be(previousStep, "the refused step does not move the stored step");
-            (await db.AuditLogs.AsNoTracking().CountAsync(a => a.Action == "TwoFactorVerified" && a.ActorUserId == userId))
-                .Should().Be(0);
+            var login = await S11Http.SendAsync(_host.Anonymous(), HttpMethod.Post, "/api/v1/auth/login",
+                new { email, password = Password, requestedMode = (string?)null });
+            var challengeId = (await JsonAsync(login, HttpStatusCode.OK, "privileged login"))
+                .GetProperty("links").GetProperty("challengeId").GetGuid();
+
+            // The previous step's code is still inside the ±1 window, but its step was already used.
+            var previousCode = S1TestHost.TotpCode(TotpSecret, fixedNow.AddSeconds(-25));
+            var replay = await S11Http.SendAsync(_host.Anonymous(), HttpMethod.Post, "/api/v1/auth/verify-2fa",
+                new { challengeId, code = previousCode });
+            replay.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+            (await S11Http.CodeOf(replay)).Should().Be(Errors.TwoFactorInvalid);
+
+            await using (var db = _host.CreateContext())
+            {
+                (await db.Sessions.AsNoTracking().CountAsync(s => s.UserId == userId))
+                    .Should().Be(0, "a used code mints no session");
+                (await db.VerificationTokens.AsNoTracking().SingleAsync(t => t.Id == challengeId)).AttemptCount
+                    .Should().Be(0, "a replay of a valid code is refused but not counted as a failed attempt");
+                (await db.UserAccounts.AsNoTracking().SingleAsync(u => u.Id == userId)).TwoFactorLastUsedStep
+                    .Should().Be(previousStep, "the refused step does not move the stored step");
+                (await db.AuditLogs.AsNoTracking().CountAsync(a => a.Action == "TwoFactorVerified" && a.ActorUserId == userId))
+                    .Should().Be(0);
+            }
+
+            // The current step's code is a fresh step and still signs in.
+            var fresh = await S11Http.SendAsync(_host.Anonymous(), HttpMethod.Post, "/api/v1/auth/verify-2fa",
+                new { challengeId, code = S1TestHost.TotpCode(TotpSecret, fixedNow) });
+            await JsonAsync(fresh, HttpStatusCode.OK, "a fresh step signs in");
+            SessionCookie(fresh).Should().NotBeNull();
+
+            await using (var db = _host.CreateContext())
+            {
+                (await db.Sessions.AsNoTracking().CountAsync(s => s.UserId == userId)).Should().Be(1);
+                (await db.UserAccounts.AsNoTracking().SingleAsync(u => u.Id == userId)).TwoFactorLastUsedStep
+                    .Should().Be(currentStep);
+            }
         }
-
-        // The current step's code is a fresh step and still signs in.
-        var fresh = await S11Http.SendAsync(_host.Anonymous(), HttpMethod.Post, "/api/v1/auth/verify-2fa",
-            new { challengeId, code = S1TestHost.TotpCode(TotpSecret, DateTimeOffset.UtcNow) });
-        await JsonAsync(fresh, HttpStatusCode.OK, "a fresh step signs in");
-        SessionCookie(fresh).Should().NotBeNull();
-
-        await using (var db = _host.CreateContext())
+        finally
         {
-            (await db.Sessions.AsNoTracking().CountAsync(s => s.UserId == userId)).Should().Be(1);
-            (await db.UserAccounts.AsNoTracking().SingleAsync(u => u.Id == userId)).TwoFactorLastUsedStep
-                .Should().BeGreaterThan(previousStep);
+            _host.Clock.Unfreeze();
         }
     }
 

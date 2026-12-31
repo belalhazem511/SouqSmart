@@ -72,4 +72,9 @@
 # attempt, so twelve replays cannot invalidate the login challenge before the next valid code
 # consumes it); the three Step 1 challenge tests now assert one session per challenge, not a
 # failed-attempt counter on the losers.
-220
+# First-Admin bootstrap tool on real PostgreSQL = 8 (creation with verifiable hash, clean audit and
+# output scan; second run refuses and changes nothing; existing email refuses; weak password;
+# mismatched confirmation; 8 simultaneous store calls create one Admin; 8 parallel tool processes
+# create one Admin with losers exit 2; real-API sign-in, pre-enrolment 403, real TOTP enrolment,
+# admin route 200 and audit row). Deliberately 220 -> 228.
+228

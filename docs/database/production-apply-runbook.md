@@ -488,3 +488,70 @@ Steps (session pooler or direct connection, as the table owner `postgres`):
 
 Do not delete rows from `__EFMigrationsHistory` to reset the project. If the schema must be
 removed, use `dotnet ef database update 0` with `DIRECT_URL`, then re-apply through section 4.
+
+## 12. First-Admin bootstrap tool (run once, after the migrations)
+
+This is the one-time operator step that creates the first Admin account. The tool is
+`tools/Souq.AdminBootstrap` (not an API route, not referenced by any API project, not in publish
+output or a Docker context). It creates one account through the domain code with the `Admin` role,
+email marked verified (the operator controls the mailbox; recorded in the audit row), no 2FA
+secret, and one audit row with actor `system:admin-bootstrap`, action `AdminBootstrapped` and the
+new account id. It refuses if any account already has `Admin` or `SuperAdmin`, or if the email
+already exists; it never grants Admin to an existing account and never resets a password.
+
+**When:** after the migrations are applied and the API is deployed, before anyone tries to use an
+admin route. Run it exactly once per environment. Never run it against a hosted database from an
+agent or an automated script; the project owner (or an operator the owner names in writing) runs
+it.
+
+**Sequence (owner/operator, one shell):**
+
+1. Apply the migrations through section 4 and confirm `/api/v1/health` and `/api/v1/health/ready`
+   (section 6).
+2. In that one shell only, set the connection variable the migrations use (`DIRECT_URL`) and
+   `SOUQ_ADMIN_EMAIL` to the operator's own mailbox. Do not print these values and do not put them
+   in a profile or persistent user environment.
+   - **Local (`127.0.0.1`, `localhost`, `::1`):** no extra flag is needed.
+   - **Remote (production):** add `SOUQ_ALLOW_REMOTE_MIGRATE=yes` to that shell. Start the tool
+     from an interactive terminal; it asks for the confirmation word `REMOTE`. The flag without
+     the interactive phrase is refused. A host that merely contains `localhost` elsewhere is not
+     local. Refusals name only the flag and the word `REMOTE`, never a host, user or password.
+3. Run the tool once: `dotnet tools/Souq.AdminBootstrap/bin/Release/net10.0/Souq.AdminBootstrap.dll`
+   from the repository root. It reads the password from a hidden interactive prompt (entered
+   twice). Non-interactive use may set `SOUQ_ADMIN_INITIAL_PASSWORD` only when the process is not
+   attached to a terminal; the variable is cleared from memory after reading. Never pass the
+   email or password as command-line arguments and never write them to a file, log, audit row,
+   exception message or console output. The password follows the registration policy.
+   - Exit `0`: `Admin created. Enrol 2FA through the API before using admin routes.`
+   - Exit `2`: refused by a guard (an Admin already exists, the email exists, remote guard, or
+     missing input); nothing was changed.
+   - Exit `3`: validation error (weak password, mismatch, bad email).
+   - Exit `1`: unexpected error; only the exception type is printed.
+4. **Enrol 2FA immediately** through the real API: sign in, call `POST /api/v1/auth/2fa/setup`,
+   store the secret in the operator's authenticator, call `POST /api/v1/auth/2fa/enable` with a
+   code computed from the secret (and keep the recovery codes offline). Until enrolment finishes,
+   the session is setup-only and every admin route answers its 2FA-required refusal (`403`).
+   The tool never creates, prints or stores a 2FA secret.
+5. Remove the flag and the variables from the shell (close the shell): remove
+   `SOUQ_ALLOW_REMOTE_MIGRATE`, `SOUQ_ADMIN_EMAIL`, `SOUQ_ADMIN_INITIAL_PASSWORD`, `DIRECT_URL` and
+   `DATABASE_URL` from the shell and from any shell profile. Never leave `SOUQ_ADMIN_*`,
+   `SOUQ_ALLOW_REMOTE_MIGRATE` or `DIRECT_URL` set as persistent user environment variables.
+6. Verify the audit row (read-only, counts/ids only, never print the email):
+   ```sql
+   SELECT count(*) AS bootstrap_rows
+   FROM public.audit_logs
+   WHERE action = 'AdminBootstrapped' AND actor_role = 'system:admin-bootstrap'; -- 1
+   SELECT entity_type, action, actor_role, actor_user_id
+   FROM public.audit_logs
+   WHERE action = 'AdminBootstrapped';          -- UserAccount, AdminBootstrapped, system:admin-bootstrap, null
+   SELECT count(*) AS admin_rows
+   FROM public.user_roles ur JOIN public.roles r ON r.id = ur.role_id
+   WHERE r.code IN ('Admin', 'SuperAdmin');     -- 1 (this bootstrap account)
+   ```
+   The `data` column records `emailVerified` and the operator-mailbox verification note, never the
+   email, password or secret. The real-API smoke in `docs/handoff/admin-bootstrap-progress.md`
+   shows the same sequence proven locally.
+
+**Never:** run the tool a second time to "fix" a refusal, let an agent run it against a hosted
+database, leave the flag or variables behind, or create further admins with it. Further admins
+are a different feature (admin route, S13).
